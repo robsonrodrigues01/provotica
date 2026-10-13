@@ -9,8 +9,7 @@ manifest = json.loads((ROOT / 'assets/models/manifest.json').read_text())
 models = {}
 data_file = ROOT / 'assets/tryon/data.js'
 tryon = json.loads(data_file.read_text().split(' = ', 1)[1].strip().rstrip(';'))
-for old in ['angular', 'redondo']:
-    tryon.pop(old, None)
+tryon = {key: tryon[key] for key in ['wasm', 'faceModel']}
 for model_id in ['guess', 'next']:
     binary = (ROOT / f'assets/models/{model_id}.glb').read_bytes()
     assert hashlib.sha256(binary).hexdigest() == manifest[model_id]['sha256'], 'Modelo 3D existente alterado'
