@@ -19,13 +19,15 @@ Para publicação pública, use HTTPS. A criação deste repositório não publi
 
 O contato comercial está em `config.js`: +55 51 99988-4374.
 
-## Modelos demonstrativos próprios
+## Óculos 3D existentes
 
-**Angular azul** e **Redondo âmbar** são formas genéricas criadas por código para
-esta demonstração. Não representam produtos de catálogo, medidas de fabricação
-ou marcas. Seus arquivos GLB e SVG são gerados por
-`scripts/generate_demo_assets.py`, usando apenas a biblioteca padrão do Python.
-Os GLBs usam materiais simples, sem fotos de produtos como texturas.
+A demonstração usa somente **Guess GU2827 052** e **NEXT redondo preto**, os
+modelos 3D anteriores escolhidos pelo usuário. As cópias locais mantêm geometria,
+texturas e imagens frontais. Não são gerados novos óculos no build.
+`scripts/prepare_assets.py` incorpora os arquivos existentes em dados locais
+para que a página também funcione ao abrir `index.html` diretamente.
+Os checksums em `assets/models/manifest.json` conferem que os GLBs permanecem
+idênticos aos modelos restaurados.
 
 A vitrine oferece giro automático, pausa, arraste e aproximação. O provador
 sobrepõe uma imagem frontal demonstrativa a uma foto ou à câmera. A escala é
@@ -65,5 +67,6 @@ comercial precisam ser definidos em um escopo próprio.
 - MediaPipe Tasks Vision 0.10.35: `assets/tryon/MEDIAPIPE-LICENSE.txt`.
 
 A fotografia ilustrativa foi gerada para a landing e não mostra uma cliente real.
-As armações demonstrativas e seu gerador foram criados para este projeto.
+As reconstruções dos óculos são aproximadas por fotos, conforme os metadados dos GLBs.
+As cópias locais foram preservadas por solicitação do usuário.
 Consulte `VERIFICACAO.md` para os testes realizados e seus limites.

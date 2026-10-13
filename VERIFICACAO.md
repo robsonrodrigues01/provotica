@@ -1,7 +1,8 @@
 # Verificação da demonstração
 
 Esta revisão verifica o projeto independente e os recursos entregues.
-Os modelos demonstrativos são genéricos, sem texturas fotográficas de produtos.
+Os modelos Guess GU2827 052 e NEXT redondo preto foram restaurados a partir
+dos arquivos anteriores, com geometria e texturas preservadas byte a byte.
 
 ## Verificações reproduzíveis
 
@@ -13,7 +14,11 @@ Os modelos incorporados devem corresponder aos GLBs e SVGs incluídos.
 
 Os testes verificam destinos dos botões, contato comercial, alternância das
 armações, giro, preferência de movimento reduzido e alternativa ao erro 3D.
-O validador oficial glTF verifica a estrutura dos dois modelos originais.
+O validador glTF confere os modelos existentes. NEXT não apresenta erros ou
+avisos. Guess mantém 42 erros preexistentes de vetores normais sem comprimento
+unitário, sem novos tipos de erro. Os testes preservam os checksums e essa
+referência; não declaram o Guess inteiramente conforme ao padrão glTF. Nenhum
+GLB foi remodelado para alterar sua aparência.
 
 ## Correção do acesso à câmera
 
@@ -26,7 +31,7 @@ não provocam uma segunda solicitação automática.
 Três testes específicos passaram: recusa sem nova solicitação, recuperação de
 configuração incompatível e mensagens distintas para dispositivo, reprodução e
 detector. A verificação completa passou com oito testes, TypeScript, auditoria
-de isolamento e validação dos dois GLBs. O iniciador no macOS abre a prévia HTTP
+de isolamento e conferência dos dois GLBs existentes. O iniciador no macOS abre a prévia HTTP
 em um navegador do sistema.
 
 ## Conferência no navegador em 13/10/2026
