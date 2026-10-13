@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <meta name="description" content="Uma vitrine online com prova virtual de óculos. Explore armações em 3D, teste o provador e converse sobre a implantação na sua ótica.">
+  <meta property="og:title" content="Provador Ótica | Sua vitrine. No rosto do cliente.">
+  <meta property="og:description" content="Armações online, prova virtual e uma conversa com a sua loja. Conheça a demonstração.">
+  <meta property="og:type" content="website">
+  <title>Provador Ótica | Vitrine com prova virtual</title>
+  <link rel="preload" href="assets/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/experiencia.webp" as="image">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="assets/vendor/model-viewer-umd.min.js" defer></script>
+  <script src="assets/models-data.js" defer></script>
+  <script src="viewer.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="header wrap">
+    <a class="brand" href="#" aria-label="Provador Ótica, início">provador<span>ótica</span><span class="brand-symbol" aria-hidden="true">↗</span></a>
+    <nav class="desktop-nav" aria-label="Navegação principal">
+      <a href="#experiencia">A experiência</a><a href="#sua-otica">Para sua ótica</a><a href="#duvidas">Dúvidas</a>
+    </nav>
+    <a class="button button-small" data-tryon href="provador.html">Testar provador <span aria-hidden="true">→</span></a>
+  </header>
+  <main id="conteudo">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">PROVA VIRTUAL PARA ÓTICAS</p>
+        <h1 id="hero-title">Sua vitrine.<br><span>No rosto do cliente.</span></h1>
+        <p class="hero-description">Mostre suas armações online. Seu cliente experimenta pelo navegador e chega à conversa com um modelo em mente.</p>
+        <div class="hero-actions"><a class="button" data-tryon href="provador.html">Testar provador <span aria-hidden="true">→</span></a><a class="text-link" href="#armacoes">Veja as armações em 3D <span aria-hidden="true">↓</span></a></div>
+      </div>
+      <figure class="hero-visual">
+        <div class="portrait"><img src="assets/experiencia.webp" width="1024" height="1280" alt="Retrato ilustrativo de uma mulher usando óculos" fetchpriority="high"></div>
+        <figcaption>Uma nova forma de descobrir armações.<span>Imagem ilustrativa.</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="facts wrap" aria-label="Características da experiência"><p>Direto no navegador</p><p>Selfie ou câmera ao vivo</p><p>Contato com a loja pelo WhatsApp</p></section>
+
+    <section class="models-section wrap section" id="armacoes" aria-labelledby="models-title">
+      <div class="section-heading"><h2 id="models-title">Veja cada detalhe.<br>De todos os ângulos.</h2><p>Modelos demonstrativos em 3D. Arraste para girar e aproxime para explorar.</p></div>
+      <div class="models-grid">
+        <article class="model-card" aria-labelledby="guess-title">
+          <div class="model-stage">
+            <model-viewer id="guess-viewer" data-model="guess" poster="assets/guess-frente.webp" alt="Armação Guess GU2827 052 em 3D, tartaruga" auto-rotate auto-rotate-delay="0" rotation-per-second="18deg" camera-controls touch-action="pan-y" camera-orbit="25deg 78deg auto" field-of-view="28deg" shadow-intensity="0.45" exposure="1.1" interaction-prompt="none" loading="eager" reveal="auto"><img class="model-poster" slot="poster" src="assets/guess-frente.webp" width="1000" height="750" alt="Vista frontal da armação Guess tartaruga"></model-viewer>
+            <img class="model-fallback" src="assets/guess-frente.webp" width="1000" height="750" alt="Vista frontal da armação Guess tartaruga" hidden>
+          </div>
+          <div class="model-card-bottom"><div><h3 id="guess-title">Guess GU2827 052</h3><p>Acetato · Tartaruga</p></div><button class="rotation-button" type="button" data-rotate="guess-viewer" aria-label="Pausar giro da armação Angular" aria-pressed="false">Pausar giro</button></div>
+          <p class="model-status" data-status="guess-viewer" aria-live="polite">Carregando visualização 3D…</p>
+        </article>
+        <article class="model-card" aria-labelledby="next-title">
+          <div class="model-stage">
+            <model-viewer id="next-viewer" data-model="next" poster="assets/next-frente.webp" alt="Armação NEXT redonda preta em 3D" auto-rotate auto-rotate-delay="0" rotation-per-second="18deg" camera-controls touch-action="pan-y" camera-orbit="25deg 78deg auto" field-of-view="28deg" shadow-intensity="0.45" exposure="1.1" interaction-prompt="none" loading="eager" reveal="auto"><img class="model-poster" slot="poster" src="assets/next-frente.webp" width="1000" height="750" alt="Vista frontal da armação NEXT redonda preta"></model-viewer>
+            <img class="model-fallback" src="assets/next-frente.webp" width="1000" height="750" alt="Vista frontal da armação NEXT redonda preta" hidden>
+          </div>
+          <div class="model-card-bottom"><div><h3 id="next-title">NEXT redondo preto</h3><p>Acetato · Preto</p></div><button class="rotation-button" type="button" data-rotate="next-viewer" aria-label="Pausar giro da armação Redondo" aria-pressed="false">Pausar giro</button></div>
+          <p class="model-status" data-status="next-viewer" aria-live="polite">Carregando visualização 3D…</p>
+        </article>
+      </div>
+      <noscript><p class="model-status">Ative o JavaScript para explorar as armações em 3D.</p></noscript>
+    </section>
+
+    <section class="experience wrap section" id="experiencia" aria-labelledby="experience-title">
+      <div class="section-heading"><h2 id="experience-title">Da primeira escolha<br>à conversa com a sua loja.</h2><p>Uma experiência simples para explorar o catálogo antes de visitar a ótica.</p></div>
+      <div class="journey">
+        <ol class="steps">
+          <li><span class="step-number">01</span><div><h3>Abra a vitrine</h3><p>O cliente acessa o link no celular ou computador, sem instalar aplicativo.</p></div></li>
+          <li><span class="step-number">02</span><div><h3>Experimente no rosto</h3><p>Uma selfie ou a câmera ao vivo permite visualizar a simulação da armação.</p></div></li>
+          <li><span class="step-number">03</span><div><h3>Explore as armações</h3><p>Compare modelos e veja fotos e visualizações 3D nos produtos configurados.</p></div></li>
+          <li><span class="step-number">04</span><div><h3>Converse com a ótica</h3><p>O botão de WhatsApp leva o cliente à loja para perguntar sobre o modelo escolhido.</p></div></li>
+        </ol>
+        <div class="catalog-showcase">
+          <div class="showcase-header"><p>Escolha uma armação</p><span>Explore o catálogo</span></div>
+          <div class="product-visual"><img id="frame-image" src="assets/guess-frente.webp" width="1000" height="750" loading="lazy" alt="Armação Guess GU2827 052, tartaruga"></div>
+          <div class="product-bottom"><div><h3 id="frame-name">Guess GU2827 052</h3><p id="frame-detail">Acetato · Tartaruga</p></div><span class="product-counter" id="frame-counter" aria-hidden="true">01 / 02</span></div>
+          <div class="frame-selector" role="group" aria-label="Selecione uma armação da demonstração"><button type="button" class="frame-option selected" data-frame="guess" aria-pressed="true">Tartaruga</button><button type="button" class="frame-option" data-frame="next" aria-pressed="false">Preto redondo</button></div>
+          <p class="sr-only" id="frame-announcement" aria-live="polite"></p>
+        </div>
+      </div>
+      <aside class="fitting-note"><span aria-hidden="true">↳</span><p>Visualização ilustrativa. O ajuste final da armação e a lente com grau são feitos na loja.</p></aside>
+    </section>
+
+    <section class="for-store section" id="sua-otica" aria-labelledby="store-title">
+      <div class="wrap store-grid">
+        <div class="store-intro"><h2 id="store-title">Seu catálogo ganha<br>uma experiência.</h2><p>Uma demonstração para explorar armações e conhecer a prova virtual.</p></div>
+        <div class="capabilities">
+          <article><h3>Armações em detalhe</h3><p>Dois modelos demonstrativos com giro, aproximação e prova por foto ou câmera.</p></article>
+          <article><h3>Uma implantação sob medida</h3><p>O catálogo, a identidade visual e os recursos de gestão são definidos no escopo de cada implantação.</p></article>
+          <article><h3>A prova acontece no aparelho</h3><p>Foto, vídeo e pontos faciais são processados no dispositivo do cliente. As imagens da prova não são enviadas ao servidor.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq wrap section" id="duvidas" aria-labelledby="faq-title"><h2 id="faq-title">Antes de começar.</h2><div class="faq-list">
+      <details><summary>O cliente precisa instalar um aplicativo?<span aria-hidden="true">+</span></summary><p>Não. A vitrine e a prova virtual são acessadas por link no navegador do celular ou computador. O modo ao vivo precisa de permissão para usar a câmera.</p></details>
+      <details><summary>A prova virtual garante o ajuste da armação?<span aria-hidden="true">+</span></summary><p>Ela é uma simulação visual. O ajuste final da armação e a avaliação das lentes com grau devem ser feitos na loja.</p></details>
+      <details><summary>As fotos dos clientes ficam armazenadas?<span aria-hidden="true">+</span></summary><p>Foto, vídeo e pontos faciais são processados no aparelho. As imagens de prova não são enviadas ao servidor.</p></details>
+      <details><summary>Como funciona a implantação na minha ótica?<span aria-hidden="true">+</span></summary><p>Catálogo, identidade visual, domínio, modelos 3D, hospedagem e suporte precisam ser definidos para cada implantação. Converse conosco para avaliar o escopo e as condições para a sua loja.</p></details>
+      <details><summary>Quais são os valores e prazos?<span aria-hidden="true">+</span></summary><p>As condições comerciais ainda estão em definição. A demonstração permite conhecer a experiência antes de conversar sobre escopo, preço e prazo.</p></details>
+    </div></section>
+
+    <section class="closing wrap" id="demonstracao" aria-labelledby="closing-title"><div><h2 id="closing-title">Vamos conversar<br>sobre a sua ótica?</h2><p>Teste a experiência e converse sobre o que uma implantação precisa incluir.</p></div><div class="closing-actions"><a class="button" id="commercial-cta" href="https://wa.me/5551999884374" target="_blank" rel="noopener noreferrer">Solicitar demonstração <span aria-hidden="true">↗</span></a><p id="commercial-note">Escopo e condições definidos em conversa.</p></div></section>
+  </main>
+  <footer class="footer wrap"><a class="brand" href="#">provador<span>ótica</span><span class="brand-symbol" aria-hidden="true">↗</span></a><p>Vitrine online. Prova virtual. Conversa com a loja.</p><a href="#duvidas">Sobre a experiência</a></footer>
+</body>
+</html>

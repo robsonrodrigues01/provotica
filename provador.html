@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <meta name="description" content="Teste armações em uma demonstração de prova virtual, com foto ou câmera, no seu aparelho.">
+  <title>Testar provador | Provador Ótica</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="provador.css">
+  <script src="assets/tryon/data.js" defer></script>
+  <script src="assets/tryon/vision-wasm.js" defer></script>
+  <script src="assets/tryon/provador.bundle.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#teste">Pular para o provador</a>
+  <header class="header wrap"><a class="brand" href="index.html" aria-label="Provador Ótica, início">provador<span>ótica</span><span class="brand-symbol" aria-hidden="true">↗</span></a><a class="text-link" href="index.html">Voltar à apresentação <span aria-hidden="true">←</span></a></header>
+  <main id="teste" class="wrap tryon-main">
+    <div class="tryon-heading"><h1>Encontre o seu olhar.</h1><p>Escolha uma armação e experimente com uma foto ou a câmera.</p></div>
+    <div class="tryon-layout">
+      <section class="tryon-preview" aria-label="Visualização da prova virtual">
+        <div class="tryon-stage">
+          <div id="tryon-empty"><p>Seu rosto, sua escolha.</p><span>Use uma foto de frente, com boa iluminação e sem óculos.</span></div>
+          <canvas id="tryon-canvas" width="960" height="720" aria-label="Sua imagem com a armação selecionada" hidden></canvas>
+          <video id="tryon-video" playsinline muted hidden></video>
+        </div>
+        <p id="tryon-status" class="tryon-status" role="status" aria-live="polite">A foto e a câmera são processadas neste aparelho.</p>
+        <div class="tryon-actions"><button class="button" id="choose-photo" type="button">Escolher foto</button><button class="button tryon-secondary" id="start-camera" type="button">Usar câmera</button><button class="button tryon-secondary" id="stop-camera" type="button" hidden>Parar câmera</button><button class="button tryon-secondary" id="save-photo" type="button" hidden>Salvar imagem</button></div>
+        <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      </section>
+      <aside class="tryon-controls" aria-label="Armações e ajustes">
+        <h2>Escolha uma armação</h2>
+        <div class="tryon-frame-list" role="group" aria-label="Modelos de armação">
+          <button type="button" class="tryon-frame selected" data-tryon-frame="guess" aria-pressed="true"><img src="assets/guess-frente.webp" width="1000" height="750" alt=""><span>Guess GU2827 052<small>Tartaruga</small></span></button>
+          <button type="button" class="tryon-frame" data-tryon-frame="next" aria-pressed="false"><img src="assets/next-frente.webp" width="1000" height="750" alt=""><span>NEXT redondo preto<small>Preto</small></span></button>
+        </div>
+        <div class="tryon-adjustments"><h3>Ajuste a visualização</h3><label for="tryon-size">Tamanho</label><input id="tryon-size" type="range" min="80" max="120" value="100"><label for="tryon-height">Posição vertical</label><input id="tryon-height" type="range" min="-30" max="30" value="0"><button class="text-link" type="button" id="reset-adjustments">Restaurar ajustes</button></div>
+        <p class="tryon-note">Visualização ilustrativa. O ajuste final da armação e a lente com grau são feitos na loja.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
