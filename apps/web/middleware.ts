@@ -1,0 +1,48 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { resolverDestinoHost } from './lib/host';
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Ignorar arquivos estaticos e internos do Next.js
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.includes('.')
+  ) {
+    return NextResponse.next();
+  }
+
+  const host = request.headers.get('host') || request.nextUrl.host;
+  const destino = resolverDestinoHost(host);
+
+  if (destino.tipo === 'loja') {
+    if (pathname.startsWith('/loja-site')) {
+      return NextResponse.next();
+    }
+    const caminhoLoja = pathname === '/' ? '' : pathname;
+    const url = request.nextUrl.clone();
+    url.pathname = `/loja-site/${destino.slug}${caminhoLoja}`;
+    return NextResponse.rewrite(url);
+  }
+
+  if (destino.tipo === 'painel') {
+    if (pathname.startsWith('/painel')) {
+      return NextResponse.next();
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = `/painel${pathname === '/' ? '' : pathname}`;
+    return NextResponse.rewrite(url);
+  }
+
+  if (destino.tipo === 'marketing') {
+    return NextResponse.next();
+  }
+
+  return new NextResponse('Host nao reconhecido', { status: 404 });
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+};
