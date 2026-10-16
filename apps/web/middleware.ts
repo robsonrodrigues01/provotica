@@ -14,8 +14,19 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const host = request.headers.get('host') || request.nextUrl.host;
+  const host =
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    request.headers.get('Host') ||
+    request.nextUrl.host;
   const destino = resolverDestinoHost(host);
+
+  if (destino.tipo === 'redirecionar_app') {
+    const url = request.nextUrl.clone();
+    const hostAtual = host || request.nextUrl.host;
+    url.host = hostAtual.replace(/^painel\./i, 'app.');
+    return NextResponse.redirect(url, 307);
+  }
 
   if (destino.tipo === 'loja') {
     if (pathname.startsWith('/loja-site')) {
@@ -28,12 +39,12 @@ export function middleware(request: NextRequest) {
   }
 
   if (destino.tipo === 'painel') {
-    if (pathname.startsWith('/painel')) {
-      return NextResponse.next();
+    if (pathname === '/') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/painel';
+      return NextResponse.rewrite(url);
     }
-    const url = request.nextUrl.clone();
-    url.pathname = `/painel${pathname === '/' ? '' : pathname}`;
-    return NextResponse.rewrite(url);
+    return NextResponse.next();
   }
 
   if (destino.tipo === 'marketing') {

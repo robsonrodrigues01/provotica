@@ -1,0 +1,196 @@
+// Gestao de lojas no banco: funcoes da Fase 1 (Better Auth + lojas)
+// Todas as funcoes chamam getSqlApp() e traduzem erros P0001 para ErroLoja.
+
+import { getSqlApp } from "./connection";
+
+export class ErroLoja extends Error {
+  readonly codigo: string;
+
+  constructor(codigo: string, message?: string) {
+    super(message ?? codigo);
+    this.name = "ErroLoja";
+    this.codigo = codigo;
+  }
+}
+
+export type StatusSlug = "livre" | "ocupado" | "bloqueado" | "invalido";
+
+export interface CriarLojaParams {
+  userId: string;
+  nome: string;
+  whatsapp: string;
+  slug: string;
+  plano?: string;
+}
+
+export interface TrocarSlugParams {
+  userId: string;
+  lojaId: string;
+  novoSlug: string;
+}
+
+export interface LojaUsuario {
+  id: string;
+  slug: string;
+  nome: string;
+  plano: string;
+  whatsapp: string;
+}
+
+function tratarErroPostgres(err: unknown): never {
+  if (err instanceof ErroLoja) {
+    throw err;
+  }
+  if (err && typeof err === "object" && "code" in err) {
+    const code = (err as { code: unknown }).code;
+    if (code === "P0001") {
+      const msg = String((err as { message?: unknown }).message ?? "").trim();
+      throw new ErroLoja(msg);
+    }
+    if (code === "23505") {
+      throw new ErroLoja("slug_ocupado");
+    }
+  }
+  throw err;
+}
+
+/**
+ * Consulta a disponibilidade de um slug.
+ * Retorna 'livre', 'ocupado', 'bloqueado' ou 'invalido'.
+ */
+export async function slugStatus(
+  slug: string,
+  lojaId?: string | null,
+): Promise<StatusSlug> {
+  const sql = getSqlApp();
+  try {
+    const rows = await sql<Array<{ status: StatusSlug }>>`
+      SELECT slug_status(${slug}, ${lojaId ?? null}) AS status
+    `;
+    return rows[0].status;
+  } catch (err) {
+    tratarErroPostgres(err);
+  }
+}
+
+/**
+ * Cria uma nova loja e sua linha inicial em configuracoes_loja.
+ * Lanca ErroLoja com codigo estavel se falhar.
+ */
+export async function criarLoja(
+  params: CriarLojaParams,
+): Promise<string>;
+export async function criarLoja(
+  userId: string,
+  nome: string,
+  whatsapp: string,
+  slug: string,
+  plano?: string,
+): Promise<string>;
+export async function criarLoja(
+  paramsOrUserId: CriarLojaParams | string,
+  nome?: string,
+  whatsapp?: string,
+  slug?: string,
+  plano?: string,
+): Promise<string> {
+  const sql = getSqlApp();
+  let pUserId: string;
+  let pNome: string;
+  let pWhatsapp: string;
+  let pSlug: string;
+  let pPlano: string;
+
+  if (typeof paramsOrUserId === "object") {
+    pUserId = paramsOrUserId.userId;
+    pNome = paramsOrUserId.nome;
+    pWhatsapp = paramsOrUserId.whatsapp;
+    pSlug = paramsOrUserId.slug;
+    pPlano = paramsOrUserId.plano ?? "essencial";
+  } else {
+    pUserId = paramsOrUserId;
+    pNome = nome!;
+    pWhatsapp = whatsapp!;
+    pSlug = slug!;
+    pPlano = plano ?? "essencial";
+  }
+
+  try {
+    const rows = await sql<Array<{ id: string }>>`
+      SELECT criar_loja(
+        ${pUserId},
+        ${pNome},
+        ${pWhatsapp},
+        ${pSlug},
+        ${pPlano}
+      ) AS id
+    `;
+    return rows[0].id;
+  } catch (err) {
+    tratarErroPostgres(err);
+  }
+}
+
+/**
+ * Altera o slug da loja, guardando o antigo bloqueado por 30 dias.
+ * Lanca ErroLoja com codigo estavel se falhar.
+ */
+export async function trocarSlug(
+  params: TrocarSlugParams,
+): Promise<string>;
+export async function trocarSlug(
+  userId: string,
+  lojaId: string,
+  novoSlug: string,
+): Promise<string>;
+export async function trocarSlug(
+  paramsOrUserId: TrocarSlugParams | string,
+  lojaId?: string,
+  novoSlug?: string,
+): Promise<string> {
+  const sql = getSqlApp();
+  let pUserId: string;
+  let pLojaId: string;
+  let pNovoSlug: string;
+
+  if (typeof paramsOrUserId === "object") {
+    pUserId = paramsOrUserId.userId;
+    pLojaId = paramsOrUserId.lojaId;
+    pNovoSlug = paramsOrUserId.novoSlug;
+  } else {
+    pUserId = paramsOrUserId;
+    pLojaId = lojaId!;
+    pNovoSlug = novoSlug!;
+  }
+
+  try {
+    const rows = await sql<Array<{ slug: string }>>`
+      SELECT trocar_slug(
+        ${pUserId},
+        ${pLojaId},
+        ${pNovoSlug}
+      ) AS slug
+    `;
+    return rows[0].slug;
+  } catch (err) {
+    tratarErroPostgres(err);
+  }
+}
+
+/**
+ * Retorna os dados da loja pertencente ao usuario informado.
+ * Retorna null se o usuario ainda nao possui loja.
+ */
+export async function lojaDoUsuario(userId: string): Promise<LojaUsuario | null> {
+  const sql = getSqlApp();
+  try {
+    const rows = await sql<LojaUsuario[]>`
+      SELECT id, slug, nome, plano, whatsapp
+      FROM loja_do_usuario(${userId})
+    `;
+    if (rows.length === 0) return null;
+    return rows[0];
+  } catch (err) {
+    tratarErroPostgres(err);
+  }
+}

@@ -12,13 +12,14 @@ describe('Roteamento por Host e Middleware', () => {
       expect(resolverDestinoHost('127.0.0.1:3000')).toEqual({ tipo: 'marketing' });
     });
 
-    it('2. Deve identificar subdominios do sistema (www, app, painel) como painel', () => {
-      expect(resolverDestinoHost('painel.localhost:3000')).toEqual({ tipo: 'painel' });
+    it('2. Deve identificar app.localhost e app.provotica.com.br como painel', () => {
       expect(resolverDestinoHost('app.localhost:3000')).toEqual({ tipo: 'painel' });
-      expect(resolverDestinoHost('www.localhost:3000')).toEqual({ tipo: 'painel' });
       expect(resolverDestinoHost('app.provotica.com.br')).toEqual({ tipo: 'painel' });
-      expect(resolverDestinoHost('painel.provotica.com.br')).toEqual({ tipo: 'painel' });
-      expect(resolverDestinoHost('www.provotica.com.br')).toEqual({ tipo: 'painel' });
+    });
+
+    it('2b. Deve identificar painel.localhost e painel.provotica.com.br como redirecionar_app', () => {
+      expect(resolverDestinoHost('painel.localhost:3000')).toEqual({ tipo: 'redirecionar_app' });
+      expect(resolverDestinoHost('painel.provotica.com.br')).toEqual({ tipo: 'redirecionar_app' });
     });
 
     it('3. Deve identificar subdominio valido de loja como loja com slug correspondente', () => {
@@ -50,15 +51,42 @@ describe('Roteamento por Host e Middleware', () => {
       expect(res.headers.get('x-middleware-rewrite')).toBeNull();
     });
 
-    it('2. Host de painel reescreve rota raiz para /painel', () => {
+    it('2. Host app.localhost reescreve rota raiz para /painel', () => {
       const req = new NextRequest('http://localhost:3000/', {
-        headers: { host: 'painel.localhost:3000' },
+        headers: { host: 'app.localhost:3000' },
       });
       const res = middleware(req);
       expect(res.status).toBe(200);
       const rewriteUrl = res.headers.get('x-middleware-rewrite');
       expect(rewriteUrl).toBeTruthy();
       expect(rewriteUrl).toContain('/painel');
+    });
+
+    it('2b. Host app.localhost permite rotas /cadastro e /entrar diretamente', () => {
+      const reqCadastro = new NextRequest('http://localhost:3000/cadastro', {
+        headers: { host: 'app.localhost:3000' },
+      });
+      const resCadastro = middleware(reqCadastro);
+      expect(resCadastro.status).toBe(200);
+      expect(resCadastro.headers.get('x-middleware-rewrite')).toBeNull();
+
+      const reqEntrar = new NextRequest('http://localhost:3000/entrar', {
+        headers: { host: 'app.localhost:3000' },
+      });
+      const resEntrar = middleware(reqEntrar);
+      expect(resEntrar.status).toBe(200);
+      expect(resEntrar.headers.get('x-middleware-rewrite')).toBeNull();
+    });
+
+    it('2c. Host painel.localhost redireciona para app.localhost', () => {
+      const req = new NextRequest('http://localhost:3000/', {
+        headers: { host: 'painel.localhost:3000' },
+      });
+      const res = middleware(req);
+      expect(res.status).toBe(307);
+      const location = res.headers.get('location');
+      expect(location).toBeTruthy();
+      expect(location).toContain('app.localhost:3000');
     });
 
     it('3. Host de loja reescreve rota para /loja-site/<slug>', () => {
