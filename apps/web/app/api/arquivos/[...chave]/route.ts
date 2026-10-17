@@ -60,6 +60,7 @@ export async function GET(
       'Content-Type': contentType,
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Content-Length': String(arquivo.length),
+      'Access-Control-Allow-Origin': '*',
     },
   });
 }

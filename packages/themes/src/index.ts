@@ -133,3 +133,6 @@ export function ajustarCorPrincipal(corHex: string, fundoHex: string): AjusteCor
     aviso: `Cor ${acaoDesc} para ${corAjustadaHex} para atingir contraste minimo WCAG AA de 4.5:1 com o fundo ${fundoHex}.`
   };
 }
+
+export * from './layouts.js';
+

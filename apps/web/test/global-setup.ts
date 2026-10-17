@@ -4,8 +4,13 @@ let servidor: Servidor | null = null;
 
 export async function setup() {
   const porta = Number(process.env.TEST_PORT || 3100);
+  const storageUrl = `http://app.localhost:${porta}/api/arquivos`;
+  process.env.STORAGE_PUBLIC_BASE_URL = storageUrl;
   // Falha com mensagem clara (e o final do log do servidor) se nao conseguir subir.
-  servidor = await subirServidor({ porta });
+  servidor = await subirServidor({
+    porta,
+    env: { STORAGE_PUBLIC_BASE_URL: storageUrl },
+  });
   // Aquece as rotas (o next dev compila na primeira chamada) para os testes nao estourarem tempo.
   const rotas = ['/', '/entrar', '/cadastro', '/painel', '/painel/configuracoes', '/api/slug?valor=aquecer', '/api/produtos', '/api/configuracoes', '/api/arquivos/x', '/api/upload/solicitar', '/api/cadastro', '/api/endereco'];
   for (const r of rotas) {

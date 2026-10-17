@@ -6,12 +6,17 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./catalogo-base.css": "./src/catalogo-base.css",
+    "./layouts/classico.css": "./src/layouts/classico.css",
+    "./layouts/moderno.css": "./src/layouts/moderno.css",
+    "./layouts/minimalista.css": "./src/layouts/minimalista.css"
   },
   "scripts": {
     "test": "vitest run"
   },
   "devDependencies": {
+    "@provotica/shared": "*",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }

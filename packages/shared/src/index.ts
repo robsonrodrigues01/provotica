@@ -4,3 +4,4 @@ export * from './produto';
 export * from './arquivos';
 export * from './mensagem';
 export * from './urls';
+export * from './catalogo';

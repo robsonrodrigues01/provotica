@@ -7,3 +7,4 @@ node_modules
 .orq
 .storage-local
 .next.nosync
+.next-test

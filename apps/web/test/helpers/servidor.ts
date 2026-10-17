@@ -52,7 +52,14 @@ export async function subirServidor(opcoes: {
     cwd,
     stdio: 'pipe',
     detached: true,
-    env: { ...process.env, PORT: String(porta), STORAGE_DRIVER: 'local', ...env },
+    env: {
+      ...process.env,
+      PORT: String(porta),
+      STORAGE_DRIVER: 'local',
+      STORAGE_PUBLIC_BASE_URL: process.env.STORAGE_PUBLIC_BASE_URL || `http://app.localhost:${porta}/api/arquivos`,
+      NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next-test',
+      ...env,
+    },
   });
   proc.stdout?.on('data', guardar);
   proc.stderr?.on('data', guardar);

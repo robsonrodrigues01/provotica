@@ -32,6 +32,7 @@ import {
   obterConfiguracoes,
   salvarConfiguracoes,
   CONFIGURACOES_PADRAO,
+  reintentarConexao,
 } from "../src/index";
 import { limiteArmacoes } from "@provotica/billing";
 
@@ -58,24 +59,26 @@ const todasLojas = [
 describe("Produtos e Configuracoes da Fase 2 (@provotica/db)", () => {
   beforeAll(async () => {
     const owner = getSqlOwner();
-    for (const l of todasLojas) {
+    await reintentarConexao(async () => {
       await owner`
         INSERT INTO lojas (id, slug, nome, plano, whatsapp)
-        VALUES (${l.id}, ${l.slug}, ${l.nome}, ${l.plano}, ${l.whatsapp})
+        VALUES ${owner(todasLojas.map((l) => [l.id, l.slug, l.nome, l.plano, l.whatsapp]))}
       `;
-    }
-  });
+    });
+  }, 60000);
 
   afterAll(async () => {
     const owner = getSqlOwner();
     const ids = todasLojas.map((l) => l.id);
-    await owner`DELETE FROM produto_fotos WHERE loja_id = ANY(${ids})`;
-    await owner`DELETE FROM produtos WHERE loja_id = ANY(${ids})`;
-    await owner`DELETE FROM configuracoes_loja WHERE loja_id = ANY(${ids})`;
-    await owner`DELETE FROM slugs_bloqueados WHERE loja_id = ANY(${ids})`;
-    await owner`DELETE FROM lojas WHERE id = ANY(${ids})`;
+    await reintentarConexao(async () => {
+      await owner`DELETE FROM produto_fotos WHERE loja_id = ANY(${ids})`;
+      await owner`DELETE FROM produtos WHERE loja_id = ANY(${ids})`;
+      await owner`DELETE FROM configuracoes_loja WHERE loja_id = ANY(${ids})`;
+      await owner`DELETE FROM slugs_bloqueados WHERE loja_id = ANY(${ids})`;
+      await owner`DELETE FROM lojas WHERE id = ANY(${ids})`;
+    });
     await closeAll();
-  });
+  }, 60000);
 
   describe("1. CRUD completo de produto", () => {
     let produtoId: string;

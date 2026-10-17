@@ -1,7 +1,7 @@
 // Gestao de lojas no banco: funcoes da Fase 1 (Better Auth + lojas)
 // Todas as funcoes chamam getSqlApp() e traduzem erros P0001 para ErroLoja.
 
-import { getSqlApp } from "./connection";
+import { getSqlApp, reintentarConexao } from "./connection";
 
 export type CodigoErroLoja =
   | "sem_permissao"
@@ -81,15 +81,17 @@ export async function slugStatus(
   slug: string,
   lojaId?: string | null,
 ): Promise<StatusSlug> {
-  const sql = getSqlApp();
-  try {
-    const rows = await sql<Array<{ status: StatusSlug }>>`
-      SELECT slug_status(${slug}, ${lojaId ?? null}) AS status
-    `;
-    return rows[0].status;
-  } catch (err) {
-    tratarErroPostgres(err);
-  }
+  return reintentarConexao(async () => {
+    const sql = getSqlApp();
+    try {
+      const rows = await sql<Array<{ status: StatusSlug }>>`
+        SELECT slug_status(${slug}, ${lojaId ?? null}) AS status
+      `;
+      return rows[0].status;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
 }
 
 /**
@@ -134,20 +136,22 @@ export async function criarLoja(
     pPlano = plano ?? "essencial";
   }
 
-  try {
-    const rows = await sql<Array<{ id: string }>>`
-      SELECT criar_loja(
-        ${pUserId},
-        ${pNome},
-        ${pWhatsapp},
-        ${pSlug},
-        ${pPlano}
-      ) AS id
-    `;
-    return rows[0].id;
-  } catch (err) {
-    tratarErroPostgres(err);
-  }
+  return reintentarConexao(async () => {
+    try {
+      const rows = await sql<Array<{ id: string }>>`
+        SELECT criar_loja(
+          ${pUserId},
+          ${pNome},
+          ${pWhatsapp},
+          ${pSlug},
+          ${pPlano}
+        ) AS id
+      `;
+      return rows[0].id;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
 }
 
 /**
@@ -182,18 +186,20 @@ export async function trocarSlug(
     pNovoSlug = novoSlug!;
   }
 
-  try {
-    const rows = await sql<Array<{ slug: string }>>`
-      SELECT trocar_slug(
-        ${pUserId},
-        ${pLojaId},
-        ${pNovoSlug}
-      ) AS slug
-    `;
-    return rows[0].slug;
-  } catch (err) {
-    tratarErroPostgres(err);
-  }
+  return reintentarConexao(async () => {
+    try {
+      const rows = await sql<Array<{ slug: string }>>`
+        SELECT trocar_slug(
+          ${pUserId},
+          ${pLojaId},
+          ${pNovoSlug}
+        ) AS slug
+      `;
+      return rows[0].slug;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
 }
 
 /**
@@ -201,15 +207,17 @@ export async function trocarSlug(
  * Retorna null se o usuario ainda nao possui loja.
  */
 export async function lojaDoUsuario(userId: string): Promise<LojaUsuario | null> {
-  const sql = getSqlApp();
-  try {
-    const rows = await sql<LojaUsuario[]>`
-      SELECT id, slug, nome, plano, whatsapp
-      FROM loja_do_usuario(${userId})
-    `;
-    if (rows.length === 0) return null;
-    return rows[0];
-  } catch (err) {
-    tratarErroPostgres(err);
-  }
+  return reintentarConexao(async () => {
+    const sql = getSqlApp();
+    try {
+      const rows = await sql<LojaUsuario[]>`
+        SELECT id, slug, nome, plano, whatsapp
+        FROM loja_do_usuario(${userId})
+      `;
+      if (rows.length === 0) return null;
+      return rows[0];
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
 }

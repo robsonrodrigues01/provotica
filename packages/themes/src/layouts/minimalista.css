@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Layout Minimalista (.cat[data-layout="minimalista"])
+   Fundo limpo, cartões sem borda nem sombra, só imagem e texto fino alinhado
+   à esquerda, linhas finas separando, muito respiro, 2 colunas no celular
+   e 4 no desktop.
+   ========================================================================== */
+
+.cat[data-layout="minimalista"] .cat-grade {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px 16px;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="minimalista"] .cat-grade {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cat[data-layout="minimalista"] .cat-grade {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 44px 32px;
+  }
+}
+
+.cat[data-layout="minimalista"] .cat-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0 0 16px 0;
+  border-bottom: 1px solid var(--border, #D8DCE6);
+}
+
+.cat[data-layout="minimalista"] .cat-card-midia {
+  border-radius: 0;
+  background-color: transparent;
+  aspect-ratio: 4 / 3;
+}
+
+.cat[data-layout="minimalista"] .cat-card-corpo {
+  padding: 12px 0 0 0;
+  gap: 2px;
+  text-align: left;
+}
+
+.cat[data-layout="minimalista"] .cat-card-marca {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted, #595F70);
+}
+
+.cat[data-layout="minimalista"] .cat-card-nome {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--text, #11131B);
+}
+
+.cat[data-layout="minimalista"] .cat-card-preco {
+  margin-top: 2px;
+}
+
+.cat[data-layout="minimalista"] .cat-preco-final {
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+
+.cat[data-layout="minimalista"] .cat-chip {
+  border-radius: 4px;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid var(--border, #D8DCE6);
+}
+
+.cat[data-layout="minimalista"] .cat-chip[aria-pressed="true"] {
+  background-color: var(--loja-cor, var(--action, #002BFD));
+  color: var(--loja-cor-texto, var(--on-action, #FAFAF6));
+  border-color: var(--loja-cor, var(--action, #002BFD));
+}

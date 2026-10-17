@@ -1,0 +1,56 @@
+/* ==========================================================================
+   Layout Clássico (.cat[data-layout="classico"])
+   Grade de cartões arredondados com fundo suave na imagem,
+   2 colunas no celular e 3 a 4 no desktop, fiel à identidade Provótica.
+   ========================================================================== */
+
+.cat[data-layout="classico"] .cat-grade {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="classico"] .cat-grade {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cat[data-layout="classico"] .cat-grade {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+}
+
+.cat[data-layout="classico"] .cat-card {
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-panel, 20px);
+  padding: 12px;
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              box-shadow var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+}
+
+.cat[data-layout="classico"] .cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.cat[data-layout="classico"] .cat-card-midia {
+  border-radius: var(--radius-control, 12px);
+  background-color: var(--surface-subtle, #F0F2F7);
+}
+
+.cat[data-layout="classico"] .cat-card-corpo {
+  padding: 10px 4px 4px 4px;
+}
+
+.cat[data-layout="classico"] .cat-card-nome {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.cat[data-layout="classico"] .cat-chip {
+  border-radius: 9999px;
+}

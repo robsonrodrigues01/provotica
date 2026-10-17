@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Layout Moderno (.cat[data-layout="moderno"])
+   Imagens grandes quase sem borda, textos sobrepostos em faixa na base do
+   cartão, títulos em Outfit, 1 coluna em telas < 360px, 2 colunas depois,
+   3 no desktop, destaque forte na cor da loja.
+   ========================================================================== */
+
+.cat[data-layout="moderno"] .cat-grade {
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 360px) {
+  .cat[data-layout="moderno"] .cat-grade {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cat[data-layout="moderno"] .cat-grade {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+}
+
+.cat[data-layout="moderno"] .cat-card {
+  position: relative;
+  border-radius: var(--radius-control, 12px);
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: var(--surface, #FFFFFF);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              box-shadow var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+}
+
+.cat[data-layout="moderno"] .cat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.cat[data-layout="moderno"] .cat-card-midia {
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
+  background-color: var(--surface-subtle, #F0F2F7);
+}
+
+/* Posicionamento dos selos e favorito no topo para liberar a faixa inferior */
+.cat[data-layout="moderno"] .cat-fav {
+  top: 8px;
+  bottom: auto;
+  right: 8px;
+  z-index: 4;
+}
+
+.cat[data-layout="moderno"] .cat-selo-desc {
+  top: 8px;
+  right: 58px;
+}
+
+/* Faixa sobreposta na base do cartão */
+.cat[data-layout="moderno"] .cat-card-corpo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24px 10px 8px 10px;
+  background: linear-gradient(to top, rgba(17, 19, 27, 0.95) 0%, rgba(17, 19, 27, 0.78) 60%, transparent 100%);
+  color: #FAFAF6;
+  border-bottom: 3px solid var(--loja-cor, var(--action, #002BFD));
+  z-index: 2;
+  gap: 2px;
+}
+
+.cat[data-layout="moderno"] .cat-card-marca {
+  color: rgba(250, 250, 246, 0.8);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+}
+
+.cat[data-layout="moderno"] .cat-card-nome {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #FAFAF6;
+  line-height: 1.25;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="moderno"] .cat-card-nome {
+    font-size: 1rem;
+  }
+}
+
+.cat[data-layout="moderno"] .cat-card-preco {
+  margin-top: 2px;
+}
+
+.cat[data-layout="moderno"] .cat-preco-final {
+  color: #FAFAF6;
+  font-size: 0.9375rem;
+}
+
+.cat[data-layout="moderno"] .cat-preco-original {
+  color: rgba(250, 250, 246, 0.65);
+}
+
+.cat[data-layout="moderno"] .cat-preco-consulte {
+  color: rgba(250, 250, 246, 0.85);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.cat[data-layout="moderno"] .cat-chip {
+  border-radius: var(--radius-control, 12px);
+  border-width: 2px;
+}
+
+.cat[data-layout="moderno"] .cat-chip[aria-pressed="true"] {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}

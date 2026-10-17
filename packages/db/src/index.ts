@@ -1,5 +1,13 @@
 // @provotica/db: ponto de entrada do pacote
-export { withLoja, resolverLojaPorSlug, getSqlApp, getSqlOwner, closeAll } from "./connection";
+export {
+  withLoja,
+  resolverLojaPorSlug,
+  getSqlApp,
+  getSqlOwner,
+  closeAll,
+  reintentarConexao,
+  ehErroConexao,
+} from "./connection";
 export {
   ErroLoja,
   slugStatus,
@@ -34,3 +42,13 @@ export {
   type SalvarConfiguracoesDados,
   type ResultadoSalvarConfiguracoes,
 } from "./configuracoes";
+export {
+  obterCatalogoPorSlug,
+  obterProdutoPublicoPorSlug,
+  type LojaPublica,
+  type ConfigPublica,
+  type FotoPublica,
+  type ProdutoPublico,
+  type CatalogoPublico,
+  type DetalhesProdutoPublico,
+} from "./catalogo";

@@ -41,6 +41,7 @@ import {
   getSqlApp,
   getSqlOwner,
   closeAll,
+  reintentarConexao,
 } from "../src/index.js";
 
 // ---------------------------------------------------------------------------
@@ -101,86 +102,88 @@ beforeAll(async () => {
   const urlApp = process.env.DATABASE_URL_APP;
   if (!urlApp) throw new Error("DATABASE_URL_APP nao definida. O Cofre precisa ter rodado as migrations.");
 
-  sqlDono = postgres(urlDono);
+  sqlDono = getSqlOwner();
 
-  const slugA = `teste-a-${sufixoAleatorio()}`;
-  const slugB = `teste-b-${sufixoAleatorio()}`;
+  await reintentarConexao(async () => {
+    const slugA = `teste-a-${sufixoAleatorio()}`;
+    const slugB = `teste-b-${sufixoAleatorio()}`;
 
-  // Inserir lojas com papel dono (sem RLS ativa para o dono)
-  const [lojaARow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO lojas (slug, nome, whatsapp)
-    VALUES (${slugA}, 'Loja A Teste', '11900000001')
-    RETURNING id
-  `;
-  const [lojaBRow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO lojas (slug, nome, whatsapp)
-    VALUES (${slugB}, 'Loja B Teste', '11900000002')
-    RETURNING id
-  `;
+    // Inserir lojas com papel dono (sem RLS ativa para o dono)
+    const [lojaARow] = await sqlDono<Array<{ id: string }>>`
+      INSERT INTO lojas (slug, nome, whatsapp)
+      VALUES (${slugA}, 'Loja A Teste', '11900000001')
+      RETURNING id
+    `;
+    const [lojaBRow] = await sqlDono<Array<{ id: string }>>`
+      INSERT INTO lojas (slug, nome, whatsapp)
+      VALUES (${slugB}, 'Loja B Teste', '11900000002')
+      RETURNING id
+    `;
 
-  // Inserir slugs bloqueados
-  const slugBloqA = `antigo-a-${sufixoAleatorio()}`;
-  const slugBloqB = `antigo-b-${sufixoAleatorio()}`;
-  await sqlDono`
-    INSERT INTO slugs_bloqueados (slug, loja_id, liberado_em)
-    VALUES (${slugBloqA}, ${lojaARow.id}, NOW() + INTERVAL '30 days')
-  `;
-  await sqlDono`
-    INSERT INTO slugs_bloqueados (slug, loja_id, liberado_em)
-    VALUES (${slugBloqB}, ${lojaBRow.id}, NOW() + INTERVAL '30 days')
-  `;
+    // Inserir slugs bloqueados
+    const slugBloqA = `antigo-a-${sufixoAleatorio()}`;
+    const slugBloqB = `antigo-b-${sufixoAleatorio()}`;
+    await sqlDono`
+      INSERT INTO slugs_bloqueados (slug, loja_id, liberado_em)
+      VALUES (${slugBloqA}, ${lojaARow.id}, NOW() + INTERVAL '30 days')
+    `;
+    await sqlDono`
+      INSERT INTO slugs_bloqueados (slug, loja_id, liberado_em)
+      VALUES (${slugBloqB}, ${lojaBRow.id}, NOW() + INTERVAL '30 days')
+    `;
 
-  // Inserir produtos
-  const [prodARow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO produtos (loja_id, nome, preco_centavos)
-    VALUES (${lojaARow.id}, 'Produto A', 10000)
-    RETURNING id
-  `;
-  const [prodBRow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO produtos (loja_id, nome, preco_centavos)
-    VALUES (${lojaBRow.id}, 'Produto B', 20000)
-    RETURNING id
-  `;
+    // Inserir produtos
+    const [prodARow] = await sqlDono<Array<{ id: string }>>`
+      INSERT INTO produtos (loja_id, nome, preco_centavos)
+      VALUES (${lojaARow.id}, 'Produto A', 10000)
+      RETURNING id
+    `;
+    const [prodBRow] = await sqlDono<Array<{ id: string }>>`
+      INSERT INTO produtos (loja_id, nome, preco_centavos)
+      VALUES (${lojaBRow.id}, 'Produto B', 20000)
+      RETURNING id
+    `;
 
-  // Inserir fotos
-  const [fotoARow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO produto_fotos (loja_id, produto_id, chave)
-    VALUES (${lojaARow.id}, ${prodARow.id}, 'lojas/a/foto.jpg')
-    RETURNING id
-  `;
-  const [fotoBRow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO produto_fotos (loja_id, produto_id, chave)
-    VALUES (${lojaBRow.id}, ${prodBRow.id}, 'lojas/b/foto.jpg')
-    RETURNING id
-  `;
+    // Inserir fotos
+    const [fotoARow] = await sqlDono<Array<{ id: string }>>`
+      INSERT INTO produto_fotos (loja_id, produto_id, chave)
+      VALUES (${lojaARow.id}, ${prodARow.id}, 'lojas/a/foto.jpg')
+      RETURNING id
+    `;
+    const [fotoBRow] = await sqlDono<Array<{ id: string }>>`
+      INSERT INTO produto_fotos (loja_id, produto_id, chave)
+      VALUES (${lojaBRow.id}, ${prodBRow.id}, 'lojas/b/foto.jpg')
+      RETURNING id
+    `;
 
-  // Inserir configuracoes
-  await sqlDono`
-    INSERT INTO configuracoes_loja (loja_id, cor_principal, layout)
-    VALUES (${lojaARow.id}, '#ff0000', 'padrao')
-    ON CONFLICT (loja_id) DO NOTHING
-  `;
-  await sqlDono`
-    INSERT INTO configuracoes_loja (loja_id, cor_principal, layout)
-    VALUES (${lojaBRow.id}, '#0000ff', 'moderno')
-    ON CONFLICT (loja_id) DO NOTHING
-  `;
+    // Inserir configuracoes
+    await sqlDono`
+      INSERT INTO configuracoes_loja (loja_id, cor_principal, layout)
+      VALUES (${lojaARow.id}, '#ff0000', 'padrao')
+      ON CONFLICT (loja_id) DO NOTHING
+    `;
+    await sqlDono`
+      INSERT INTO configuracoes_loja (loja_id, cor_principal, layout)
+      VALUES (${lojaBRow.id}, '#0000ff', 'moderno')
+      ON CONFLICT (loja_id) DO NOTHING
+    `;
 
-  lojaA = {
-    id: lojaARow.id,
-    slug: slugA,
-    produtoId: prodARow.id,
-    fotoId: fotoARow.id,
-    slugBloqueado: slugBloqA,
-  };
-  lojaB = {
-    id: lojaBRow.id,
-    slug: slugB,
-    produtoId: prodBRow.id,
-    fotoId: fotoBRow.id,
-    slugBloqueado: slugBloqB,
-  };
-});
+    lojaA = {
+      id: lojaARow.id,
+      slug: slugA,
+      produtoId: prodARow.id,
+      fotoId: fotoARow.id,
+      slugBloqueado: slugBloqA,
+    };
+    lojaB = {
+      id: lojaBRow.id,
+      slug: slugB,
+      produtoId: prodBRow.id,
+      fotoId: fotoBRow.id,
+      slugBloqueado: slugBloqB,
+    };
+  });
+}, 60000);
 
 // ---------------------------------------------------------------------------
 // Teardown global: remover todos os dados de teste
@@ -188,16 +191,17 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (sqlDono && lojaA && lojaB) {
-    // Remover em ordem de FK
-    await sqlDono`DELETE FROM configuracoes_loja WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
-    await sqlDono`DELETE FROM produto_fotos WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
-    await sqlDono`DELETE FROM produtos WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
-    await sqlDono`DELETE FROM slugs_bloqueados WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
-    await sqlDono`DELETE FROM lojas WHERE id IN (${lojaA.id}, ${lojaB.id})`;
-    await sqlDono.end();
+    await reintentarConexao(async () => {
+      // Remover em ordem de FK
+      await sqlDono`DELETE FROM configuracoes_loja WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
+      await sqlDono`DELETE FROM produto_fotos WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
+      await sqlDono`DELETE FROM produtos WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
+      await sqlDono`DELETE FROM slugs_bloqueados WHERE loja_id IN (${lojaA.id}, ${lojaB.id})`;
+      await sqlDono`DELETE FROM lojas WHERE id IN (${lojaA.id}, ${lojaB.id})`;
+    });
   }
   await closeAll();
-});
+}, 60000);
 
 // ---------------------------------------------------------------------------
 // Testes
