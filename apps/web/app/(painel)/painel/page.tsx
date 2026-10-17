@@ -1,35 +1,51 @@
 import React from 'react';
 import Link from 'next/link';
-import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario } from '@provotica/db';
-import { BotaoSair } from './botao-sair';
+import { obterSessao } from '@/lib/sessao';
+import { lojaDoUsuario, contarProdutos, listarProdutos } from '@provotica/db';
+import { limiteArmacoes } from '@provotica/billing';
+import { obterArmazenamento, formatarProdutoResumo } from '@/lib/produtos-api';
+import { ProdutosLista, ProdutoItem } from './produtos-lista';
 
 export default async function PainelPage() {
-  const sessao = await exigirSessao();
+  const sessao = await obterSessao();
+  if (!sessao) {
+    return null;
+  }
   const loja = await lojaDoUsuario(sessao.usuario.id);
 
-  return (
-    <div className="page-container">
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 24,
-          borderBottom: '1px solid var(--border)',
-          paddingBottom: 16,
-          gap: 16,
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0 }}>Painel da Ótica</h1>
-          <p className="text-muted" style={{ margin: '4px 0 0 0', fontSize: '0.9375rem' }}>
-            Olá, {sessao.usuario.name || sessao.usuario.email}
-          </p>
-        </div>
+  let produtosFormatados: ProdutoItem[] = [];
+  let limite: number | null = 20;
+  let totalProdutos = 0;
 
-        <BotaoSair />
-      </header>
+  if (loja) {
+    const planoId = loja.plano || 'essencial';
+    limite = limiteArmacoes(planoId);
+
+    const [total, lista] = await Promise.all([
+      contarProdutos(loja.id),
+      listarProdutos(loja.id),
+    ]);
+    totalProdutos = total;
+
+    const armazenamento = obterArmazenamento();
+    produtosFormatados = lista.map((p) => {
+      const f = formatarProdutoResumo(p, armazenamento);
+      return {
+        id: f.id,
+        marca: f.marca,
+        nome: f.nome,
+        tipo: f.tipo,
+        publico: f.publico,
+        precoCentavos: f.precoCentavos ?? (p as any).preco_centavos ?? null,
+        urlFotoFrente: f.urlFotoFrente ?? null,
+        temGlb: Boolean(f.temGlb ?? (p as any).tem_glb),
+        criadoEm: f.criadoEm ?? (p as any).criado_em,
+      };
+    });
+  }
+
+  return (
+    <div style={{ maxWidth: 1040, margin: '0 auto', width: '100%' }}>
 
       {!loja ? (
         <section className="card" style={{ textAlign: 'center', padding: '36px 20px' }}>
@@ -42,84 +58,94 @@ export default async function PainelPage() {
           </Link>
         </section>
       ) : (
-        <main className="card form-stack">
-          <div>
-            <span
-              className="text-muted"
-              style={{
-                fontSize: '0.8125rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                fontWeight: 700,
-              }}
-            >
-              Nome da Ótica
-            </span>
-            <div style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 4 }}>
-              {loja.nome}
-            </div>
-          </div>
-
-          <div>
-            <span
-              className="text-muted"
-              style={{
-                fontSize: '0.8125rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                fontWeight: 700,
-              }}
-            >
-              Endereço do Catálogo
-            </span>
-            <div
-              style={{
-                marginTop: 4,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                flexWrap: 'wrap',
-              }}
-            >
-              <a
-                href={`http://${loja.slug}.localhost:3000`}
-                target="_blank"
-                rel="noreferrer"
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          {/* Card com Informacoes da Loja (mantido do original) */}
+          <section className="card form-stack">
+            <div>
+              <span
+                className="text-muted"
                 style={{
-                  fontWeight: 600,
-                  fontSize: '1.05rem',
-                  wordBreak: 'break-all',
+                  fontSize: '0.8125rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  fontWeight: 700,
                 }}
               >
-                http://{loja.slug}.localhost:3000
-              </a>
-              <Link
-                href="/painel/endereco"
-                className="text-muted"
-                style={{ fontSize: '0.875rem' }}
-              >
-                Trocar endereço
-              </Link>
+                Nome da Ótica
+              </span>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 4 }}>
+                {loja.nome}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <span
-              className="text-muted"
-              style={{
-                fontSize: '0.8125rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                fontWeight: 700,
-              }}
-            >
-              Plano Atual
-            </span>
-            <div style={{ fontSize: '1.05rem', fontWeight: 600, marginTop: 4 }}>
-              Plano {loja.plano ? loja.plano.charAt(0).toUpperCase() + loja.plano.slice(1) : 'Essencial'}
+            <div>
+              <span
+                className="text-muted"
+                style={{
+                  fontSize: '0.8125rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  fontWeight: 700,
+                }}
+              >
+                Endereço do Catálogo
+              </span>
+              <div
+                style={{
+                  marginTop: 4,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <a
+                  href={`http://${loja.slug}.localhost:3000`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    fontWeight: 600,
+                    fontSize: '1.05rem',
+                    wordBreak: 'break-all',
+                  }}
+                >
+                  http://{loja.slug}.localhost:3000
+                </a>
+                <Link
+                  href="/painel/endereco"
+                  className="text-muted"
+                  style={{ fontSize: '0.875rem' }}
+                >
+                  Trocar endereço
+                </Link>
+              </div>
             </div>
-          </div>
-        </main>
+
+            <div>
+              <span
+                className="text-muted"
+                style={{
+                  fontSize: '0.8125rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  fontWeight: 700,
+                }}
+              >
+                Plano Atual
+              </span>
+              <div style={{ fontSize: '1.05rem', fontWeight: 600, marginTop: 4 }}>
+                Plano {loja.plano ? loja.plano.charAt(0).toUpperCase() + loja.plano.slice(1) : 'Essencial'}
+              </div>
+            </div>
+          </section>
+
+          {/* Secao de Produtos com Lista, Contagem e Botao Adicionar oculos */}
+          <ProdutosLista
+            produtosIniciais={produtosFormatados}
+            limite={limite}
+            contagemInicial={totalProdutos}
+          />
+        </div>
       )}
     </div>
   );

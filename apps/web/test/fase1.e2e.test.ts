@@ -149,19 +149,19 @@ afterAll(async () => {
 
     if (createdUserIds.length > 0) {
       try {
-        await sqlOwner`DELETE FROM session WHERE "userId" IN ${sqlOwner(createdUserIds)}`;
+        await sqlOwner`DELETE FROM neon_auth.session WHERE "userId" IN ${sqlOwner(createdUserIds)}`;
       } catch {}
       try {
-        await sqlOwner`DELETE FROM account WHERE "userId" IN ${sqlOwner(createdUserIds)}`;
+        await sqlOwner`DELETE FROM neon_auth.account WHERE "userId" IN ${sqlOwner(createdUserIds)}`;
       } catch {}
       try {
-        await sqlOwner`DELETE FROM "user" WHERE id IN ${sqlOwner(createdUserIds)}`;
+        await sqlOwner`DELETE FROM neon_auth."user" WHERE id IN ${sqlOwner(createdUserIds)}`;
       } catch {}
     }
 
     if (createdEmails.length > 0) {
       try {
-        await sqlOwner`DELETE FROM "user" WHERE email IN ${sqlOwner(createdEmails)}`;
+        await sqlOwner`DELETE FROM neon_auth."user" WHERE email IN ${sqlOwner(createdEmails)}`;
       } catch {}
     }
   } catch (err) {
@@ -225,7 +225,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
 
     // Consulta no banco para checagem rigorosa
     const sqlOwner = getSqlOwner();
-    const usuarios = await sqlOwner`SELECT * FROM "user" WHERE email = ${emailA}`;
+    const usuarios = await sqlOwner`SELECT * FROM neon_auth."user" WHERE email = ${emailA}`;
     expect(usuarios.length, 'Usuario deve existir na tabela user').toBe(1);
     idUsuarioA = usuarios[0].id;
     createdUserIds.push(idUsuarioA);
@@ -411,7 +411,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
     cookiesUsuarioB = extrairCookies(resCadastroB);
 
     const sqlOwner = getSqlOwner();
-    const usuariosB = await sqlOwner`SELECT * FROM "user" WHERE email = ${emailB}`;
+    const usuariosB = await sqlOwner`SELECT * FROM neon_auth."user" WHERE email = ${emailB}`;
     idUsuarioB = usuariosB[0].id;
     createdUserIds.push(idUsuarioB);
 
@@ -487,7 +487,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
 
     // O usuario nao pode ter ficado gravado no banco de dados (rollback/remocao)
     const sqlOwner = getSqlOwner();
-    const usuarios = await sqlOwner`SELECT * FROM "user" WHERE email = ${emailInvalido}`;
+    const usuarios = await sqlOwner`SELECT * FROM neon_auth."user" WHERE email = ${emailInvalido}`;
     expect(usuarios.length, 'Usuario orfao nao pode permanecer na tabela user').toBe(0);
 
     const lojas = await sqlOwner`SELECT * FROM lojas WHERE slug = ${slugInvalido}`;
@@ -515,7 +515,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
     expect(resSenhaCurta.status, 'Cadastro com senha curta deve falhar').toBeGreaterThanOrEqual(400);
 
     const sqlOwner = getSqlOwner();
-    const usuarios = await sqlOwner`SELECT * FROM "user" WHERE email = ${emailSenhaCurta}`;
+    const usuarios = await sqlOwner`SELECT * FROM neon_auth."user" WHERE email = ${emailSenhaCurta}`;
     expect(usuarios.length, 'Usuario nao pode existir no banco apos senha curta').toBe(0);
   });
 });

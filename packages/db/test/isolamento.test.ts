@@ -26,6 +26,11 @@ import postgres, { type Sql } from "postgres";
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import dns from "node:dns";
+
+if (typeof dns.setDefaultResultOrder === "function") {
+  dns.setDefaultResultOrder("ipv4first");
+}
 
 // ---------------------------------------------------------------------------
 // Importar helpers do pacote (caminho relativo: independe de build/symlink)
@@ -139,13 +144,13 @@ beforeAll(async () => {
 
   // Inserir fotos
   const [fotoARow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO produto_fotos (loja_id, produto_id, url)
-    VALUES (${lojaARow.id}, ${prodARow.id}, 'https://a.example/foto.jpg')
+    INSERT INTO produto_fotos (loja_id, produto_id, chave)
+    VALUES (${lojaARow.id}, ${prodARow.id}, 'lojas/a/foto.jpg')
     RETURNING id
   `;
   const [fotoBRow] = await sqlDono<Array<{ id: string }>>`
-    INSERT INTO produto_fotos (loja_id, produto_id, url)
-    VALUES (${lojaBRow.id}, ${prodBRow.id}, 'https://b.example/foto.jpg')
+    INSERT INTO produto_fotos (loja_id, produto_id, chave)
+    VALUES (${lojaBRow.id}, ${prodBRow.id}, 'lojas/b/foto.jpg')
     RETURNING id
   `;
 
@@ -245,7 +250,7 @@ describe("isolamento RLS por loja", () => {
   it("3b. INSERT em produto_fotos com loja_id de B estando como A falha com erro", async () => {
     await expect(
       withLoja(lojaA.id, (sql) =>
-        sql`INSERT INTO produto_fotos (loja_id, produto_id, url) VALUES (${lojaB.id}, ${lojaA.produtoId}, 'https://hack.example/foto.jpg')`,
+        sql`INSERT INTO produto_fotos (loja_id, produto_id, chave) VALUES (${lojaB.id}, ${lojaA.produtoId}, 'lojas/hack/foto.jpg')`,
       ),
     ).rejects.toThrow();
   });

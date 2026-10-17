@@ -3,10 +3,25 @@
 
 import { getSqlApp } from "./connection";
 
-export class ErroLoja extends Error {
-  readonly codigo: string;
+export type CodigoErroLoja =
+  | "sem_permissao"
+  | "slug_invalido"
+  | "slug_ocupado"
+  | "slug_bloqueado"
+  | "slug_igual"
+  | "usuario_ja_tem_loja"
+  | "whatsapp_invalido"
+  | "nome_invalido"
+  | "plano_invalido"
+  | "limite_do_plano"
+  | "limite_fotos"
+  | "produto_nao_encontrado"
+  | (string & {});
 
-  constructor(codigo: string, message?: string) {
+export class ErroLoja extends Error {
+  readonly codigo: CodigoErroLoja;
+
+  constructor(codigo: CodigoErroLoja, message?: string) {
     super(message ?? codigo);
     this.name = "ErroLoja";
     this.codigo = codigo;
@@ -37,7 +52,7 @@ export interface LojaUsuario {
   whatsapp: string;
 }
 
-function tratarErroPostgres(err: unknown): never {
+export function tratarErroPostgres(err: unknown): never {
   if (err instanceof ErroLoja) {
     throw err;
   }
@@ -45,10 +60,14 @@ function tratarErroPostgres(err: unknown): never {
     const code = (err as { code: unknown }).code;
     if (code === "P0001") {
       const msg = String((err as { message?: unknown }).message ?? "").trim();
-      throw new ErroLoja(msg);
+      throw new ErroLoja(msg as CodigoErroLoja);
     }
     if (code === "23505") {
       throw new ErroLoja("slug_ocupado");
+    }
+    if (code === "23514") {
+      const msg = String((err as { message?: unknown }).message ?? "").trim();
+      throw new ErroLoja(msg as CodigoErroLoja);
     }
   }
   throw err;

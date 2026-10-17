@@ -72,3 +72,11 @@ export function precoPack(quantidade: number): number {
   }
   return preco;
 }
+
+export function limiteArmacoes(planoId: string): number | null {
+  const plano = PLANOS[planoId];
+  if (!plano) {
+    throw new Error(`Plano '${planoId}' desconhecido.`);
+  }
+  return plano.limiteArmacoes;
+}

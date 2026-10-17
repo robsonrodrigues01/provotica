@@ -5,6 +5,11 @@
 import postgres, { type Sql } from "postgres";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import dns from "node:dns";
+
+if (typeof dns.setDefaultResultOrder === "function") {
+  dns.setDefaultResultOrder("ipv4first");
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

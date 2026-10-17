@@ -1,1 +1,1 @@
-export * from "./planos";
+export * from "./planos.js";

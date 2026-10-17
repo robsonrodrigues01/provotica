@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PLANOS, PACKS_CREDITOS, precoPack, LISTA_PACKS_CREDITOS } from "../src/planos.js";
+import { PLANOS, PACKS_CREDITOS, precoPack, LISTA_PACKS_CREDITOS, limiteArmacoes } from "../src/planos.js";
 
 describe("Planos e Faturamento (@provotica/billing)", () => {
   it("deve conter todos os planos com valores em centavos inteiros e regras corretas", () => {
@@ -57,4 +57,17 @@ describe("Planos e Faturamento (@provotica/billing)", () => {
     expect(LISTA_PACKS_CREDITOS[0]).toEqual({ quantidade: 1, precoCentavos: 990 });
     expect(LISTA_PACKS_CREDITOS[5]).toEqual({ quantidade: 100, precoCentavos: 74250 });
   });
+
+  it("deve retornar o limite de armacoes correto para cada plano", () => {
+    expect(limiteArmacoes("essencial")).toBe(20);
+    expect(limiteArmacoes("profissional")).toBe(60);
+    expect(limiteArmacoes("rede")).toBe(150);
+    expect(limiteArmacoes("ilimitado")).toBeNull();
+  });
+
+  it("deve lancar erro para plano desconhecido", () => {
+    expect(() => limiteArmacoes("invalido")).toThrowError(/desconhecido/);
+    expect(() => limiteArmacoes("")).toThrowError(/desconhecido/);
+  });
 });
+

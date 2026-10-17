@@ -9,6 +9,7 @@ export default defineConfig({
     env: {},
     // Sem workers paralelos: cada teste de banco usa sua propria transacao/loja
     pool: "forks",
+    fileParallelism: false,
     forks: {
       singleFork: true,
     },

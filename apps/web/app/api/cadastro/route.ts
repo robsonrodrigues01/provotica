@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { cookies } from 'next/headers';
+import { auth } from '@/lib/auth/server';
 import { validarSlug } from '@provotica/shared';
 import { criarLoja, slugStatus, getSqlOwner } from '@provotica/db';
 
@@ -81,32 +82,26 @@ export async function POST(request: NextRequest) {
     const planosPermitidos = ['essencial', 'profissional', 'rede', 'ilimitado'];
     const planoNormalizado = planosPermitidos.includes(plano) ? plano : 'essencial';
 
-    // 8. Criar usuario no Better Auth
-    const authResponse = await auth.api.signUpEmail({
-      body: {
-        email,
-        password: senha,
-        name: nomeDono,
-      },
-      headers: request.headers,
-      asResponse: true,
+    // 8. Criar usuario no Neon Auth
+    const { data: signUpData, error: signUpError } = await auth.signUp.email({
+      email,
+      name: nomeDono,
+      password: senha,
     });
 
-    if (!authResponse.ok) {
-      const errBody = await authResponse.json().catch(() => ({}));
+    if (signUpError) {
       return NextResponse.json(
-        { erro: errBody.message || 'Falha ao criar usuário' },
-        { status: authResponse.status || 400 }
+        { erro: signUpError.message || 'Falha ao criar usuário' },
+        { status: signUpError.status || 400 }
       );
     }
 
     // Obter o ID do usuario recem-criado
-    const authData = await authResponse.clone().json().catch(() => ({}));
-    let userId = authData?.user?.id;
+    let userId = (signUpData as any)?.user?.id;
 
     if (!userId) {
       const sqlOwner = getSqlOwner();
-      const usuarios = await sqlOwner`SELECT id FROM "user" WHERE email = ${email}`;
+      const usuarios = await sqlOwner`SELECT id FROM neon_auth."user" WHERE email = ${email}`;
       if (!usuarios || usuarios.length === 0) {
         return NextResponse.json(
           { erro: 'Falha ao recuperar usuário criado' },
@@ -114,6 +109,15 @@ export async function POST(request: NextRequest) {
         );
       }
       userId = usuarios[0].id;
+    }
+
+    // Garantir sessao ativa se o signUp nao deixar logado
+    const { data: sessaoAtual } = await auth.getSession();
+    if (!sessaoAtual || !sessaoAtual.session) {
+      await auth.signIn.email({
+        email,
+        password: senha,
+      });
     }
 
     // 9. Criar loja vinculada ao usuario
@@ -135,14 +139,17 @@ export async function POST(request: NextRequest) {
         { status: 201 }
       );
 
-      // Repassar cookies de sessao para o cliente
-      const setCookies = (authResponse.headers as any).getSetCookie?.() || [];
-      for (const cookie of setCookies) {
-        res.headers.append('set-cookie', cookie);
-      }
-      if (setCookies.length === 0) {
-        const sc = authResponse.headers.get('set-cookie');
-        if (sc) res.headers.set('set-cookie', sc);
+      // Repassar cookies de sessao gerados para a resposta
+      try {
+        const cookieStore = await cookies();
+        for (const cookie of cookieStore.getAll()) {
+          res.cookies.set(cookie.name, cookie.value, {
+            ...cookie,
+            secure: process.env.NODE_ENV === 'production',
+          } as any);
+        }
+      } catch {
+        // Ignora erro se cookieStore nao estiver disponivel
       }
 
       return res;
@@ -150,13 +157,13 @@ export async function POST(request: NextRequest) {
       // Se criarLoja falhar, desfaz o usuario criado no banco para nao deixar usuario sem loja
       const sqlOwner = getSqlOwner();
       try {
-        await sqlOwner`DELETE FROM "session" WHERE "userId" = ${userId}`;
+        await sqlOwner`DELETE FROM neon_auth.session WHERE "userId" = ${userId}`;
       } catch {}
       try {
-        await sqlOwner`DELETE FROM "account" WHERE "userId" = ${userId}`;
+        await sqlOwner`DELETE FROM neon_auth.account WHERE "userId" = ${userId}`;
       } catch {}
       try {
-        await sqlOwner`DELETE FROM "user" WHERE id = ${userId}`;
+        await sqlOwner`DELETE FROM neon_auth."user" WHERE id = ${userId}`;
       } catch {}
 
       return NextResponse.json(
