@@ -58,6 +58,16 @@ export function temVariaveisS3(): boolean {
  * Permite forcar o driver via argumento se necessario.
  */
 export function criarArmazenamento(driver?: "s3" | "local"): Armazenamento {
+  // Escolha explicita por argumento ou por STORAGE_DRIVER; sob testes (vitest) o padrao e sempre local,
+  // para que testes nunca gravem no bucket real.
+  const forcado = process.env.STORAGE_DRIVER;
+  if (!driver && (forcado === "s3" || forcado === "local")) {
+    driver = forcado;
+  }
+  if (!driver && process.env.VITEST) {
+    driver = "local";
+  }
+
   if (driver === "s3") {
     return criarArmazenamentoS3();
   }

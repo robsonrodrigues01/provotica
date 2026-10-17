@@ -1,14 +1,16 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { spawn, type ChildProcess } from 'node:child_process';
 import { getSqlOwner, getSqlApp, closeAll } from '@provotica/db';
 import net from 'node:net';
 
 // Porta padrao para os testes de ponta a ponta
-const PORT = Number(process.env.TEST_PORT || process.env.PORT || 3000);
+// Porta do servidor de teste subido uma vez pelo globalSetup (armazenamento local forcado).
+const PORT = Number(process.env.TEST_SERVER_PORT);
+if (!PORT) {
+  throw new Error('Servidor de teste nao iniciado: rode os testes pelo vitest do apps/web (o globalSetup sobe o servidor).');
+}
+process.env.STORAGE_DRIVER = 'local';
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-let serverProcess: ChildProcess | null = null;
-let serverWasAlreadyRunning = false;
 
 // Registro de entidades criadas para limpeza completa ao final
 const createdUserIds: string[] = [];
@@ -75,7 +77,7 @@ async function requisitar(
   const headers: Record<string, string> = {
     Host: host,
     'x-forwarded-host': host,
-    Origin: `http://app.localhost:${PORT}`,
+    Origin: 'http://app.localhost:3000', // origem confiavel no Neon Auth (a porta real do servidor de teste e outra)
     ...(opcoes.headers || {}),
   };
 
@@ -109,25 +111,6 @@ function extrairCookies(res: Response): string {
   }
   return '';
 }
-
-beforeAll(async () => {
-  const jaAberta = await portaEstaAberta(PORT);
-  if (jaAberta) {
-    serverWasAlreadyRunning = true;
-  } else {
-    // Sobe o servidor Next.js na porta configurada
-    serverProcess = spawn('npx', ['next', 'dev', '-p', String(PORT)], {
-      cwd: process.cwd().includes('apps/web') ? process.cwd() : `${process.cwd()}/apps/web`,
-      stdio: 'pipe',
-      detached: true,
-      env: {
-        ...process.env,
-        PORT: String(PORT),
-      },
-    });
-    await aguardarServidorPronto();
-  }
-}, 45000);
 
 afterAll(async () => {
   // Limpeza de todos os registros criados durante a bateria de testes
@@ -171,17 +154,6 @@ afterAll(async () => {
   }
 
   // Encerra o processo Next caso tenha sido iniciado por este teste
-  if (serverProcess && !serverWasAlreadyRunning) {
-    try {
-      if (serverProcess.pid) {
-        process.kill(-serverProcess.pid, 'SIGTERM');
-      }
-    } catch {
-      try {
-        serverProcess.kill('SIGTERM');
-      } catch {}
-    }
-  }
 }, 30000);
 
 describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {

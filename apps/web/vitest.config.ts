@@ -11,7 +11,10 @@ export default defineConfig({
     },
   },
   test: {
-    testTimeout: 35000,
-    hookTimeout: 45000,
+    // Sobe UM servidor Next de teste para a rodada inteira (o Next nao aceita dois next dev na mesma pasta).
+    globalSetup: ['./test/global-setup.ts'],
+    // O servidor de desenvolvimento compila cada rota na primeira chamada: tempos folgados.
+    testTimeout: 90000,
+    hookTimeout: 180000,
   },
 });

@@ -1,0 +1,90 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export interface Servidor {
+  porta: number;
+  baseUrl: string;
+  parar: () => Promise<void>;
+}
+
+function portaAberta(porta: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const s = new net.Socket();
+    s.setTimeout(800);
+    s.on('connect', () => { s.destroy(); resolve(true); });
+    s.on('timeout', () => { s.destroy(); resolve(false); });
+    s.on('error', () => { s.destroy(); resolve(false); });
+    s.connect(porta, '127.0.0.1');
+  });
+}
+
+/**
+ * Sobe um servidor Next de teste (next dev) numa porta propria, com o armazenamento local forcado.
+ * Nunca reaproveita um servidor que ja esteja na porta: isso evitaria testar com o armazenamento real.
+ * Se nao ficar pronto, falha com uma mensagem clara e o final do log do servidor.
+ */
+export async function subirServidor(opcoes: {
+  porta: number;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}): Promise<Servidor> {
+  const { porta, env = {}, timeoutMs = 120_000 } = opcoes;
+
+  if (await portaAberta(porta)) {
+    throw new Error(
+      `A porta ${porta} ja esta em uso por outro processo. Feche-o ou defina TEST_PORT com outra porta ` +
+        `(o teste sobe o proprio servidor e nao reaproveita um existente).`,
+    );
+  }
+
+  const cwd = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const linhas: string[] = [];
+  const guardar = (buf: Buffer) => {
+    for (const l of buf.toString().split('\n')) {
+      if (l.trim()) linhas.push(l);
+    }
+    while (linhas.length > 40) linhas.shift();
+  };
+
+  const proc: ChildProcess = spawn('npx', ['next', 'dev', '-p', String(porta)], {
+    cwd,
+    stdio: 'pipe',
+    detached: true,
+    env: { ...process.env, PORT: String(porta), STORAGE_DRIVER: 'local', ...env },
+  });
+  proc.stdout?.on('data', guardar);
+  proc.stderr?.on('data', guardar);
+  let saiu: number | null = null;
+  proc.on('exit', (c) => { saiu = c ?? -1; });
+
+  const parar = async () => {
+    try {
+      if (proc.pid) process.kill(-proc.pid, 'SIGTERM');
+    } catch {
+      try { proc.kill('SIGTERM'); } catch { /* ignora */ }
+    }
+  };
+
+  const limite = Date.now() + timeoutMs;
+  while (Date.now() < limite) {
+    if (saiu !== null) {
+      throw new Error(`O servidor de teste (next dev, porta ${porta}) encerrou com codigo ${saiu}. Ultimas linhas:\n${linhas.join('\n')}`);
+    }
+    try {
+      const res = await fetch(`http://127.0.0.1:${porta}/`, { headers: { Host: `app.localhost:${porta}` } });
+      if (res.status < 500) {
+        return { porta, baseUrl: `http://127.0.0.1:${porta}`, parar };
+      }
+    } catch {
+      // ainda subindo
+    }
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  await parar();
+  throw new Error(
+    `O servidor de teste (next dev, porta ${porta}) nao ficou pronto em ${Math.round(timeoutMs / 1000)} s. ` +
+      `Ultimas linhas do servidor:\n${linhas.join('\n')}`,
+  );
+}

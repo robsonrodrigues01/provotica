@@ -17,6 +17,8 @@ const tempStorageDir = join(
   `provotica-storage-test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 );
 process.env.STORAGE_LOCAL_DIR = tempStorageDir;
+// Estes testes sao do armazenamento LOCAL: forca o driver e nunca grava no bucket real.
+process.env.STORAGE_DRIVER = 'local';
 
 // 2. Mock de sessao do usuario
 let usuarioAutenticado: { id: string; email: string; name: string } | null = null;
@@ -95,7 +97,8 @@ async function realizarUploadLocal(
   const chave = dataSol.chave;
   const uploadUrl = dataSol.upload.url;
 
-  const reqPut = new NextRequest(`http://app.localhost:3000${uploadUrl}`, {
+  const alvoPut = /^https?:\/\//.test(uploadUrl) ? uploadUrl : `http://app.localhost:3000${uploadUrl}`;
+  const reqPut = new NextRequest(alvoPut, {
     method: 'PUT',
     body: new Uint8Array(conteudo),
   });

@@ -4,13 +4,17 @@ import {
   ArmazenamentoS3,
   ArmazenamentoLocal,
   temVariaveisS3,
+  carregarEnvLocal,
 } from "../src/index.js";
 
 describe("fabrica criarArmazenamento", () => {
   const envOriginal = { ...process.env };
 
   beforeEach(() => {
-    // Limpa variaveis para garantir estado previsivel
+    // Carrega o .env.local uma vez (marca como carregado) e depois limpa, para o estado ser previsivel
+    carregarEnvLocal();
+    delete process.env.VITEST;
+    delete process.env.STORAGE_DRIVER;
     delete process.env.AWS_ACCESS_KEY_ID;
     delete process.env.AWS_SECRET_ACCESS_KEY;
     delete process.env.AWS_ENDPOINT_URL_S3;

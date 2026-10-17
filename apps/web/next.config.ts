@@ -9,8 +9,6 @@ const nextConfig: NextConfig = {
     '@provotica/tryon',
     '@provotica/storage',
   ],
-  // O sufixo .nosync impede o iCloud Drive de sincronizar a pasta de build (evita corrupcao e recarga em loop).
-  distDir: '.next.nosync',
   turbopack: {},
   typescript: {
     ignoreBuildErrors: true,
