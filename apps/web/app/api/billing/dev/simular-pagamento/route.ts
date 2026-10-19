@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Consulta status atualizado no gateway para reconciliar
-    const consultaGw = await deps.gateway.consultarCobrancaPix(
+    const consultaGw = await deps.gateway.consultarCobranca(
       cobranca.gatewayId || cobranca.id
     );
 

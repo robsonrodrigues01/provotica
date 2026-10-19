@@ -20,7 +20,18 @@ export type TipoProduto = (typeof TIPOS_PRODUTO)[number]['id'];
 export const PUBLICOS = ['masculino', 'feminino', 'unissex'] as const;
 export type PublicoProduto = (typeof PUBLICOS)[number];
 
-export const LAYOUTS = ['classico', 'moderno', 'minimalista'] as const;
+export const LAYOUTS = [
+  'classico',
+  'moderno',
+  'minimalista',
+  'lista',
+  'vitrine',
+  'escuro',
+  'revista',
+  'compacto',
+  'galeria',
+  'faixa',
+] as const;
 export type LayoutLoja = (typeof LAYOUTS)[number];
 export const LAYOUT_PADRAO: LayoutLoja = 'classico';
 

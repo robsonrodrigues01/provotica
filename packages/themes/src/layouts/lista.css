@@ -1,0 +1,207 @@
+/* ==========================================================================
+   Layout Lista (.cat[data-layout="lista"])
+   Uma coluna no celular com foto à esquerda (96 a 120 px) e texto à direita,
+   2 colunas no desktop, linhas separadas. Ótimo para comparar armações.
+   ========================================================================== */
+
+/* Grade de produtos em lista */
+.cat[data-layout="lista"] .cat-grade {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  list-style: none;
+  margin: 0 0 48px 0;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .cat[data-layout="lista"] .cat-grade {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}
+
+.cat[data-layout="lista"] .cat-item {
+  width: 100%;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Cartão em formato de linha */
+.cat[data-layout="lista"] .cat-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-control, 12px);
+  padding: 12px 14px;
+  gap: 16px;
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              box-shadow var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              border-color var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+}
+
+.cat[data-layout="lista"] .cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  border-color: var(--control-border, #737A8C);
+}
+
+/* Foto à esquerda (112 px, no intervalo de 96 a 120 px) */
+.cat[data-layout="lista"] .cat-card-midia {
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  aspect-ratio: 4 / 3;
+  position: static;
+  flex-shrink: 0;
+  display: block;
+}
+
+.cat[data-layout="lista"] .cat-card-link {
+  display: block;
+  width: 112px;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--radius-control, 12px) - 4px);
+  background-color: var(--surface-subtle, #F0F2F7);
+  overflow: hidden;
+  position: relative;
+}
+
+.cat[data-layout="lista"] .cat-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Selos sobre a foto à esquerda */
+.cat[data-layout="lista"] .cat-selo {
+  padding: 2px 6px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+}
+
+.cat[data-layout="lista"] .cat-selo-3d {
+  top: 16px;
+  left: 18px;
+  right: auto;
+}
+
+.cat[data-layout="lista"] .cat-selo-desc {
+  top: 16px;
+  left: 54px;
+  right: auto;
+}
+
+/* Botão de favorito posicionado na extremidade direita do cartão */
+.cat[data-layout="lista"] .cat-fav {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  z-index: 4;
+}
+
+/* Corpo do cartão: texto à direita */
+.cat[data-layout="lista"] .cat-card-corpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 48px 0 0;
+}
+
+.cat[data-layout="lista"] .cat-card-marca {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted, #595F70);
+}
+
+.cat[data-layout="lista"] .cat-card-nome {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text, #11131B);
+  margin: 0;
+}
+
+.cat[data-layout="lista"] .cat-card-preco {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cat[data-layout="lista"] .cat-preco-final {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text, #11131B);
+}
+
+.cat[data-layout="lista"] .cat-preco-original {
+  font-size: 0.8125rem;
+  color: var(--muted, #595F70);
+}
+
+/* Cabeçalho e navegação */
+.cat[data-layout="lista"] .cat-cabecalho {
+  border-top-width: 4px;
+}
+
+.cat[data-layout="lista"] .cat-chip {
+  border-radius: 9999px;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Estado vazio */
+.cat[data-layout="lista"] .cat-vazio {
+  border-radius: var(--radius-panel, 20px);
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+}
+
+/* Página de produto */
+.cat[data-layout="lista"] .prod-quero-botao {
+  border-radius: var(--radius-control, 12px);
+  min-height: 48px;
+}
+
+/* Foco visível */
+.cat[data-layout="lista"] :focus-visible {
+  outline: 2px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 2px;
+}
+
+/* Redução de movimento */
+@media (prefers-reduced-motion: reduce) {
+  .cat[data-layout="lista"] *,
+  .cat[data-layout="lista"] *::before,
+  .cat[data-layout="lista"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

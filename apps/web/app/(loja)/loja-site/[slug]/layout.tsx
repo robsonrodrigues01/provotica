@@ -5,8 +5,17 @@ import '@provotica/themes/catalogo-base.css';
 import '@provotica/themes/layouts/classico.css';
 import '@provotica/themes/layouts/moderno.css';
 import '@provotica/themes/layouts/minimalista.css';
+import '@provotica/themes/layouts/lista.css';
+import '@provotica/themes/layouts/vitrine.css';
+import '@provotica/themes/layouts/escuro.css';
+import '@provotica/themes/layouts/revista.css';
+import '@provotica/themes/layouts/compacto.css';
+import '@provotica/themes/layouts/galeria.css';
+import '@provotica/themes/layouts/faixa.css';
+import '@provotica/themes/a11y.css';
 import { obterLayoutVisual, corTextoSobre } from '@provotica/themes';
 import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
+import { RodapeLegal } from '@/components/rodape-legal';
 
 interface LojaLayoutProps {
   children: React.ReactNode;
@@ -159,6 +168,7 @@ export default async function LojaLayout({
 
       <footer className="cat-rodape">
         <p style={{ margin: 0 }}>Catálogo digital por Provótica</p>
+        <RodapeLegal style={{ marginTop: '8px', fontSize: '0.75rem', opacity: 0.85 }} />
       </footer>
     </div>
   );

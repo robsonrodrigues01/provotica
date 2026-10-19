@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Layout Vitrine (.cat[data-layout="vitrine"])
+   O primeiro modelo em destaque ocupa a largura total (grid-column: 1 / -1)
+   com foto ampla 16:9 e tipografia marcante. Os demais modelos seguem
+   em grade equilibrada de 2 colunas no celular, 3 no tablet e 4 no desktop.
+   ========================================================================== */
+
+/* Grade de produtos */
+.cat[data-layout="vitrine"] .cat-grade {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  list-style: none;
+  margin: 0 0 48px 0;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="vitrine"] .cat-grade {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cat[data-layout="vitrine"] .cat-grade {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+}
+
+.cat[data-layout="vitrine"] .cat-item {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Primeiro item: Ocupa a largura toda como destaque */
+.cat[data-layout="vitrine"] .cat-item:first-child {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+}
+
+/* Cartão do primeiro item (Destaque principal) */
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-panel, 20px);
+  padding: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              box-shadow var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+  min-width: 0;
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card-midia {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-control, 12px);
+  background-color: var(--surface-subtle, #F0F2F7);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card-corpo {
+  padding: 16px 6px 6px 6px;
+  gap: 6px;
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card-marca {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted, #595F70);
+  text-transform: uppercase;
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card-nome {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(1.25rem, 3.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text, #11131B);
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-card-preco {
+  margin-top: 6px;
+  gap: 8px;
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-preco-final {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text, #11131B);
+}
+
+.cat[data-layout="vitrine"] .cat-item:first-child .cat-preco-original {
+  font-size: 0.9375rem;
+}
+
+/* Demais itens da grade */
+.cat[data-layout="vitrine"] .cat-item:not(:first-child) .cat-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-panel, 16px);
+  padding: 12px;
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              box-shadow var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+}
+
+.cat[data-layout="vitrine"] .cat-item:not(:first-child) .cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.cat[data-layout="vitrine"] .cat-item:not(:first-child) .cat-card-midia {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--radius-control, 12px) - 2px);
+  background-color: var(--surface-subtle, #F0F2F7);
+  overflow: hidden;
+  position: relative;
+}
+
+.cat[data-layout="vitrine"] .cat-item:not(:first-child) .cat-card-corpo {
+  padding: 10px 4px 4px 4px;
+  gap: 4px;
+}
+
+.cat[data-layout="vitrine"] .cat-item:not(:first-child) .cat-card-nome {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Selos e botões */
+.cat[data-layout="vitrine"] .cat-fav {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+}
+
+.cat[data-layout="vitrine"] .cat-chip {
+  border-radius: var(--radius-control, 12px);
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Estado vazio */
+.cat[data-layout="vitrine"] .cat-vazio {
+  border-radius: var(--radius-panel, 20px);
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+}
+
+/* Foco visível */
+.cat[data-layout="vitrine"] :focus-visible {
+  outline: 2px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 2px;
+}
+
+/* Redução de movimento */
+@media (prefers-reduced-motion: reduce) {
+  .cat[data-layout="vitrine"] *,
+  .cat[data-layout="vitrine"] *::before,
+  .cat[data-layout="vitrine"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

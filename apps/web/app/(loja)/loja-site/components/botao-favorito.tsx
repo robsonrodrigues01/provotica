@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useFavoritos } from '@/lib/favoritos';
+import { registrar } from '@/lib/rastreador';
 
 interface BotaoFavoritoProps {
   slug: string;
@@ -32,6 +33,9 @@ export function BotaoFavorito({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!ativo) {
+          registrar('favorito', { produtoId });
+        }
         alternarFavorito(produtoId);
       }}
     >

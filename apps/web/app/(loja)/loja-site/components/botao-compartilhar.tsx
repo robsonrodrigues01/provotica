@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import { registrar } from '@/lib/rastreador';
 
-interface BotaoCompartilharProps {
+export interface BotaoCompartilharProps {
   titulo?: string;
   texto?: string;
   url: string;
   className?: string;
+  produtoId?: string;
 }
 
 export function BotaoCompartilhar({
@@ -14,10 +16,13 @@ export function BotaoCompartilhar({
   texto,
   url,
   className,
+  produtoId,
 }: BotaoCompartilharProps) {
   const [mensagemCopiado, setMensagemCopiado] = useState(false);
 
   async function handleCompartilhar() {
+    registrar('compartilhamento', { produtoId });
+
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({

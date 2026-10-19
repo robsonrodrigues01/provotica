@@ -16,3 +16,30 @@ export function urlCatalogo(slug: string, dominioBase?: string): string {
 
   return `http://${slug}.localhost:3000`;
 }
+
+export function urlSite(caminho: string = ''): string {
+  const env =
+    typeof globalThis !== 'undefined' &&
+    typeof (globalThis as { process?: { env?: Record<string, string | undefined> } }).process !==
+      'undefined'
+      ? (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+      : undefined;
+
+  const envSiteUrl = env?.NEXT_PUBLIC_SITE_URL?.trim();
+  let base: string;
+
+  if (envSiteUrl && envSiteUrl.length > 0) {
+    base = envSiteUrl.replace(/\/+$/, '');
+  } else if (env?.NODE_ENV === 'production') {
+    base = 'https://provotica.com.br';
+  } else {
+    base = 'http://localhost:3000';
+  }
+
+  if (!caminho) {
+    return base;
+  }
+
+  const caminhoLimpo = caminho.startsWith('/') ? caminho : `/${caminho}`;
+  return `${base}${caminhoLimpo}`;
+}

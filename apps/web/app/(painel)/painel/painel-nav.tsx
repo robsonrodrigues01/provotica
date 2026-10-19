@@ -8,12 +8,14 @@ export function PainelNav() {
   const pathname = usePathname();
 
   const isProdutos = pathname === '/painel' || pathname.startsWith('/painel/produtos');
+  const isIndicadores = pathname.startsWith('/painel/indicadores');
   const isConfiguracoes = pathname.startsWith('/painel/configuracoes');
   const isEndereco = pathname.startsWith('/painel/endereco');
   const isPlanoECobranca = pathname.startsWith('/painel/plano-e-cobranca');
 
   const links = [
     { label: 'Produtos', href: '/painel', ativo: isProdutos },
+    { label: 'Indicadores', href: '/painel/indicadores', ativo: isIndicadores },
     { label: 'Configurações', href: '/painel/configuracoes', ativo: isConfiguracoes },
     { label: 'Endereço', href: '/painel/endereco', ativo: isEndereco },
     { label: 'Plano e cobrança', href: '/painel/plano-e-cobranca', ativo: isPlanoECobranca },

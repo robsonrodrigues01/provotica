@@ -16,3 +16,4 @@ packages/*/src/**/*.js
 packages/*/src/**/*.js.map
 packages/*/test/**/*.js
 .next-test*
+.vercel

@@ -128,7 +128,7 @@ async function main() {
     name: `Teste Provotica ${sufixo}`,
     email: `teste-${sufixo}@provotica.com.br`,
     cellphone: '+5511999999999',
-    taxId: '12345678909',
+    taxId: '52998224725',
     metadata: { externoId: `verif_cust_${sufixo}` },
   });
 

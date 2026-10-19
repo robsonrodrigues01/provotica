@@ -15,9 +15,9 @@ const BASE_URL = 'http://localhost:3000';
 const HOST_HEADER = 'app.localhost:3000';
 const ORIGIN_HEADER = 'http://app.localhost:3000';
 
-const EMAIL = 'demo-otica@example.com';
+const EMAIL = process.env.SEED_EMAIL || 'demo-otica@example.com';
 const SENHA = 'demo12345';
-const SLUG = 'otica-demo';
+const SLUG = process.env.SEED_SLUG || 'otica-demo';
 
 const cookies = new Map();
 
@@ -343,7 +343,7 @@ async function main() {
   }
 
   console.log('\n--- Informações da loja de demonstração ---');
-  console.log('Catálogo: http://otica-demo.localhost:3000');
+  console.log(`Catálogo: http://${SLUG}.localhost:3000`);
   console.log('Painel: http://app.localhost:3000/painel');
   console.log(`Login: ${EMAIL}`);
   console.log(`Senha: ${SENHA}`);

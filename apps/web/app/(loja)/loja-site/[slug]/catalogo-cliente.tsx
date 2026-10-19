@@ -14,6 +14,7 @@ import {
 import { BotaoFavorito } from '../components/botao-favorito';
 import { PrecoProduto } from '../components/preco-produto';
 import { SeloTresD } from '../components/selo-3d';
+import { registrarUmaVezPorAba } from '@/lib/rastreador';
 
 interface CatalogoClienteProps {
   catalogo: CatalogoPublicoComUrls;
@@ -36,6 +37,11 @@ export function CatalogoCliente({ catalogo }: CatalogoClienteProps) {
     if (typeof window !== 'undefined' && window.innerWidth >= 768) {
       setPainelAberto(true);
     }
+  }, []);
+
+  // Rastreia visita a home do catalogo uma vez por aba
+  useEffect(() => {
+    registrarUmaVezPorAba('visita', 'visita');
   }, []);
 
   // Inicializa estado lendo os parametros da URL no cliente
@@ -157,8 +163,43 @@ export function CatalogoCliente({ catalogo }: CatalogoClienteProps) {
     return count;
   }, [tipo, publico, marca, precoMin, precoMax]);
 
+  // Rastreia busca sem resultado: debounce 900ms, termo com 3+ caracteres, 0 cards, 1 vez por termo por aba
+  useEffect(() => {
+    if (!iniciado) return;
+    const termo = q.trim();
+    if (termo.length < 3) return;
+
+    const timer = setTimeout(() => {
+      if (produtosFiltrados.length === 0) {
+        const termoNormalizado = termo.toLowerCase();
+        registrarUmaVezPorAba(
+          `busca_sem_resultado:${termoNormalizado}`,
+          'busca_sem_resultado',
+          { termo: termoNormalizado }
+        );
+      }
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [q, produtosFiltrados.length, iniciado]);
+
   return (
     <main style={{ width: '100%' }}>
+      <h1
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          margin: -1,
+          padding: 0,
+          overflow: 'hidden',
+          clip: 'rect(0 0 0 0)',
+          whiteSpace: 'nowrap',
+          border: 0,
+        }}
+      >
+        {`Catálogo de armações de ${catalogo.loja.nome}`}
+      </h1>
       {/* Barra de busca */}
       <form
         className="cat-busca"

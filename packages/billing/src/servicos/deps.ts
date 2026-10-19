@@ -212,8 +212,20 @@ export function criarDependenciasPadrao(
   const appUrl = ambiente.APP_URL_BASE || "http://app.localhost:3000";
   const webhookSecret = ambiente.ABACATEPAY_WEBHOOK_SECRET;
 
-  const usarSimulado =
-    ambiente.BILLING_GATEWAY === "simulado" || !ambiente.ABACATEPAY_API_KEY;
+  const emProducao = ambiente.NODE_ENV === "production";
+  const pediuSimulado = ambiente.BILLING_GATEWAY === "simulado";
+  if (emProducao && !ambiente.ABACATEPAY_API_KEY) {
+    throw new Error(
+      "Cobranca mal configurada: em producao (NODE_ENV=production) o gateway simulado e proibido e ABACATEPAY_API_KEY nao esta definida. Defina ABACATEPAY_API_KEY no ambiente."
+    );
+  }
+  if (emProducao && pediuSimulado) {
+    throw new Error(
+      "Cobranca mal configurada: BILLING_GATEWAY=simulado nao e permitido em producao (NODE_ENV=production). Remova a variavel e use o AbacatePay."
+    );
+  }
+
+  const usarSimulado = pediuSimulado || !ambiente.ABACATEPAY_API_KEY;
 
   const gateway: GatewayPagamento = usarSimulado
     ? new GatewaySimulado({

@@ -104,4 +104,5 @@ export {
   type CriarPedidoReembolsoDados,
   type GravarEmailSaidaDados,
 } from "./billing";
+export * from "./eventos";
 

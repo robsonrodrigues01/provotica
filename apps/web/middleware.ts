@@ -19,7 +19,7 @@ export function middleware(request: NextRequest) {
     request.headers.get('host') ||
     request.headers.get('Host') ||
     request.nextUrl.host;
-  const destino = resolverDestinoHost(host);
+  const destino = resolverDestinoHost(host, request.nextUrl.searchParams);
 
   if (destino.tipo === 'redirecionar_app') {
     const url = request.nextUrl.clone();

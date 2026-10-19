@@ -73,9 +73,9 @@ export default async function PainelPage() {
               >
                 Nome da Ótica
               </span>
-              <div style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 4 }}>
+              <h1 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '4px 0 0 0' }}>
                 {loja.nome}
-              </div>
+              </h1>
             </div>
 
             <div>

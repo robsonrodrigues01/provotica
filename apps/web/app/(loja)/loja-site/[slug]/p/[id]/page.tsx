@@ -247,11 +247,19 @@ export default async function ProdutoPage({ params }: PageProps) {
             <>
               <Visualizador3D src={urlGlb} alt={produto.nome} />
               {fotosGaleria.length > 0 && (
-                <Galeria fotos={fotosGaleria} altModelo={produto.nome} />
+                <Galeria
+                  fotos={fotosGaleria}
+                  altModelo={produto.nome}
+                  produtoId={produto.id}
+                />
               )}
             </>
           ) : (
-            <Galeria fotos={fotosGaleria} altModelo={produto.nome} />
+            <Galeria
+              fotos={fotosGaleria}
+              altModelo={produto.nome}
+              produtoId={produto.id}
+            />
           )}
           {Boolean(precoCalculado.desconto && precoCalculado.desconto > 0) && (
             <span className="cat-selo cat-selo-desc">
@@ -284,6 +292,7 @@ export default async function ProdutoPage({ params }: PageProps) {
               titulo={`${produto.marca} ${produto.nome} | ${loja.nome}`}
               texto={`Confira o modelo ${produto.marca} ${produto.nome} na ${loja.nome}`}
               url={linkProduto}
+              produtoId={produto.id}
             />
             {temGlb && (
               <VerEmVoce

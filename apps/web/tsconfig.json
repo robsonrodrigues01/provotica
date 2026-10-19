@@ -40,7 +40,21 @@
     ".next-test/dev/types/**/*.ts",
     ".next-test/dev/dev/types/**/*.ts",
     ".next-test2/dev/types/**/*.ts",
-    ".next-test2/dev/dev/types/**/*.ts"
+    ".next-test2/dev/dev/types/**/*.ts",
+    ".next-test-c/dev/types/**/*.ts",
+    ".next-test-c/dev/dev/types/**/*.ts",
+    ".next-test-v/dev/types/**/*.ts",
+    ".next-test-v/dev/dev/types/**/*.ts",
+    ".next-test-l/dev/types/**/*.ts",
+    ".next-test-l/dev/dev/types/**/*.ts",
+    ".next-test-p/dev/types/**/*.ts",
+    ".next-test-p/dev/dev/types/**/*.ts",
+    ".next-test-m/dev/types/**/*.ts",
+    ".next-test-m/dev/dev/types/**/*.ts",
+    ".next-test-r/dev/types/**/*.ts",
+    ".next-test-r/dev/dev/types/**/*.ts",
+    ".next-test-t/dev/types/**/*.ts",
+    ".next-test-t/dev/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

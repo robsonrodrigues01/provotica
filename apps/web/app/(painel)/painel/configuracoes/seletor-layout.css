@@ -1,0 +1,234 @@
+/* ==========================================================================
+   Seletor de Layout para o Painel de Configurações
+   Acessível, mobile-first (390 px), 2 opções por linha no celular.
+   Sem rolagem horizontal da página, alvos de toque >= 44 px.
+   ========================================================================== */
+
+.seletor-layout-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Grade de opções de layout */
+.seletor-layout-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+  .seletor-layout-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 768px) {
+  .seletor-layout-grade {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .seletor-layout-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+/* Cartão de cada opção de layout */
+.seletor-layout-opcao {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-card, 12px);
+  background-color: var(--surface, #FFFFFF);
+  padding: 12px;
+  cursor: pointer;
+  box-sizing: border-box;
+  min-width: 0;
+  position: relative;
+  transition: border-color var(--duration-state, 150ms) ease, box-shadow var(--duration-state, 150ms) ease;
+  user-select: none;
+}
+
+.seletor-layout-opcao:hover {
+  border-color: var(--primary, #002BFD);
+}
+
+.seletor-layout-opcao:focus-visible {
+  outline: 2px solid var(--primary, #002BFD);
+  outline-offset: 2px;
+}
+
+.seletor-layout-opcao[aria-checked="true"] {
+  border-color: var(--primary, #002BFD);
+  border-width: 2px;
+  padding: 11px;
+  background-color: var(--surface-subtle, #F8F9FD);
+  box-shadow: 0 0 0 1px var(--primary, #002BFD);
+}
+
+/* Cabeçalho da opção (nome e badge) */
+.seletor-layout-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.seletor-layout-nome {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text, #11131B);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.seletor-layout-badge-ativo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  background-color: var(--primary, #002BFD);
+  border-radius: 9999px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.seletor-layout-descricao {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted, #595F70);
+  margin: 0 0 8px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Moldura que escala a prévia de 390px lógicos */
+.seletor-layout-preview-frame {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid var(--border, #D8DCE6);
+  background-color: var(--background, #FAFAF6);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.seletor-layout-preview-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  min-height: 480px;
+  transform-origin: top left;
+  transform: scale(0.4);
+  transform: scale(calc(100cqw / 390px));
+}
+
+/* Garante que o catálogo na prévia use fundo e remova rolagem interna */
+.seletor-layout-preview-inner .cat {
+  width: 390px;
+  min-height: 480px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  pointer-events: none;
+}
+
+/* Botão para ver em tela cheia / celular */
+.seletor-layout-btn-expandir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text, #11131B);
+  background-color: var(--surface-subtle, #F0F2F7);
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-control, 8px);
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background-color var(--duration-state, 150ms) ease;
+  box-sizing: border-box;
+}
+
+.seletor-layout-btn-expandir:hover {
+  background-color: var(--border, #D8DCE6);
+}
+
+.seletor-layout-btn-expandir:focus-visible {
+  outline: 2px solid var(--primary, #002BFD);
+  outline-offset: 2px;
+}
+
+/* Diálogo de prévia em tela cheia (390 px) */
+.seletor-layout-dialog {
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-modal, 16px);
+  padding: 0;
+  max-width: 440px;
+  width: calc(100% - 24px);
+  background-color: var(--surface, #FFFFFF);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  margin: auto;
+}
+
+.seletor-layout-dialog::backdrop {
+  background-color: rgba(17, 19, 27, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.seletor-layout-dialog-conteudo {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  box-sizing: border-box;
+}
+
+.seletor-layout-dialog-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border, #D8DCE6);
+  background-color: var(--surface, #FFFFFF);
+  border-top-left-radius: var(--radius-modal, 16px);
+  border-top-right-radius: var(--radius-modal, 16px);
+}
+
+.seletor-layout-dialog-viewport {
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  background-color: var(--background, #FAFAF6);
+}
+
+.seletor-layout-dialog-viewport .cat {
+  width: 390px;
+  max-width: 100%;
+  min-height: 520px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+}

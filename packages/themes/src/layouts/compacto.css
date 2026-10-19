@@ -1,0 +1,315 @@
+/* ==========================================================================
+   Layout Compacto (.cat[data-layout="compacto"])
+   Cartões pequenos e densos para lojas com muitos modelos; mais armações por tela.
+   2 colunas no celular (gap de 8px), 4 no tablet e 5 no desktop.
+   Texto 0.8125rem, selo 3D e favorito menores com alvo de toque de 44px.
+   Preço e nome em no máximo 2 linhas com ellipsis.
+   ========================================================================== */
+
+/* Grade de produtos */
+.cat[data-layout="compacto"] .cat-grade {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="compacto"] .cat-grade {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cat[data-layout="compacto"] .cat-grade {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+}
+
+/* Cabeçalho compacto */
+.cat[data-layout="compacto"] .cat-cabecalho {
+  padding: 12px 0;
+  gap: 12px;
+  border-top-width: 3px;
+}
+
+.cat[data-layout="compacto"] .cat-nome {
+  font-size: clamp(1.25rem, 4vw, 1.5rem);
+}
+
+.cat[data-layout="compacto"] .cat-cabecalho-contagem {
+  font-size: 0.75rem;
+}
+
+/* Faixa de frete */
+.cat[data-layout="compacto"] .cat-frete {
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  border-radius: var(--radius-control, 8px);
+  margin-bottom: 12px;
+}
+
+/* Busca e filtros */
+.cat[data-layout="compacto"] .cat-busca {
+  margin-bottom: 10px;
+}
+
+.cat[data-layout="compacto"] .cat-busca-campo {
+  border-radius: var(--radius-control, 8px);
+  font-size: 0.875rem;
+}
+
+.cat[data-layout="compacto"] .cat-busca-botao {
+  border-radius: var(--radius-control, 8px);
+}
+
+.cat[data-layout="compacto"] .cat-chips-linha {
+  padding: 2px 0 8px 0;
+  margin-bottom: 6px;
+}
+
+.cat[data-layout="compacto"] .cat-chip {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.8125rem;
+  border-radius: var(--radius-control, 8px);
+}
+
+.cat[data-layout="compacto"] .cat-filtros-resumo {
+  border-radius: var(--radius-control, 8px);
+  font-size: 0.875rem;
+  min-height: 44px;
+}
+
+.cat[data-layout="compacto"] .cat-select,
+.cat[data-layout="compacto"] .cat-campo-num {
+  border-radius: var(--radius-control, 8px);
+  font-size: 0.875rem;
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="compacto"] .cat-filtro.cat-filtro-faixa {
+    width: auto;
+  }
+
+  .cat[data-layout="compacto"] .cat-faixa {
+    width: auto;
+  }
+
+  .cat[data-layout="compacto"] .cat-campo-num {
+    width: 80px;
+    flex: 0 0 80px;
+  }
+}
+
+.cat[data-layout="compacto"] .cat-contagem {
+  font-size: 0.8125rem;
+  margin-bottom: 10px;
+}
+
+/* Cartão do produto: compacto e denso */
+.cat[data-layout="compacto"] .cat-card {
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #D8DCE6);
+  border-radius: var(--radius-control, 8px);
+  padding: 6px;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+              box-shadow var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+}
+
+.cat[data-layout="compacto"] .cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cat[data-layout="compacto"] .cat-card-midia {
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background-color: var(--surface-subtle, #F0F2F7);
+  overflow: hidden;
+  position: relative;
+}
+
+.cat[data-layout="compacto"] .cat-card-midia .cat-card-img,
+.cat[data-layout="compacto"] .cat-card-midia img {
+  width: 100%;
+  height: 100% !important;
+  object-fit: cover;
+  display: block;
+}
+
+/* Selos menores */
+.cat[data-layout="compacto"] .cat-selo {
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.cat[data-layout="compacto"] .cat-selo-3d {
+  top: 4px;
+  left: 4px;
+}
+
+.cat[data-layout="compacto"] .cat-selo-desc {
+  top: 4px;
+  right: 4px;
+}
+
+/* Botão favorito menor visualmente, mas com alvo de toque efetivo de 44px */
+.cat[data-layout="compacto"] .cat-card-midia .cat-fav {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1px solid var(--border, #D8DCE6);
+  background-color: var(--surface, #FFFFFF);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat[data-layout="compacto"] .cat-card-midia .cat-fav svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Expansão da área de toque para mínimo de 44px x 44px */
+.cat[data-layout="compacto"] .cat-card-midia .cat-fav::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Corpo do cartão: texto 0.8125rem, nome e preço em até 2 linhas com ellipsis */
+.cat[data-layout="compacto"] .cat-card-corpo {
+  padding: 4px 2px 2px 2px;
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+
+.cat[data-layout="compacto"] .cat-card-marca {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted, #595F70);
+  line-height: 1.2;
+}
+
+.cat[data-layout="compacto"] .cat-card-nome {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text, #11131B);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 2.5em;
+}
+
+.cat[data-layout="compacto"] .cat-card-preco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.cat[data-layout="compacto"] .cat-preco-final {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text, #11131B);
+}
+
+.cat[data-layout="compacto"] .cat-preco-original {
+  font-size: 0.6875rem;
+}
+
+.cat[data-layout="compacto"] .cat-preco-consulte {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Estado vazio */
+.cat[data-layout="compacto"] .cat-vazio {
+  padding: 32px 16px;
+  border-radius: var(--radius-control, 12px);
+}
+
+/* Rodapé */
+.cat[data-layout="compacto"] .cat-rodape {
+  padding: 24px 16px 36px 16px;
+  font-size: 0.75rem;
+}
+
+/* Página de produto no compacto */
+.cat[data-layout="compacto"] .prod-specs {
+  border-radius: var(--radius-control, 8px);
+  padding: 12px;
+  font-size: 0.875rem;
+}
+
+.cat[data-layout="compacto"] .prod-miniatura {
+  border-radius: var(--radius-control, 8px);
+}
+
+.cat[data-layout="compacto"] .prod-quero-botao {
+  border-radius: var(--radius-control, 10px);
+}
+
+/* Ações na página de produto: preserva botões confortáveis de 44px */
+.cat[data-layout="compacto"] .prod-acoes .cat-fav,
+.cat[data-layout="compacto"] .prod-fav-pos {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  position: static;
+}
+
+.cat[data-layout="compacto"] .prod-acoes .cat-fav svg,
+.cat[data-layout="compacto"] .prod-fav-pos svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Foco visível acessível */
+.cat[data-layout="compacto"] a:focus-visible,
+.cat[data-layout="compacto"] button:focus-visible,
+.cat[data-layout="compacto"] select:focus-visible,
+.cat[data-layout="compacto"] input:focus-visible,
+.cat[data-layout="compacto"] summary:focus-visible {
+  outline: 2px solid var(--loja-cor, #002BFD);
+  outline-offset: 2px;
+}
+
+/* Respeito a redução de movimento */
+@media (prefers-reduced-motion: reduce) {
+  .cat[data-layout="compacto"] * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

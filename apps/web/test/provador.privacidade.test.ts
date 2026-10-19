@@ -142,6 +142,29 @@ async function realizarUploadHttp(
 const chromeExiste = fs.existsSync(CHROME_PATH);
 const glbExiste = fs.existsSync(GLB_ORIGEM_PATH);
 
+// O catalogo envia sinais anonimos de uso (so tipo, produto e termo de busca) para /api/eventos.
+// Isso e permitido; qualquer outro envio, ou corpo com dado alem disso, continua proibido.
+const TIPOS_EVENTO_ANONIMO = [
+  'visita', 'produto_visto', 'prova_camera', 'prova_foto',
+  'quero_este', 'favorito', 'compartilhamento', 'busca_sem_resultado',
+];
+function ehEventoAnonimo(url: string, method: string, postData?: string | null): boolean {
+  try {
+    if (method !== 'POST') return false;
+    if (new URL(url).pathname !== '/api/eventos') return false;
+    // Corpo enviado por sendBeacon (Blob) nem sempre aparece no protocolo do Chrome; nesse caso a rota
+    // /api/eventos so aceita corpo estrito (tipo, produtoId, termo) e o teste eventos.http.test.ts cobre isso.
+    if (!postData) return true;
+    if (postData.length > 1024) return false;
+    const corpo = JSON.parse(postData);
+    const chaves = Object.keys(corpo);
+    if (!chaves.every((k) => ['tipo', 'produtoId', 'termo'].includes(k))) return false;
+    return TIPOS_EVENTO_ANONIMO.includes(corpo.tipo);
+  } catch {
+    return false;
+  }
+}
+
 describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => {
   if (!chromeExiste) {
     console.warn(`[Lupa5] Google Chrome nao encontrado em "${CHROME_PATH}". Pulando testes.`);
@@ -531,14 +554,16 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
 
       // (a) Nenhuma requisição com método diferente de GET/OPTIONS/HEAD e nenhuma com postData
       const reqsNaoGet = browserRequests.filter(
-        (r) => !['GET', 'OPTIONS', 'HEAD'].includes(r.method)
+        (r) => !['GET', 'OPTIONS', 'HEAD'].includes(r.method) && !ehEventoAnonimo(r.url, r.method, r.postData)
       );
       expect(
         reqsNaoGet,
         `Não deve haver requisições com método diferente de GET/OPTIONS/HEAD durante o uso do provador. Encontradas: ${JSON.stringify(reqsNaoGet)}`
       ).toEqual([]);
 
-      const reqsComPostData = browserRequests.filter((r) => Boolean(r.postData));
+      const reqsComPostData = browserRequests.filter(
+        (r) => Boolean(r.postData) && !ehEventoAnonimo(r.url, r.method, r.postData)
+      );
       expect(
         reqsComPostData,
         `Nenhuma requisição de rede pode enviar postData. Encontradas: ${JSON.stringify(reqsComPostData)}`
@@ -547,7 +572,9 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
       // Confere instrumentação interna do DOM
       const logsInternos = await page.evaluate(() => (window as any).__redeLog);
       const fetchsNaoGet = (logsInternos.fetchCalls || []).filter(
-        (f: any) => !['GET', 'OPTIONS', 'HEAD'].includes(f.method)
+        (f: any) =>
+          !['GET', 'OPTIONS', 'HEAD'].includes(f.method) &&
+          !(typeof f.url === 'string' && f.url.endsWith('/api/eventos'))
       );
       expect(fetchsNaoGet, 'Nenhum fetch pode usar método não-leitura').toEqual([]);
 
@@ -556,7 +583,10 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
       );
       expect(xhrNaoGet, 'Nenhum XMLHttpRequest pode usar método não-leitura').toEqual([]);
 
-      expect(logsInternos.beaconCalls, 'sendBeacon não deve ser disparado').toEqual([]);
+      const beaconsProibidos = (logsInternos.beaconCalls || []).filter(
+        (b: any) => !(typeof b.url === 'string' && b.url.endsWith('/api/eventos') && (b.size ?? b.bodySize ?? 0) <= 1024)
+      );
+      expect(beaconsProibidos, 'sendBeacon so pode enviar sinais anonimos para /api/eventos (ate 1 KB)').toEqual([]);
       expect(logsInternos.wsCalls, 'Nenhum WebSocket deve ser aberto').toEqual([]);
 
       // (b) Nenhuma requisição para hosts fora do servidor de teste e do host público do GLB
@@ -586,11 +616,13 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
           url.includes('/_next/') ||
           url.includes('/tryon/') ||
           url.includes('/api/arquivos/') ||
+          new URL(url).pathname === '/api/eventos' ||
           url.includes('/fonts/') ||
           url.endsWith('.ttf') ||
           url.endsWith('.woff') ||
           url.endsWith('.woff2') ||
           url.includes('favicon.ico') ||
+          /\/(icon|apple-icon)(\?|$)/.test(new URL(url).pathname + new URL(url).search) ||
           url.includes('.glb') ||
           url.endsWith('.css') ||
           url.endsWith('.js') ||
@@ -697,7 +729,9 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
           !url.includes('/api/arquivos/') &&
           !url.includes('favicon.ico')
         ) {
-          diagRequests.push(`${req.method()} ${url}`);
+          if (!ehEventoAnonimo(url, req.method(), req.postData())) {
+            diagRequests.push(`${req.method()} ${url}`);
+          }
         }
       };
       diagPage.on('request', diagListener);

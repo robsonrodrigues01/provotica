@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Acessibilidade comum a todos os layouts (importado por ultimo).
+   Alvos de toque de 44 px nos controles principais do catalogo.
+   ========================================================================== */
+.cat[data-layout] .cat-chip,
+.cat[data-layout] .cat-busca-botao {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+}
+
+.cat[data-layout] .cat-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Link do nome da loja no cabecalho */
+.cat[data-layout] a:has(> .cat-nome) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Link do nome dentro do cartao: area de toque de 44 px sem mudar o desenho */
+.cat[data-layout] .cat-card a:not(.cat-card-link) {
+  display: inline-block;
+  padding: 13px 0;
+  margin: -13px 0;
+}

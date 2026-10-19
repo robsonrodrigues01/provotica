@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PLANOS, type Plano } from '@provotica/billing/planos';
+import { urlSite } from '@provotica/shared';
+import { RodapeLegal } from '@/components/rodape-legal';
 
 function formatarPreco(centavos: number): string {
   const reais = centavos / 100;
@@ -316,6 +318,7 @@ export default function CadastroPage() {
                       value={item.id}
                       checked={selecionado}
                       onChange={() => setPlano(item.id)}
+                      aria-label={`Escolher o plano ${item.nome}`}
                       style={{ cursor: 'pointer', width: 18, height: 18, accentColor: 'var(--action)' }}
                     />
                   </div>
@@ -336,6 +339,18 @@ export default function CadastroPage() {
             {carregando ? 'Criando sua ótica...' : 'Cadastrar minha ótica'}
           </button>
 
+          <p className="text-muted" style={{ marginTop: 12, fontSize: '0.8125rem', lineHeight: 1.4 }}>
+            Ao criar a conta você concorda com os{' '}
+            <a href={urlSite('/termos')} style={{ color: 'inherit', textDecoration: 'underline' }}>
+              Termos de uso
+            </a>{' '}
+            e a{' '}
+            <a href={urlSite('/privacidade')} style={{ color: 'inherit', textDecoration: 'underline' }}>
+              Política de privacidade
+            </a>
+            .
+          </p>
+
           <p className="text-muted" style={{ marginTop: 16, fontSize: '0.9375rem' }}>
             Já possui uma conta?{' '}
             <Link href="/entrar" style={{ fontWeight: 600 }}>
@@ -344,6 +359,10 @@ export default function CadastroPage() {
           </p>
         </div>
       </form>
+
+      <footer style={{ marginTop: 40, textAlign: 'center', color: 'var(--muted)' }}>
+        <RodapeLegal />
+      </footer>
     </div>
   );
 }

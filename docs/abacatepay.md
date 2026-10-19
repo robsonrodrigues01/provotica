@@ -301,3 +301,17 @@ Secao registrada pelo agente Abaco2 apos leitura minuciosa da documentacao ofici
 - Criacao de assinatura com ciclo recorrente via PIX nativo: nao encontrado na documentacao oficial. Apenas o metodo CARD e aceito para recorrencia automatica no endpoint POST /subscriptions/create.
 
 
+
+## Verificação no ambiente de testes (19/10/2026, chave abc_dev_)
+Rodado com `node tools/abacatepay-verificar.mjs` (modo de desenvolvimento, nenhuma cobrança real).
+
+| Item | Resultado |
+|---|---|
+| Teto de validade do QR Pix (`expiresIn`) | Aceitou 3 dias (259200 s) e 30 dias (2592000 s). O teto real é maior ou igual a 30 dias; não achamos limite menor. O Pix mensal pode usar a validade que a regra de negócio pedir (vencimento da mensalidade). |
+| Criar cliente | Exige `taxId` (CPF/CNPJ) válido quando enviado: CPF inválido devolve 400 "Invalid taxId". No nosso gateway o CPF/CNPJ é opcional e só vai se informado; se informarmos, validar o dígito antes de enviar. |
+| Criar assinatura (cartão) | Devolve um checkout hospedado (`bill_...` + URL `https://app.abacatepay.com/pay/...`). O id da assinatura (`subs_...`) só existe depois que o cliente paga; ele chega pelo webhook `subscription.completed`. |
+| Cancelar assinatura | `POST /subscriptions/cancel` com corpo `{ "id": "subs_..." }`, imediato e sem desfazer. Com id de checkout (`bill_...`) devolve 422 "Expected object". Nosso gateway já envia só `{id}`; guardar o `subs_...` do webhook, não o `bill_...`. |
+| Simular pagamento Pix | `POST /transparents/simulate-payment?id=pix_char_...` funciona só em modo dev e marca como PAID. Consulta em `GET /transparents/check?id=...` devolve `PAID`. |
+| Renovação e eventos de webhook | Documentados na referência (`subscription.completed/renewed/cancelled/payment_failed`, `transparent.completed/refunded`); a entrega real de webhook depende de um endereço público (túnel ou prévia) e ainda NÃO foi exercitada contra o AbacatePay. |
+
+Pendência: testar um webhook real ponta a ponta (cadastrar o endereço público no painel do AbacatePay com `?webhookSecret=`).

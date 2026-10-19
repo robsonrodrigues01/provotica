@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import './provador.css';
+import { registrar } from '@/lib/rastreador';
 
 export type FaseProvador =
   | 'inativo'
@@ -217,6 +218,7 @@ export function ProvadorTelaCheia({
         await inst.iniciarCamera();
         if (cancelado) return;
         setCarregando(false);
+        registrar('prova_camera', { produtoId: armacaoInicialId });
       } catch (err: any) {
         if (cancelado) return;
         setCarregando(false);
@@ -289,10 +291,11 @@ export function ProvadorTelaCheia({
     if (!provadorRef.current) return;
     try {
       await provadorRef.current.tirarFoto();
+      registrar('prova_foto', { produtoId: armacaoAtivaId });
     } catch (err) {
       console.error('Falha ao tirar foto:', err);
     }
-  }, []);
+  }, [armacaoAtivaId]);
 
   const handleUsarFoto = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -300,6 +303,7 @@ export function ProvadorTelaCheia({
       if (file && provadorRef.current) {
         try {
           await provadorRef.current.usarFoto(file);
+          registrar('prova_foto', { produtoId: armacaoAtivaId });
         } catch (err: any) {
           setEstado((prev: EstadoProvador) => ({
             ...prev,
@@ -310,7 +314,7 @@ export function ProvadorTelaCheia({
         e.target.value = '';
       }
     },
-    []
+    [armacaoAtivaId]
   );
 
   // Baixar imagem do canvas composto
@@ -378,10 +382,11 @@ export function ProvadorTelaCheia({
     if (!provadorRef.current) return;
     try {
       await provadorRef.current.voltarParaCamera();
+      registrar('prova_camera', { produtoId: armacaoAtivaId });
     } catch (err) {
       console.error('Falha ao voltar para camera:', err);
     }
-  }, []);
+  }, [armacaoAtivaId]);
 
   // Tentar novamente em caso de erro
   const handleTentarNovamente = useCallback(async () => {
@@ -390,6 +395,7 @@ export function ProvadorTelaCheia({
       setCarregando(true);
       await provadorRef.current.iniciarCamera();
       setCarregando(false);
+      registrar('prova_camera', { produtoId: armacaoAtivaId });
     } catch (err: any) {
       setCarregando(false);
       setEstado((prev: EstadoProvador) => ({
@@ -398,7 +404,7 @@ export function ProvadorTelaCheia({
         erro: err,
       }));
     }
-  }, []);
+  }, [armacaoAtivaId]);
 
   // Atalho para provar com foto quando a camera falha
   const handleProvarComFotoAtalho = useCallback(() => {

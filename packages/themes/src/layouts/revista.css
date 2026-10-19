@@ -1,0 +1,212 @@
+/* ==========================================================================
+   Layout Revista (.cat[data-layout="revista"])
+   Estilo editorial requintado: títulos em serifa do sistema (Georgia,
+   'Times New Roman', serif) amplos, cartões altos com aspecto vertical (3/4),
+   rótulos em caixa-alta pequena com entrelinha e espaçamento generoso,
+   divisores em linhas finas e grade de 2 colunas no celular e 3 no desktop.
+   ========================================================================== */
+
+/* Título principal do catálogo */
+.cat[data-layout="revista"] .cat-nome {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  letter-spacing: -0.01em;
+}
+
+/* Cabeçalho com linhas finas */
+.cat[data-layout="revista"] .cat-cabecalho {
+  border-top: 1px solid var(--loja-cor, #002BFD);
+  border-bottom: 1px solid var(--border, #D8DCE6);
+  padding: 20px 0 16px 0;
+}
+
+.cat[data-layout="revista"] .cat-cabecalho-contagem {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Rótulos e contagem em caixa-alta pequena */
+.cat[data-layout="revista"] .cat-contagem {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted, #595F70);
+}
+
+.cat[data-layout="revista"] .cat-filtro label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Chips com visual refinado */
+.cat[data-layout="revista"] .cat-chip {
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Grade editorial: 2 colunas no celular, 3 no desktop */
+.cat[data-layout="revista"] .cat-grade {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px 16px;
+  list-style: none;
+  margin: 0 0 48px 0;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cat[data-layout="revista"] .cat-grade {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px 24px;
+  }
+}
+
+.cat[data-layout="revista"] .cat-item {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Cartão editorial com linhas finas */
+.cat[data-layout="revista"] .cat-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border, #D8DCE6);
+  padding: 0 0 16px 0;
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: transform var(--duration-state, 200ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+}
+
+.cat[data-layout="revista"] .cat-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Mídia alta em proporção 3/4 */
+.cat[data-layout="revista"] .cat-card-midia {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  background-color: var(--surface-subtle, #F0F2F7);
+  overflow: hidden;
+  position: relative;
+  display: block;
+}
+
+.cat[data-layout="revista"] .cat-card-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: var(--surface-subtle, #F0F2F7);
+}
+
+.cat[data-layout="revista"] .cat-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  padding: 12px;
+}
+
+.cat[data-layout="revista"] .cat-card-corpo {
+  padding: 12px 0 0 0;
+  gap: 4px;
+}
+
+/* Rótulos de marca em caixa-alta espaçada */
+.cat[data-layout="revista"] .cat-card-marca {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted, #595F70);
+}
+
+/* Título em serifa editorial */
+.cat[data-layout="revista"] .cat-card-nome {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--text, #11131B);
+}
+
+.cat[data-layout="revista"] .cat-preco-final {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Selos e botões */
+.cat[data-layout="revista"] .cat-selo {
+  border-radius: 2px;
+}
+
+.cat[data-layout="revista"] .cat-fav {
+  border-radius: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+}
+
+/* Estado vazio */
+.cat[data-layout="revista"] .cat-vazio h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+
+/* Página do produto */
+.cat[data-layout="revista"] .prod-nome {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.cat[data-layout="revista"] .prod-marca {
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.cat[data-layout="revista"] .prod-specs dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Foco visível */
+.cat[data-layout="revista"] :focus-visible {
+  outline: 2px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 2px;
+}
+
+/* Redução de movimento */
+@media (prefers-reduced-motion: reduce) {
+  .cat[data-layout="revista"] *,
+  .cat[data-layout="revista"] *::before,
+  .cat[data-layout="revista"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

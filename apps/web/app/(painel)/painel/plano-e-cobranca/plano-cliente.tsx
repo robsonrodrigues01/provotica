@@ -492,8 +492,8 @@ export function PlanoCliente(props: EstadoPlanoProps) {
             {statusAssinatura === 'ativa' && (
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '0.875rem', color: '#B42338', borderColor: '#FCA5A5' }}
+                className="btn btn-secondary btn-cancelar"
+                style={{ fontSize: '0.875rem' }}
                 disabled={carregando}
                 onClick={handleCancelar}
               >
@@ -891,6 +891,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
                           name="pack_escolhido"
                           checked={packSelecionado === pk.quantidade}
                           onChange={() => setPackSelecionado(pk.quantidade)}
+                          aria-label={`Pacote de ${pk.quantidade} ${pk.quantidade === 1 ? 'crédito' : 'créditos'}`}
                           style={{ cursor: 'pointer' }}
                         />
                       </td>

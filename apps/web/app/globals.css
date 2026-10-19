@@ -518,3 +518,19 @@ textarea:focus-visible {
   line-height: 1.4;
   margin-bottom: 0;
 }
+
+/* Botao de cancelamento: vermelho com contraste AA no tema claro e no escuro */
+.btn-cancelar {
+  color: #B42338;
+  border-color: #FCA5A5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .btn-cancelar {
+    color: #FCA5A5;
+    border-color: #7F1D2D;
+  }
+}
+:root[data-theme="dark"] .btn-cancelar {
+  color: #FCA5A5;
+  border-color: #7F1D2D;
+}

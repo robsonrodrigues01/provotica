@@ -9,6 +9,7 @@ import {
   MENSAGEM_PADRAO_QUERO_ESTE,
 } from '@provotica/shared';
 import { ajustarCorPrincipal, contrasteWcag } from '@provotica/themes';
+import { SeletorLayout } from './seletor-layout';
 
 interface LojaInfo {
   id: string;
@@ -34,20 +35,6 @@ interface ConfiguracoesFormProps {
   configuracoesIniciais: ConfiguracoesIniciais;
 }
 
-const DESCRICOES_LAYOUT: Record<LayoutLoja, { nome: string; descricao: string }> = {
-  classico: {
-    nome: 'Clássico',
-    descricao: 'Grade tradicional e limpa com foco nos detalhes dos produtos.',
-  },
-  moderno: {
-    nome: 'Moderno',
-    descricao: 'Visual contemporâneo com destaque para fotos amplas e estilo.',
-  },
-  minimalista: {
-    nome: 'Minimalista',
-    descricao: 'Design enxuto, direto ao ponto e com máxima clareza.',
-  },
-};
 
 export function ConfiguracoesForm({ loja, configuracoesIniciais }: ConfiguracoesFormProps) {
   // Estado dos campos
@@ -679,64 +666,14 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
           </p>
         </header>
 
-        <div className="planos-grid">
-          {LAYOUTS.map((itemLayout) => {
-            const info = DESCRICOES_LAYOUT[itemLayout];
-            const selecionado = layout === itemLayout;
-
-            return (
-              <div
-                key={itemLayout}
-                role="button"
-                tabIndex={0}
-                onClick={() => setLayout(itemLayout)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setLayout(itemLayout);
-                  }
-                }}
-                className={`plano-card ${selecionado ? 'selecionado' : ''}`}
-                style={{
-                  minHeight: 110,
-                  cursor: 'pointer',
-                  outline: 'none',
-                  borderWidth: selecionado ? 2 : 1,
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{info.nome}</h3>
-                    {selecionado && (
-                      <span
-                        className="text-action"
-                        style={{ fontSize: '0.8125rem', fontWeight: 700 }}
-                      >
-                        Ativo
-                      </span>
-                    )}
-                  </div>
-                  <p
-                    className="text-muted"
-                    style={{ fontSize: '0.875rem', marginTop: 6, marginBottom: 0 }}
-                  >
-                    {info.descricao}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <p className="text-muted" style={{ fontSize: '0.875rem', margin: 0 }}>
-          Os layouts completos chegam na próxima etapa
-        </p>
-
-        {errosPorCampo.layout && (
-          <p className="text-error" style={{ fontSize: '0.875rem', margin: 0 }}>
-            {errosPorCampo.layout}
-          </p>
-        )}
+        <SeletorLayout
+          layout={layout}
+          onChange={setLayout}
+          corPrincipal={corPrincipal}
+          urlLogo={urlLogo}
+          nomeLoja={loja.nome}
+          erro={errosPorCampo.layout}
+        />
       </section>
 
       {/* BOTÃO SALVAR */}

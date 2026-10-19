@@ -10,7 +10,15 @@
     "./catalogo-base.css": "./src/catalogo-base.css",
     "./layouts/classico.css": "./src/layouts/classico.css",
     "./layouts/moderno.css": "./src/layouts/moderno.css",
-    "./layouts/minimalista.css": "./src/layouts/minimalista.css"
+    "./layouts/minimalista.css": "./src/layouts/minimalista.css",
+    "./layouts/lista.css": "./src/layouts/lista.css",
+    "./layouts/vitrine.css": "./src/layouts/vitrine.css",
+    "./layouts/escuro.css": "./src/layouts/escuro.css",
+    "./layouts/revista.css": "./src/layouts/revista.css",
+    "./layouts/compacto.css": "./src/layouts/compacto.css",
+    "./layouts/galeria.css": "./src/layouts/galeria.css",
+    "./layouts/faixa.css": "./src/layouts/faixa.css",
+    "./a11y.css": "./src/a11y.css"
   },
   "scripts": {
     "test": "vitest run"

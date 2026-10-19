@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { registrarUmaVezPorAba } from '@/lib/rastreador';
 
 export interface ItemFotoGaleria {
   id: string;
@@ -12,10 +13,19 @@ interface GaleriaProps {
   fotos: ItemFotoGaleria[];
   altModelo: string;
   className?: string;
+  produtoId?: string;
 }
 
-export function Galeria({ fotos, altModelo, className }: GaleriaProps) {
+export function Galeria({ fotos, altModelo, className, produtoId }: GaleriaProps) {
   const [indiceAtivo, setIndiceAtivo] = useState(0);
+
+  useEffect(() => {
+    if (produtoId) {
+      registrarUmaVezPorAba(`produto_visto:${produtoId}`, 'produto_visto', {
+        produtoId,
+      });
+    }
+  }, [produtoId]);
 
   const total = fotos.length;
   if (total === 0) {

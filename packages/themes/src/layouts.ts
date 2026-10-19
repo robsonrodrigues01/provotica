@@ -1,6 +1,16 @@
 import { contrasteWcag } from './index';
 
-export type LayoutId = 'classico' | 'moderno' | 'minimalista';
+export type LayoutId =
+  | 'classico'
+  | 'moderno'
+  | 'minimalista'
+  | 'lista'
+  | 'vitrine'
+  | 'escuro'
+  | 'revista'
+  | 'compacto'
+  | 'galeria'
+  | 'faixa';
 
 export interface ColunasLayout {
   celular: number;
@@ -52,6 +62,90 @@ export const LAYOUTS_VISUAIS: readonly LayoutVisual[] = [
       desktop: 4,
     },
     estiloCard: 'minimalista',
+  },
+  {
+    id: 'lista',
+    nome: 'Lista',
+    descricao:
+      'Uma coluna: foto à esquerda e texto à direita em cada linha, ótimo para comparar armações.',
+    colunas: {
+      celular: 1,
+      tablet: 1,
+      desktop: 2,
+    },
+    estiloCard: 'linha',
+  },
+  {
+    id: 'vitrine',
+    nome: 'Vitrine',
+    descricao:
+      'O primeiro modelo em destaque, largo, e os demais em grade logo abaixo.',
+    colunas: {
+      celular: 2,
+      tablet: 3,
+      desktop: 4,
+    },
+    estiloCard: 'destaque',
+  },
+  {
+    id: 'escuro',
+    nome: 'Escuro',
+    descricao:
+      'Fundo escuro elegante com cartões em tom mais claro; a cor da loja realça botões e títulos.',
+    colunas: {
+      celular: 2,
+      tablet: 3,
+      desktop: 4,
+    },
+    estiloCard: 'escuro',
+  },
+  {
+    id: 'revista',
+    nome: 'Revista',
+    descricao:
+      'Estilo editorial: títulos grandes com serifa, cartões em proporção alta e muito espaço.',
+    colunas: {
+      celular: 2,
+      tablet: 3,
+      desktop: 3,
+    },
+    estiloCard: 'editorial',
+  },
+  {
+    id: 'compacto',
+    nome: 'Compacto',
+    descricao:
+      'Cartões pequenos e densos para lojas com muitos modelos; mais armações por tela.',
+    colunas: {
+      celular: 2,
+      tablet: 4,
+      desktop: 5,
+    },
+    estiloCard: 'denso',
+  },
+  {
+    id: 'galeria',
+    nome: 'Galeria',
+    descricao:
+      'Foco total nas fotos: imagem grande e texto discreto sob a foto, grade irregular.',
+    colunas: {
+      celular: 2,
+      tablet: 3,
+      desktop: 4,
+    },
+    estiloCard: 'galeria',
+  },
+  {
+    id: 'faixa',
+    nome: 'Faixa',
+    descricao:
+      'No celular, os modelos correm em faixa horizontal; no desktop viram grade de 4 colunas.',
+    colunas: {
+      celular: 2,
+      tablet: 3,
+      desktop: 4,
+    },
+    estiloCard: 'faixa',
   },
 ] as const;
 

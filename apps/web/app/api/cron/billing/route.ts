@@ -6,6 +6,7 @@ import {
   aplicarCancelamentosVencidos,
   expirarCreditos,
 } from '@provotica/billing';
+import { limparEventosAntigos } from '@provotica/db';
 import { obterDependenciasBilling } from '@/lib/billing';
 
 export const dynamic = 'force-dynamic';
@@ -41,9 +42,18 @@ export async function GET(request: NextRequest) {
       expirarCreditos(deps, agora),
     ]);
 
+    // Retencao dos indicadores anonimos (400 dias). Falha aqui nao derruba a cobranca.
+    let eventosApagados = 0;
+    try {
+      eventosApagados = await limparEventosAntigos();
+    } catch {
+      eventosApagados = -1;
+    }
+
     return NextResponse.json(
       {
         sucesso: true,
+        eventosApagados,
         executadoEm: agora.toISOString(),
         pixGerados: resPix.geradas,
         marcadasEmAtraso: resAtraso.marcadasEmAtraso,

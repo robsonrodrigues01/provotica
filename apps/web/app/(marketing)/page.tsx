@@ -1,4 +1,5 @@
 import React from 'react';
+import { RodapeLegal } from '@/components/rodape-legal';
 
 export default function MarketingPage() {
   return (
@@ -41,6 +42,10 @@ export default function MarketingPage() {
           </p>
         </section>
       </main>
+
+      <footer style={{ marginTop: 48, textAlign: 'center', color: 'var(--muted)' }}>
+        <RodapeLegal />
+      </footer>
     </div>
   );
 }

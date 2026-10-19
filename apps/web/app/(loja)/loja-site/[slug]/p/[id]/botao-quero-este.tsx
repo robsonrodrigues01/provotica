@@ -1,9 +1,12 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect } from 'react';
 import {
   montarLinkWhatsApp,
   montarMensagemQueroEste,
   urlProduto,
 } from '@provotica/shared';
+import { registrar, registrarUmaVezPorAba } from '@/lib/rastreador';
 
 interface BotaoQueroEsteProps {
   whatsapp: string;
@@ -22,6 +25,15 @@ export function BotaoQueroEste({
   mensagemTemplate,
   className,
 }: BotaoQueroEsteProps) {
+  // Rastreia produto visto uma vez por produto por aba
+  useEffect(() => {
+    if (produtoId) {
+      registrarUmaVezPorAba(`produto_visto:${produtoId}`, 'produto_visto', {
+        produtoId,
+      });
+    }
+  }, [produtoId]);
+
   const linkProduto = urlProduto(slug, produtoId);
   const mensagem = montarMensagemQueroEste(nomeModelo, linkProduto, mensagemTemplate);
   const href = montarLinkWhatsApp(whatsapp, mensagem);
@@ -33,6 +45,9 @@ export function BotaoQueroEste({
         className="prod-quero-botao"
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => {
+          registrar('quero_este', { produtoId });
+        }}
       >
         Quero este
       </a>
