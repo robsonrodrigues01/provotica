@@ -1,0 +1,424 @@
+/**
+ * @provotica/tryon - render/renderizador.ts
+ *
+ * Implementacao do RenderizadorOculos com Three.js 0.174.0.
+ * Responsavel pela composicao em canvas unico de video/foto e oculos 3D,
+ * oclusao facial, reflexos de lentes e descarte total de recursos de GPU.
+ * Regras: sem travessao e sem emoji.
+ */
+
+import * as THREE from 'three';
+import type { PoseCabeca, RenderizadorOculos as IRenderizadorOculos, ResultadoFace } from '../tipos';
+import { ErroProvador } from '../tipos';
+import { criarCenaTryon, type CenaTryon } from './cena';
+import { carregarGlbUrl, normalizarModeloGlb, type ModeloGlbNormalizado } from './glb';
+import {
+  calculateOccluderDimensions,
+  farTempleOpacity,
+  templeVisibleMm,
+  EAR_REST_Z_MM,
+  FRAME_LOWER_MM,
+  FRONT_PLANE_Z,
+} from './layout';
+import { landmarksParaPx, posicionarOclusorRosto, relativoAPonte, FACE_OCCLUDER_BACK_MM } from './oclusor';
+
+export interface OpcoesRenderizador {
+  pixelRatioMax?: number;
+  espelhado?: boolean;
+}
+
+export class RenderizadorOculos implements IRenderizadorOculos {
+  private container: HTMLElement;
+  private canvas: HTMLCanvasElement;
+  private canvasProprio = false;
+  private renderer: THREE.WebGLRenderer | null = null;
+  private cenaTryon: CenaTryon | null = null;
+  private modeloAtivo: ModeloGlbNormalizado | null = null;
+  private destruido = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private fonte: CanvasImageSource | null = null;
+
+  private largura = 640;
+  private altura = 480;
+  private dpr = 1;
+  private espelhado = true;
+  private pixelRatioMax = 2;
+
+  private faceRel: Float32Array | null = null;
+  private ultimoRosto: ResultadoFace | null = null;
+
+  constructor(container: HTMLElement, opcoes?: OpcoesRenderizador) {
+    this.container = container;
+    this.espelhado = opcoes?.espelhado ?? true;
+    this.pixelRatioMax = Math.max(1, Math.min(2, opcoes?.pixelRatioMax ?? 2));
+
+    if (typeof window !== 'undefined') {
+      this.dpr = Math.max(1, Math.min(this.pixelRatioMax, window.devicePixelRatio || 1));
+    }
+
+    if (typeof HTMLCanvasElement !== 'undefined' && container instanceof HTMLCanvasElement) {
+      this.canvas = container;
+    } else if (container && typeof container.querySelector === 'function' && container.querySelector('canvas')) {
+      this.canvas = container.querySelector('canvas')!;
+    } else if (typeof document !== 'undefined') {
+      this.canvas = document.createElement('canvas');
+      this.canvas.className = 'provotica-render-canvas';
+      this.canvas.style.width = '100%';
+      this.canvas.style.height = '100%';
+      this.canvas.style.display = 'block';
+      this.container?.appendChild(this.canvas);
+      this.canvasProprio = true;
+    } else {
+      // Mock para ambiente sem DOM
+      this.canvas = { width: 640, height: 480, style: {} } as any;
+    }
+
+    const cWidth = container?.clientWidth || 0;
+    const cHeight = container?.clientHeight || 0;
+    this.largura = cWidth > 0 ? cWidth : (this.canvasProprio ? 640 : (this.canvas.width || 640));
+    this.altura = cHeight > 0 ? cHeight : (this.canvasProprio ? 480 : (this.canvas.height || 480));
+
+    this.inicializarThree();
+
+    if (typeof ResizeObserver !== 'undefined' && this.container) {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const w = Math.round(entry.contentRect.width || this.container.clientWidth);
+          const h = Math.round(entry.contentRect.height || this.container.clientHeight);
+          if (w > 0 && h > 0 && (w !== this.largura || h !== this.altura)) {
+            const dpr = typeof window !== 'undefined' ? Math.max(1, Math.min(this.pixelRatioMax, window.devicePixelRatio || 1)) : 1;
+            this.redimensionar(w, h, dpr);
+          }
+        }
+      });
+      this.resizeObserver.observe(this.container);
+    }
+  }
+
+  private inicializarThree(): void {
+    if (typeof window === 'undefined') return;
+
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        alpha: true,
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
+      this.renderer.setPixelRatio(this.dpr);
+      this.renderer.localClippingEnabled = true;
+      this.renderer.sortObjects = true;
+      this.renderer.setSize(this.largura, this.altura, false);
+
+      this.cenaTryon = criarCenaTryon(this.largura, this.altura);
+    } catch (err) {
+      console.warn('[RenderizadorOculos] Falha ao criar contexto WebGL:', err);
+    }
+  }
+
+  public async carregarGlb(url: string): Promise<{ larguraMm: number }> {
+    if (this.destruido) {
+      throw new ErroProvador('glb_falhou', 'Renderizador ja foi destruido.');
+    }
+
+    try {
+      this.limparOculos();
+      const gltfScene = await carregarGlbUrl(url);
+
+      const clippingPlane = this.cenaTryon?.templeClip;
+      this.modeloAtivo = normalizarModeloGlb(gltfScene, {
+        frontWidthMm: 140,
+        clippingPlane,
+      });
+
+      if (this.cenaTryon) {
+        this.cenaTryon.glassesGroup.add(this.modeloAtivo.root);
+      }
+
+      this.desenhar();
+      return { larguraMm: this.modeloAtivo.larguraMm };
+    } catch (err) {
+      this.limparOculos();
+      throw new ErroProvador('glb_falhou', `Falha ao carregar modelo 3D: ${err}`);
+    }
+  }
+
+  public definirFonte(fonte: CanvasImageSource | null, espelhado?: boolean): void {
+    if (this.destruido) return;
+    this.fonte = fonte;
+    if (espelhado !== undefined) {
+      this.espelhado = espelhado;
+    }
+    this.cenaTryon?.definirFonteFundo(fonte, this.espelhado);
+  }
+
+  private opacidadeOculos = 1.0;
+  private opacidadeAlvo = 1.0;
+
+  public ocultarOculos(imediato = false): void {
+    if (imediato) {
+      this.opacidadeAlvo = 0;
+      this.opacidadeOculos = 0;
+      if (this.cenaTryon) {
+        this.cenaTryon.glassesGroup.visible = false;
+        this.cenaTryon.occluderMesh.visible = false;
+        this.cenaTryon.faceOccluderMesh.visible = false;
+      }
+      return;
+    }
+    this.opacidadeAlvo = 0;
+  }
+
+  public aplicarPose(pose: PoseCabeca, rosto: ResultadoFace | null, tamanhoPercent: number): void {
+    if (this.destruido || !this.cenaTryon) return;
+    const { glassesGroup, occluderMesh, faceOccluderMesh, templeClip } = this.cenaTryon;
+
+    this.ultimoRosto = rosto;
+
+    let sw = this.largura;
+    let sh = this.altura;
+    if (this.fonte) {
+      const fw = Number((this.fonte as any).videoWidth || (this.fonte as any).naturalWidth || (this.fonte as any).width || 0);
+      const fh = Number((this.fonte as any).videoHeight || (this.fonte as any).naturalHeight || (this.fonte as any).height || 0);
+      if (fw > 0 && fh > 0) {
+        sw = fw;
+        sh = fh;
+      }
+    }
+
+    const escalaCover = Math.max(this.largura / sw, this.altura / sh);
+    const gw = sw * escalaCover;
+    const gh = sh * escalaCover;
+
+    // 1. Escala (fator base ajustado pelo percentual e proporção da tela)
+    const fatorTamanho = Math.max(0.5, Math.min(2.0, tamanhoPercent / 100));
+    const escalaFinal = (pose.escala || 1.0) * escalaCover * fatorTamanho;
+    glassesGroup.scale.set(escalaFinal, escalaFinal, escalaFinal);
+
+    // 2. Posicao no viewport
+    let tx = 0;
+    let ty = 0;
+    let tz = 0;
+
+    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
+      const idx = 168 * 3;
+      const vx = rosto.pontos[idx];
+      const vy = rosto.pontos[idx + 1];
+      const vz = rosto.pontos[idx + 2] ?? 0;
+
+      if (this.espelhado) {
+        tx = this.largura / 2 + (0.5 - vx) * gw;
+      } else {
+        tx = this.largura / 2 + (vx - 0.5) * gw;
+      }
+      ty = -this.altura / 2 + (0.5 - vy) * gh;
+      tz = vz * gw;
+    } else {
+      const px = pose.posicao[0];
+      const py = pose.posicao[1];
+      const pz = pose.posicao[2];
+
+      if (this.espelhado) {
+        tx = this.largura / 2 + (0.5 - (px / sw)) * gw;
+      } else {
+        tx = this.largura / 2 + ((px / sw) - 0.5) * gw;
+      }
+      ty = -this.altura / 2 + (0.5 - (py / sh)) * gh;
+      tz = pz * escalaCover || 0;
+    }
+
+    // 3. Rotacao da cabeca (quaternion)
+    const q = new THREE.Quaternion(
+      pose.rotacao[0],
+      this.espelhado ? -pose.rotacao[1] : pose.rotacao[1],
+      this.espelhado ? -pose.rotacao[2] : pose.rotacao[2],
+      pose.rotacao[3]
+    );
+
+    glassesGroup.quaternion.copy(q);
+
+    // Deslocamento de 2 mm para baixo ao longo do nariz (rotacionado com a cabeca)
+    const lower = new THREE.Vector3(0, -FRAME_LOWER_MM * escalaFinal, 0).applyQuaternion(q);
+    glassesGroup.position.set(tx + lower.x, ty + lower.y, tz + lower.z);
+
+    // 4. Extracao de Euler para oclusao lateral das hastes
+    const euler = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    const yaw = euler.y;
+
+    // Recorte das hastes conforme giro
+    glassesGroup.updateMatrixWorld(true);
+    const len = Math.min(templeVisibleMm(yaw), FRONT_PLANE_Z - EAR_REST_Z_MM + 1);
+    const n = new THREE.Vector3(0, 0, 1).applyQuaternion(glassesGroup.quaternion);
+    const pt = glassesGroup.localToWorld(new THREE.Vector3(0, 0, FRONT_PLANE_Z - len));
+    templeClip.setFromNormalAndCoplanarPoint(n, pt);
+
+    if (this.modeloAtivo) {
+      for (const t of this.modeloAtivo.modelTemples) {
+        t.mat.opacity = farTempleOpacity(t.side, yaw);
+        t.mesh.visible = t.mat.opacity > 0.01;
+      }
+      for (const t of this.modeloAtivo.sideTemples) {
+        t.mesh.visible = farTempleOpacity(t.side, yaw) > 0.5;
+      }
+    }
+
+    // 5. Oclusor elipsoide da cabeca
+    const eyeDistPx = escalaFinal * 63;
+    const occDims = calculateOccluderDimensions(eyeDistPx);
+    occluderMesh.scale.set(occDims.radiusX, occDims.radiusY, occDims.radiusZ);
+    occluderMesh.quaternion.copy(q);
+
+    const localOffset = new THREE.Vector3(0, occDims.offsetY, occDims.offsetZ).applyQuaternion(q);
+    occluderMesh.position.set(tx + localOffset.x, ty + localOffset.y, tz + localOffset.z);
+    occluderMesh.visible = true;
+
+    // 6. Oclusor da malha facial do MediaPipe
+    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
+      const facePx = landmarksParaPx(rosto.pontos, gw, gh);
+      this.faceRel = relativoAPonte(facePx);
+    }
+
+    if (this.faceRel && faceOccluderMesh) {
+      const attr = faceOccluderMesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      if (attr) {
+        posicionarOclusorRosto(
+          attr.array as Float32Array,
+          this.faceRel,
+          { x: tx, y: ty, z: tz },
+          FACE_OCCLUDER_BACK_MM * escalaFinal
+        );
+        attr.needsUpdate = true;
+        faceOccluderMesh.visible = true;
+      }
+    }
+
+    this.opacidadeAlvo = 1.0;
+    glassesGroup.visible = true;
+  }
+
+  public desenhar(): void {
+    if (this.destruido || !this.renderer || !this.cenaTryon) return;
+
+    if (this.modeloAtivo) {
+      if (Math.abs(this.opacidadeOculos - this.opacidadeAlvo) > 0.01) {
+        this.opacidadeOculos += (this.opacidadeAlvo - this.opacidadeOculos) * 0.25;
+        if (this.opacidadeOculos < 0.05 && this.opacidadeAlvo === 0) {
+          this.opacidadeOculos = 0;
+          this.cenaTryon.glassesGroup.visible = false;
+          this.cenaTryon.occluderMesh.visible = false;
+          this.cenaTryon.faceOccluderMesh.visible = false;
+        } else {
+          this.cenaTryon.glassesGroup.visible = true;
+        }
+        for (const mat of this.modeloAtivo.materiais) {
+          if ('opacity' in mat) {
+            (mat as any).transparent = true;
+            (mat as any).opacity = this.opacidadeOculos;
+          }
+        }
+      }
+    }
+
+    this.cenaTryon.atualizarFundo();
+    this.renderer.render(this.cenaTryon.scene, this.cenaTryon.camera);
+  }
+
+  public redimensionar(largura: number, altura: number, dpr?: number): void {
+    if (this.destruido || largura <= 0 || altura <= 0) return;
+
+    this.largura = largura;
+    this.altura = altura;
+    if (dpr && dpr > 0) {
+      this.dpr = Math.max(1, Math.min(this.pixelRatioMax, dpr));
+    }
+
+    if (this.renderer) {
+      this.renderer.setPixelRatio(this.dpr);
+      this.renderer.setSize(largura, altura, false);
+    }
+
+    this.cenaTryon?.redimensionarCena(largura, altura);
+    this.desenhar();
+  }
+
+  public async capturarImagem(): Promise<Blob> {
+    if (this.destruido) {
+      throw new ErroProvador('sem_suporte', 'Renderizador ja foi destruido.');
+    }
+
+    this.desenhar();
+
+    return new Promise((resolve, reject) => {
+      if (!this.canvas || typeof this.canvas.toBlob !== 'function') {
+        reject(new ErroProvador('foto_invalida', 'Canvas nao suporta conversao para Blob.'));
+        return;
+      }
+
+      this.canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(blob);
+          } else {
+            reject(new ErroProvador('foto_invalida', 'Falha ao gerar imagem da captura.'));
+          }
+        },
+        'image/jpeg',
+        0.95
+      );
+    });
+  }
+
+  public limparOculos(): void {
+    if (!this.modeloAtivo) return;
+
+    if (this.cenaTryon) {
+      this.cenaTryon.glassesGroup.remove(this.modeloAtivo.root);
+    }
+
+    this.modeloAtivo.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.geometry?.dispose();
+      }
+    });
+
+    this.modeloAtivo.materiais.forEach((m) => m.dispose());
+    this.modeloAtivo.texturas.forEach((t) => t.dispose());
+    this.modeloAtivo = null;
+
+    if (this.cenaTryon) {
+      this.cenaTryon.glassesGroup.visible = false;
+      this.cenaTryon.occluderMesh.visible = false;
+      this.cenaTryon.faceOccluderMesh.visible = false;
+    }
+  }
+
+  public destruir(): void {
+    if (this.destruido) return;
+    this.destruido = true;
+
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    this.fonte = null;
+
+    this.limparOculos();
+
+    if (this.cenaTryon) {
+      this.cenaTryon.destruirCena();
+      this.cenaTryon = null;
+    }
+
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+      this.renderer = null;
+    }
+
+    if (this.canvasProprio && this.canvas?.parentElement) {
+      this.canvas.parentElement.removeChild(this.canvas);
+    }
+  }
+}

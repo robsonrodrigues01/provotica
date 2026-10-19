@@ -7,7 +7,9 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "test": "vitest run"
+    "test": "vitest run",
+    "predev": "node ../../tools/copiar-assets-tryon.mjs",
+    "prebuild": "node ../../tools/copiar-assets-tryon.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
@@ -16,6 +18,7 @@
     "@provotica/db": "*",
     "@provotica/shared": "*",
     "@provotica/themes": "*",
+    "@provotica/tryon": "*",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -24,6 +27,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }

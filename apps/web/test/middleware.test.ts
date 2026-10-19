@@ -119,4 +119,82 @@ describe('Roteamento por Host e Middleware', () => {
       expect(res.status).toBe(404);
     });
   });
+
+  describe('Variavel DEV_FORCAR_LOJA (apenas em dev e para host nao reconhecido)', () => {
+    it('deve redirecionar host desconhecido para a loja forcada quando NODE_ENV !== production', () => {
+      const nodeEnvAnterior = process.env.NODE_ENV;
+      const devForcarAnterior = process.env.DEV_FORCAR_LOJA;
+
+      try {
+        (process.env as any).NODE_ENV = 'development';
+        process.env.DEV_FORCAR_LOJA = 'otica-demo';
+
+        // Host desconhecido / tunel
+        expect(resolverDestinoHost('tunel-iphone.trycloudflare.com:3000')).toEqual({
+          tipo: 'loja',
+          slug: 'otica-demo',
+        });
+        expect(resolverDestinoHost('meu-ngrok.ngrok-free.app')).toEqual({
+          tipo: 'loja',
+          slug: 'otica-demo',
+        });
+        expect(resolverDestinoHost(null)).toEqual({
+          tipo: 'loja',
+          slug: 'otica-demo',
+        });
+
+        // Hosts conhecidos NAO devem ser sobrescritos
+        expect(resolverDestinoHost('app.localhost:3000')).toEqual({ tipo: 'painel' });
+        expect(resolverDestinoHost('localhost:3000')).toEqual({ tipo: 'marketing' });
+        expect(resolverDestinoHost('outra-otica.localhost:3000')).toEqual({
+          tipo: 'loja',
+          slug: 'outra-otica',
+        });
+
+        // Middleware deve reescrever para a loja forcada
+        const req = new NextRequest('http://localhost:3000/', {
+          headers: { host: 'tunel-iphone.trycloudflare.com' },
+        });
+        const res = middleware(req);
+        expect(res.status).toBe(200);
+        const rewriteUrl = res.headers.get('x-middleware-rewrite');
+        expect(rewriteUrl).toBeTruthy();
+        expect(rewriteUrl).toContain('/loja-site/otica-demo');
+      } finally {
+        (process.env as any).NODE_ENV = nodeEnvAnterior;
+        if (devForcarAnterior === undefined) {
+          delete process.env.DEV_FORCAR_LOJA;
+        } else {
+          process.env.DEV_FORCAR_LOJA = devForcarAnterior;
+        }
+      }
+    });
+
+    it('NAO deve aplicar DEV_FORCAR_LOJA quando NODE_ENV === production', () => {
+      const nodeEnvAnterior = process.env.NODE_ENV;
+      const devForcarAnterior = process.env.DEV_FORCAR_LOJA;
+
+      try {
+        (process.env as any).NODE_ENV = 'production';
+        process.env.DEV_FORCAR_LOJA = 'otica-demo';
+
+        expect(resolverDestinoHost('tunel-iphone.trycloudflare.com:3000')).toEqual({
+          tipo: 'desconhecido',
+        });
+
+        const req = new NextRequest('http://localhost:3000/', {
+          headers: { host: 'tunel-iphone.trycloudflare.com' },
+        });
+        const res = middleware(req);
+        expect(res.status).toBe(404);
+      } finally {
+        (process.env as any).NODE_ENV = nodeEnvAnterior;
+        if (devForcarAnterior === undefined) {
+          delete process.env.DEV_FORCAR_LOJA;
+        } else {
+          process.env.DEV_FORCAR_LOJA = devForcarAnterior;
+        }
+      }
+    });
+  });
 });

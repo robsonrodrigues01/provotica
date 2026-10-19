@@ -8,3 +8,7 @@ node_modules
 .storage-local
 .next.nosync
 .next-test
+
+# WASM do MediaPipe copiado do pacote npm (tools/copiar-assets-tryon.mjs)
+apps/web/public/tryon/wasm
+apps/web/public/tryon/worker.js

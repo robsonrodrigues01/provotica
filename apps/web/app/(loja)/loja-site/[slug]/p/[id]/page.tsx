@@ -14,6 +14,8 @@ import { PrecoProduto } from '../../../components/preco-produto';
 import { Visualizador3D } from './visualizador-3d';
 import { Galeria, type ItemFotoGaleria } from './galeria';
 import { BotaoQueroEste } from './botao-quero-este';
+import { VerEmVoce } from './ver-em-voce';
+import { carregarCatalogo } from '@/lib/catalogo-publico';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,6 +110,19 @@ export default async function ProdutoPage({ params }: PageProps) {
   const precoCalculado = rotuloPreco(produto, config);
   const linkProduto = urlProduto(loja.slug, produto.id);
 
+  // Calcula lista de armacoes que possuem modelo 3D GLB
+  const catalogo = await carregarCatalogo(loja.slug);
+  const armacoes = (catalogo?.produtos || [])
+    .filter((p) => Boolean(p.glbChave && p.urlGlb))
+    .map((p) => ({
+      id: p.id,
+      marca: p.marca,
+      nome: p.nome,
+      glbUrl: p.urlGlb!,
+      fotoUrl: p.urlFotoFrente || undefined,
+    }));
+  const temGlb = Boolean(produto.glbChave && urlGlb);
+
   // Mapeamento de rotulos amigaveis
   const tipoEncontrado = TIPOS_PRODUTO.find((t) => t.id === produto.tipo);
   const rotuloTipo = tipoEncontrado ? tipoEncontrado.rotulo : produto.tipo;
@@ -161,6 +176,34 @@ export default async function ProdutoPage({ params }: PageProps) {
           border-color: var(--control-border, #737A8C);
         }
         .prod-acoes .btn-compartilhar:focus-visible {
+          outline: 3px solid var(--focus, var(--loja-cor, #002BFD));
+          outline-offset: 2px;
+        }
+        .prod-acoes .prod-ver-em-voce {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 44px;
+          padding: 0 16px;
+          border-radius: var(--radius-control, 12px);
+          border: 1px solid var(--loja-cor, #002BFD);
+          background-color: var(--loja-cor, #002BFD);
+          color: var(--loja-cor-texto, #FAFAF6);
+          font-family: inherit;
+          font-size: 0.9375rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: opacity var(--duration-micro, 120ms) var(--ease, cubic-bezier(.2,.8,.2,1)),
+                      transform var(--duration-micro, 120ms) var(--ease, cubic-bezier(.2,.8,.2,1));
+        }
+        .prod-acoes .prod-ver-em-voce:hover {
+          opacity: 0.92;
+          transform: translateY(-1px);
+        }
+        .prod-acoes .prod-ver-em-voce:active {
+          transform: scale(0.98);
+        }
+        .prod-acoes .prod-ver-em-voce:focus-visible {
           outline: 3px solid var(--focus, var(--loja-cor, #002BFD));
           outline-offset: 2px;
         }
@@ -229,6 +272,12 @@ export default async function ProdutoPage({ params }: PageProps) {
               texto={`Confira o modelo ${produto.marca} ${produto.nome} na ${loja.nome}`}
               url={linkProduto}
             />
+            {temGlb && (
+              <VerEmVoce
+                armacoes={armacoes}
+                armacaoInicialId={produto.id}
+              />
+            )}
           </div>
 
           {/* Descricao opcional */}

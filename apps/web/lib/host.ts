@@ -7,14 +7,24 @@ export type DestinoHost =
   | { tipo: 'loja'; slug: string }
   | { tipo: 'desconhecido' };
 
+function obterFallbackDesconhecido(): DestinoHost {
+  if (process.env.NODE_ENV !== 'production' && process.env.DEV_FORCAR_LOJA?.trim()) {
+    return {
+      tipo: 'loja',
+      slug: process.env.DEV_FORCAR_LOJA.trim(),
+    };
+  }
+  return { tipo: 'desconhecido' };
+}
+
 export function resolverDestinoHost(host: string | null | undefined): DestinoHost {
   if (!host) {
-    return { tipo: 'desconhecido' };
+    return obterFallbackDesconhecido();
   }
 
   const hostLimpo = host.split(':')[0].toLowerCase().trim();
   if (!hostLimpo) {
-    return { tipo: 'desconhecido' };
+    return obterFallbackDesconhecido();
   }
 
   // painel redireciona para app.localhost / app.provotica.com.br
@@ -43,7 +53,7 @@ export function resolverDestinoHost(host: string | null | undefined): DestinoHos
   }
 
   if (resultadoShared.tipo === 'desconhecido') {
-    return { tipo: 'desconhecido' };
+    return obterFallbackDesconhecido();
   }
 
   // apex / localhost vai para marketing

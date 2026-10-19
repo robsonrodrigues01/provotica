@@ -1,0 +1,530 @@
+/* ==========================================================================
+   Provador Virtual em Tela Cheia (.prv-*)
+   Compativel com tokens do tema Provotica e variavel --loja-cor
+   ========================================================================== */
+
+/* Overlay principal cobrindo a viewport inteira */
+.prv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background-color: #0b0d13;
+  color: #FAFAF6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Reducao de movimento respeitada */
+@media (prefers-reduced-motion: reduce) {
+  .prv-overlay,
+  .prv-overlay * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Palco / Canvas de renderizacao 3D */
+.prv-palco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #000000;
+  z-index: 1;
+}
+
+.prv-palco canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  object-fit: cover;
+}
+
+.prv-palco video {
+  display: none;
+}
+
+/* Camada de interface sobre o video (vidro translucido) */
+.prv-ui-layer {
+  position: relative;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  box-sizing: border-box;
+  padding: calc(12px + env(safe-area-inset-top, 0px))
+           calc(12px + env(safe-area-inset-right, 0px))
+           calc(12px + env(safe-area-inset-bottom, 0px))
+           calc(12px + env(safe-area-inset-left, 0px));
+}
+
+/* Habilitar cliques apenas nos controles */
+.prv-interativo {
+  pointer-events: auto;
+}
+
+/* Cabecalho superior */
+.prv-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* Botao de fechar (alvo >= 44px) */
+.prv-btn-fechar {
+  position: relative;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(17, 19, 27, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #FAFAF6;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.prv-btn-fechar:hover {
+  background: rgba(17, 19, 27, 0.9);
+  transform: scale(1.05);
+}
+
+.prv-btn-fechar:focus-visible {
+  outline: 3px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 2px;
+}
+
+/* Painel de controles superior (Tamanho e DP) */
+.prv-controles-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.prv-vidro-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-control, 14px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(17, 19, 27, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  color: #FAFAF6;
+}
+
+.prv-tamanho-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0 6px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Botoes de ajuste (+ e -) */
+.prv-btn-ajuste {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FAFAF6;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: background-color 120ms ease;
+}
+
+.prv-btn-ajuste:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.prv-btn-ajuste:focus-visible {
+  outline: 2px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 1px;
+}
+
+.prv-btn-texto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FAFAF6;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease;
+}
+
+.prv-btn-texto:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.prv-btn-texto:focus-visible {
+  outline: 2px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 1px;
+}
+
+/* Alerta de medicao de DP */
+.prv-dp-status {
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(17, 19, 27, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #FAFAF6;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  max-width: 320px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Contagem regressiva no centro */
+.prv-contagem-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.prv-contagem-numero {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(17, 19, 27, 0.85);
+  border: 2px solid var(--loja-cor, #002BFD);
+  color: #FAFAF6;
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 2.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 24px rgba(0, 43, 253, 0.4);
+}
+
+.prv-contagem-texto {
+  background: rgba(17, 19, 27, 0.75);
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FAFAF6;
+}
+
+/* Area inferior (miniaturas de armacoes e acoes) */
+.prv-rodape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* Faixa de troca de armacao (miniaturas horizontais) */
+.prv-carrossel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  max-width: 100%;
+  width: 100%;
+  padding: 6px 4px;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.prv-carrossel::-webkit-scrollbar {
+  display: none;
+}
+
+.prv-item-armacao {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 56px;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-control, 14px);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(17, 19, 27, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.prv-item-armacao:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  transform: translateY(-2px);
+}
+
+.prv-item-armacao[aria-current="true"] {
+  border-color: var(--loja-cor, #002BFD);
+  box-shadow: 0 0 12px rgba(0, 43, 253, 0.5);
+  background: rgba(0, 43, 253, 0.2);
+}
+
+.prv-item-armacao:focus-visible {
+  outline: 3px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 2px;
+}
+
+.prv-item-armacao img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--radius-control, 14px) - 4px);
+  display: block;
+}
+
+.prv-item-placeholder {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  color: #FAFAF6;
+  text-transform: uppercase;
+  line-height: 1.1;
+  padding: 2px;
+}
+
+/* Barra de botoes principais de acao */
+.prv-acoes-principais {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.prv-btn-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-control, 14px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(17, 19, 27, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #FAFAF6;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.prv-btn-acao:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.prv-btn-acao:focus-visible {
+  outline: 3px solid var(--focus, var(--loja-cor, #002BFD));
+  outline-offset: 2px;
+}
+
+.prv-btn-destaque {
+  background-color: var(--loja-cor, #002BFD);
+  color: var(--loja-cor-texto, #FAFAF6);
+  border-color: var(--loja-cor, #002BFD);
+}
+
+.prv-btn-destaque:hover {
+  opacity: 0.92;
+}
+
+/* Input file oculto */
+.prv-input-arquivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Aviso fixo obrigatorio */
+.prv-aviso-simulacao {
+  font-size: 0.75rem;
+  color: rgba(250, 250, 246, 0.75);
+  text-align: center;
+  max-width: 90%;
+  margin: 4px 0 0 0;
+  line-height: 1.3;
+}
+
+/* Estados de carregamento e erro */
+.prv-mensagem-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(11, 13, 19, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 24px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.prv-mensagem-overlay[role="alert"] {
+  z-index: 80;
+}
+
+.prv-spinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--loja-cor, #002BFD);
+  border-radius: 50%;
+  animation: prv-girar 1s linear infinite;
+}
+
+@keyframes prv-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.prv-carregando-texto {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #FAFAF6;
+}
+
+.prv-erro-card {
+  max-width: 420px;
+  padding: 24px;
+  border-radius: var(--radius-panel, 20px);
+  background: rgba(17, 19, 27, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.prv-erro-icone {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(220, 38, 38, 0.15);
+  color: #F87171;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prv-erro-msg {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #FAFAF6;
+  margin: 0;
+}
+
+.prv-erro-botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Responsividade desktop */
+@media (min-width: 768px) {
+  .prv-palco {
+    max-width: 520px;
+    height: 92%;
+    border-radius: var(--radius-panel, 24px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    margin: auto;
+  }
+
+  .prv-palco canvas {
+    border-radius: var(--radius-panel, 24px);
+  }
+
+  .prv-erro-botoes {
+    flex-direction: row;
+    justify-content: center;
+  }
+}

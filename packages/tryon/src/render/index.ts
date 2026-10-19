@@ -1,0 +1,15 @@
+/**
+ * @provotica/tryon - render/index.ts
+ *
+ * Exportacoes do modulo de renderizacao 3D do provador virtual.
+ * Regras: sem travessao e sem emoji.
+ */
+
+export * from './layout';
+export * from './tamanho-render';
+export * from './oclusor';
+export * from './hastes';
+export * from './lentes';
+export * from './glb';
+export * from './cena';
+export * from './renderizador';
