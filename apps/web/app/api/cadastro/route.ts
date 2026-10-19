@@ -130,11 +130,26 @@ export async function POST(request: NextRequest) {
         plano: planoNormalizado,
       });
 
+      // Inserir assinatura inicial aguardando_pagamento
+      try {
+        const { salvarAssinatura } = await import('@provotica/db');
+        await salvarAssinatura({
+          lojaId,
+          planoId: planoNormalizado,
+          formaPagamento: 'pix',
+          status: 'aguardando_pagamento',
+          cancelarNoFimDoCiclo: false,
+          creditosPlanoEntregues: false,
+        });
+      } catch (errAss: any) {
+        console.warn('Aviso ao registrar assinatura inicial:', errAss?.message);
+      }
+
       const res = NextResponse.json(
         {
           sucesso: true,
           lojaId,
-          redirecionarPara: '/painel',
+          redirecionarPara: '/painel/contratar',
         },
         { status: 201 }
       );

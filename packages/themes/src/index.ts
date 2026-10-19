@@ -134,5 +134,5 @@ export function ajustarCorPrincipal(corHex: string, fundoHex: string): AjusteCor
   };
 }
 
-export * from './layouts.js';
+export * from './layouts';
 

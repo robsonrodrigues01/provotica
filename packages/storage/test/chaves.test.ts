@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chaveParaLoja, chavePertenceALoja } from "../src/chaves.js";
+import { chaveParaLoja, chavePertenceALoja } from "../src/chaves";
 
 describe("chaves de armazenamento", () => {
   const lojaId = "11111111-2222-3333-4444-555555555555";

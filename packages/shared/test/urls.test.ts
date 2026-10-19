@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { urlCatalogo } from '../src/urls.js';
+import { urlCatalogo } from '../src/urls';
 
 describe('URLs do Catalogo (@provotica/shared)', () => {
   const processRef = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process;

@@ -8,13 +8,13 @@ import {
   DeleteObjectsCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { carregarEnvLocal } from "./env.js";
+import { carregarEnvLocal } from "./env";
 import type {
   Armazenamento,
   ParametrosGerarUrlUpload,
   ResultadoUrlUpload,
   ResultadoInspecao,
-} from "./tipos.js";
+} from "./tipos";
 
 export interface ConfiguracaoS3 {
   region?: string;

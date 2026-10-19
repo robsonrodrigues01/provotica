@@ -14,13 +14,13 @@ import {
   rename,
   open,
 } from "node:fs/promises";
-import { carregarEnvLocal } from "./env.js";
+import { carregarEnvLocal } from "./env";
 import type {
   Armazenamento,
   ParametrosGerarUrlUpload,
   ResultadoUrlUpload,
   ResultadoInspecao,
-} from "./tipos.js";
+} from "./tipos";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

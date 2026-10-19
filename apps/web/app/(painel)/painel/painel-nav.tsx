@@ -10,11 +10,13 @@ export function PainelNav() {
   const isProdutos = pathname === '/painel' || pathname.startsWith('/painel/produtos');
   const isConfiguracoes = pathname.startsWith('/painel/configuracoes');
   const isEndereco = pathname.startsWith('/painel/endereco');
+  const isPlanoECobranca = pathname.startsWith('/painel/plano-e-cobranca');
 
   const links = [
     { label: 'Produtos', href: '/painel', ativo: isProdutos },
     { label: 'Configurações', href: '/painel/configuracoes', ativo: isConfiguracoes },
     { label: 'Endereço', href: '/painel/endereco', ativo: isEndereco },
+    { label: 'Plano e cobrança', href: '/painel/plano-e-cobranca', ativo: isPlanoECobranca },
   ];
 
   return (
@@ -23,7 +25,9 @@ export function PainelNav() {
       style={{
         display: 'flex',
         alignItems: 'center',
+        flexWrap: 'wrap',
         gap: 6,
+        maxWidth: '100%',
       }}
     >
       {links.map((link) => (
@@ -35,7 +39,7 @@ export function PainelNav() {
             alignItems: 'center',
             justifyContent: 'center',
             minHeight: 38,
-            padding: '6px 14px',
+            padding: '6px 12px',
             fontSize: '0.9375rem',
             fontWeight: link.ativo ? 700 : 500,
             textDecoration: 'none',

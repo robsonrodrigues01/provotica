@@ -6,7 +6,7 @@ import '@provotica/themes/layouts/classico.css';
 import '@provotica/themes/layouts/moderno.css';
 import '@provotica/themes/layouts/minimalista.css';
 import { obterLayoutVisual, corTextoSobre } from '@provotica/themes';
-import { carregarCatalogo } from '@/lib/catalogo-publico';
+import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
 
 interface LojaLayoutProps {
   children: React.ReactNode;
@@ -19,6 +19,21 @@ export async function generateMetadata({
   params: Promise<{ slug: string }> | { slug: string };
 }): Promise<Metadata> {
   const resolvedParams = await params;
+  const disp = await verificarDisponibilidadeLoja(resolvedParams.slug);
+
+  if (!disp.nomeLoja) {
+    return {
+      title: 'Loja não encontrada',
+    };
+  }
+
+  if (!disp.disponivel) {
+    return {
+      title: `${disp.nomeLoja} | Loja indisponível`,
+      description: 'Esta loja está temporariamente indisponível.',
+    };
+  }
+
   const catalogo = await carregarCatalogo(resolvedParams.slug);
 
   if (!catalogo) {
@@ -46,6 +61,38 @@ export default async function LojaLayout({
   params,
 }: LojaLayoutProps) {
   const resolvedParams = await params;
+  const disp = await verificarDisponibilidadeLoja(resolvedParams.slug);
+
+  if (!disp.nomeLoja) {
+    notFound();
+  }
+
+  if (!disp.disponivel) {
+    return (
+      <main
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2rem',
+          textAlign: 'center',
+          fontFamily: 'sans-serif',
+          backgroundColor: '#FFFFFF',
+          color: '#11131B',
+        }}
+      >
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 600, marginBottom: '0.75rem' }}>
+          {disp.nomeLoja}
+        </h1>
+        <p style={{ fontSize: '1rem', color: '#555555', margin: 0 }}>
+          Esta loja está temporariamente indisponível.
+        </p>
+      </main>
+    );
+  }
+
   const catalogo = await carregarCatalogo(resolvedParams.slug);
 
   if (!catalogo) {

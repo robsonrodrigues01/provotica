@@ -8,7 +8,7 @@ import {
   formatarReais,
   validarProduto,
   validarConfiguracoes,
-} from '../src/produto.js';
+} from '../src/produto';
 
 describe('Moeda e Valores (@provotica/shared)', () => {
   it('parseReais deve converter strings e numeros para centavos corretamente', () => {

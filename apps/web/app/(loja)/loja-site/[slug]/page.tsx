@@ -1,6 +1,6 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { carregarCatalogo } from '@/lib/catalogo-publico';
+import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
 import { CatalogoCliente } from './catalogo-cliente';
 
 interface LojaPageProps {
@@ -10,6 +10,11 @@ interface LojaPageProps {
 export default async function LojaPage({ params }: LojaPageProps) {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
+
+  const disp = await verificarDisponibilidadeLoja(slug);
+  if (!disp.disponivel) {
+    return null;
+  }
 
   const catalogo = await carregarCatalogo(slug);
 

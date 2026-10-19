@@ -39,12 +39,24 @@ export function middleware(request: NextRequest) {
   }
 
   if (destino.tipo === 'painel') {
+    const requestHeaders = new Headers(request.headers);
+    const pathnameFinal = pathname === '/' ? '/painel' : pathname;
+    requestHeaders.set('x-pathname', pathnameFinal);
+
     if (pathname === '/') {
       const url = request.nextUrl.clone();
       url.pathname = '/painel';
-      return NextResponse.rewrite(url);
+      return NextResponse.rewrite(url, {
+        request: {
+          headers: requestHeaders,
+        },
+      });
     }
-    return NextResponse.next();
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
   }
 
   if (destino.tipo === 'marketing') {

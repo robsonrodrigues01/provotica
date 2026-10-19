@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MENSAGEM_PADRAO_QUERO_ESTE,
   montarMensagemQueroEste,
-} from '../src/mensagem.js';
+} from '../src/mensagem';
 
 describe('Mensagens e WhatsApp (@provotica/shared)', () => {
   it('deve ter mensagem padrao definida', () => {

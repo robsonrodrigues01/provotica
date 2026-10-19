@@ -8,7 +8,7 @@ import {
   obterLayoutVisual,
   corTextoSobre,
   contrasteWcag,
-} from '../src/index.js';
+} from '../src/index';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

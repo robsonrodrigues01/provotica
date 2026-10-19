@@ -6,7 +6,7 @@ import {
   LIMITE_GLB_BYTES,
   LIMITE_LOGO_BYTES,
   MAX_FOTOS_EXTRAS,
-} from '../src/arquivos.js';
+} from '../src/arquivos';
 
 describe('Arquivos e Uploads (@provotica/shared)', () => {
   it('detectarTipoArquivo deve reconhecer cabecalhos reais de JPEG, PNG, WEBP e GLB', () => {

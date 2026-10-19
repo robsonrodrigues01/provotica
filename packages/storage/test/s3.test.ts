@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { criarArmazenamentoS3 } from "../src/s3.js";
+import { criarArmazenamentoS3 } from "../src/s3";
 
 describe("driver S3 (assinatura e configuracao)", () => {
   const endpoint = "https://exemplo.storage.neon.test";

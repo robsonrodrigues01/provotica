@@ -10,7 +10,7 @@ import {
   gravarUploadLocal,
   lerArquivoLocal,
   caminhoParaChave,
-} from "../src/local.js";
+} from "../src/local";
 
 describe("driver local", () => {
   const dirTeste = join(tmpdir(), `provotica-storage-test-${randomUUID()}`);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
-import { criarArmazenamento, chaveParaLoja, temVariaveisS3 } from "../src/index.js";
+import { criarArmazenamento, chaveParaLoja, temVariaveisS3 } from "../src/index";
 
 // Teste REAL contra o armazenamento do Neon (S3). So roda quando as variaveis AWS_* e STORAGE_BUCKET
 // existem (.env.local). Sem elas, e pulado com este aviso: nada e gravado em lugar nenhum.

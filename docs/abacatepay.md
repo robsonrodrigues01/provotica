@@ -259,3 +259,45 @@ Documento elaborado para a arquitetura de cobranca e faturamento da Provotica, c
    A documentacao alerta que a trava ensureSameTaxId depende do provedor bancario da conta na AbacatePay. E indispensavel validar no momento da homologacao da conta de producao da Provotica se o provedor ativo suporta essa validacao, evitando pagamentos de PIX realizados por CPFs ou CNPJs divergentes do cadastro da otica.
 4. Impossibilidade de estorno proporcional via API:
    A ausencia de suporte a reembolso parcial em qualquer rota da API impede a devolucao automatica de packs de creditos parcialmente consumidos caso uma otica solicite cancelamento com saldo remanescente, exigindo tratamento operacional manual.
+
+## Fase 5: contrato implementado
+
+Secao registrada pelo agente Abaco2 apos leitura minuciosa da documentacao oficial da API v2 da AbacatePay (https://docs.abacatepay.com).
+
+### 1. Endpoints confirmados e mapeamento de campos
+- Produtos:
+  - Criar: POST /products/create com externalId, name, price (centavos inteiros), currency ("BRL"), cycle ("MONTHLY" para planos recorrentes) e description opcional. Retorna data.id (prod_...).
+  - Listar: GET /products/list com filtros por externalId, status e paginacao. Retorna lista em data.
+- Clientes:
+  - Criar: POST /customers/create com email (obrigatorio), name, taxId, cellphone e metadata. Se ja existir cliente com o mesmo taxId, a API retorna o registro existente com data.id (cust_...).
+- Assinaturas:
+  - Criar checkout: POST /subscriptions/create com items [{ id: produtoId, quantity: 1 }], customerId, methods ["CARD"], returnUrl, completionUrl, externalId e retryPolicy { maxRetry: 3, retryEvery: 1 }. Retorna data.id (bill_...) e data.url (checkout hospedado).
+  - Cancelar: POST /subscriptions/cancel com id (subs_...). Cancelamento imediato (status CANCELLED).
+  - Trocar de plano: POST /subscriptions/change-plan com id (subs_...), productId (novo produto mensal) e quantity: 1. Agendado com status PENDING para o proximo ciclo.
+- Checkout Transparente PIX:
+  - Criar cobranca: POST /transparents/create com method: "PIX", data.amount (centavos), data.expiresIn (segundos), data.description, data.externalId e data.customerId. Retorna data.id (pix_char_...), data.brCode, data.brCodeBase64 e data.expiresAt.
+  - Simular pagamento (devMode): POST /transparents/simulate-payment?id=pix_char_... com o id informado via query parameter. Atualiza o status para PAID.
+  - Consultar status: GET /transparents/check?id=pix_char_... para PIX, retornando data.status. Para checkouts hospedados: GET /checkouts/get?id=bill_....
+- Webhook e seguranca:
+  - Secret na query: parametro webhookSecret enviado pela AbacatePay na URL, conferido em tempo constante via crypto.timingSafeEqual.
+  - Assinatura HMAC: header X-Webhook-Signature com digest HMAC-SHA256 em Base64 calculado sobre o corpo cru (raw body em UTF-8) com a chave publica oficial ABACATEPAY_CHAVE_PUBLICA_WEBHOOK ("t9dXRhHHo3yDEj5pVDYz0frf7q6bMKyMRmxxCPIPp3RCplBfXRxqlC6ZpiWmOqj4L63qEaeUOtrCI8P0VMUgo6iIga2ri9ogaHFs0WIIywSMg0q7RmBfybe1E5XJcfC4IW3alNqym0tXoAKkzvfEjZxV6bE0oG2zJrNNYmUCKZyV0KZ3JS8Votf9EAWWYdiDkMkpbMdPggfh1EqHlVkMiTady6jOR3hyzGEHrIz2Ret0xHKMbiqkr9HS1JhNHDX9"), comparado em tempo constante.
+  - Idempotencia: campo id do envelope (log_...) identico em todas as retentativas.
+
+### 2. Mapeamento de Eventos para EventoGateway
+- subscription.completed: tipo 'assinatura_ativada', idEvento = id, assinaturaId = data.subscription.id, cobrancaId = data.payment.id || data.checkout.id, externoId = data.payment.externalId || data.checkout.externalId, valorCentavos = data.payment.amount || data.subscription.amount.
+- subscription.renewed: tipo 'assinatura_renovada', idEvento = id, assinaturaId = data.subscription.id, cobrancaId = data.payment.id || data.checkout.id, externoId = data.payment.externalId || data.checkout.externalId, valorCentavos = data.payment.amount || data.subscription.amount.
+- subscription.payment_failed: tipo 'assinatura_falhou', idEvento = id, assinaturaId = data.subscription.id, cobrancaId = data.installmentId, valorCentavos = data.subscription.amount, motivo = retryNumber.
+- subscription.cancelled: tipo 'assinatura_cancelada', idEvento = id, assinaturaId = data.subscription.id, canceladaPor = data.subscription.cancelledDueTo (ex.: 'max_payment_retries_exceeded'), cobrancaId = data.payment.id || data.checkout.id, externoId = data.payment.externalId || data.checkout.externalId.
+- subscription.plan_changed: tipo 'assinatura_plano_alterado', idEvento = id, assinaturaId = data.subscriptionId || data.subscription.id, valorCentavos = data.newAmount.
+- transparent.completed: tipo 'pix_pago', idEvento = id, cobrancaId = data.transparent.id, externoId = data.transparent.externalId || data.transparent.metadata.pedidoId || data.transparent.metadata.externoId, valorCentavos = data.transparent.amount.
+- transparent.refunded: tipo 'pix_reembolsado', idEvento = id, cobrancaId = data.transparent.id, externoId = data.transparent.externalId, valorCentavos = data.transparent.amount, motivo = data.reason.
+- checkout.refunded: tipo 'pagamento_reembolsado', idEvento = id, cobrancaId = data.checkout.id, externoId = data.checkout.externalId, valorCentavos = data.checkout.amount, motivo = data.reason.
+- Eventos desconhecidos ou nao tratados nesta fase (como payout.*, transfer.*, subscription.trial_started): tipo 'ignorado'.
+
+### 3. Itens nao encontrados na documentacao oficial
+- Teto maximo para o campo expiresIn no PIX transparente: nao encontrado na documentacao oficial. A documentacao especifica que o padrao e 24 horas (86400 segundos) e aceita customizacao em segundos, mas nao define um limite superior rigido. O script tools/abacatepay-verificar.mjs foi preparado para testar 3 dias (259200 s) e 30 dias (2592000 s).
+- Cancelamento agendado para o fim do ciclo via API: nao encontrado na documentacao oficial. A API executa cancelamento estritamente imediato (cancelPolicy: NOW). O agendamento para o encerramento do ciclo pago precisa ser gerenciado internamente pela Provotica.
+- Reembolso de assinaturas via API: nao encontrado / proibido expressamente pela API v2. Chamadas de reembolso para faturas de assinatura retornam erro, sendo obrigatoria a realizacao manual no dashboard da AbacatePay.
+- Criacao de assinatura com ciclo recorrente via PIX nativo: nao encontrado na documentacao oficial. Apenas o metodo CARD e aceito para recorrencia automatica no endpoint POST /subscriptions/create.
+
+

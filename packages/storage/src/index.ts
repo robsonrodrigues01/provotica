@@ -1,6 +1,6 @@
 // Ponto de entrada do pacote @provotica/storage
 
-import { carregarEnvLocal } from "./env.js";
+import { carregarEnvLocal } from "./env";
 import {
   ArmazenamentoLocal,
   criarArmazenamentoLocal,
@@ -13,18 +13,18 @@ import {
   urlPublicaLocal,
   inspecionarLocal,
   removerLocal,
-} from "./local.js";
+} from "./local";
 import {
   ArmazenamentoS3,
   criarArmazenamentoS3,
-} from "./s3.js";
-import type { Armazenamento } from "./tipos.js";
+} from "./s3";
+import type { Armazenamento } from "./tipos";
 
-export * from "./tipos.js";
-export * from "./chaves.js";
-export * from "./local.js";
-export * from "./s3.js";
-export * from "./env.js";
+export * from "./tipos";
+export * from "./chaves";
+export * from "./local";
+export * from "./s3";
+export * from "./env";
 
 /**
  * Verifica se todas as variaveis necessarias para o driver S3 estao presentes.

@@ -8,7 +8,7 @@ import {
   ehPalavraOfensiva,
   normalizarLeet,
   hostParaRota,
-} from '../src/index.js';
+} from '../src/index';
 
 describe('PALAVRAS_RESERVADAS', () => {
   it('deve conter pelo menos 30 itens', () => {

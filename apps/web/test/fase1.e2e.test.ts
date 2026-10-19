@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { getSqlOwner, getSqlApp, closeAll } from '@provotica/db';
 import net from 'node:net';
+import { liberarLojaParaTeste } from './helpers/assinatura';
 
 // Porta padrao para os testes de ponta a ponta
 // Porta do servidor de teste subido uma vez pelo globalSetup (armazenamento local forcado).
@@ -205,6 +206,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
     const lojas = await sqlOwner`SELECT * FROM lojas WHERE dono_user_id = ${idUsuarioA}`;
     expect(lojas.length, 'Loja deve existir para o usuario criado').toBe(1);
     idLojaA = lojas[0].id;
+    await liberarLojaParaTeste(sqlOwner, idLojaA);
     createdLojaIds.push(idLojaA);
     expect(lojas[0].slug).toBe(slugA);
     expect(lojas[0].nome).toBe(nomeLojaA);
@@ -389,6 +391,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
 
     const lojasB = await sqlOwner`SELECT * FROM lojas WHERE dono_user_id = ${idUsuarioB}`;
     idLojaB = lojasB[0].id;
+    await liberarLojaParaTeste(sqlOwner, idLojaB);
     createdLojaIds.push(idLojaB);
 
     // 2. Sem sessao: POST /api/endereco deve retornar 401 ou redirect

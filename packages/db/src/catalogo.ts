@@ -3,6 +3,7 @@
 
 import { resolverLojaPorSlug, withLoja } from "./connection";
 import { tratarErroPostgres } from "./lojas";
+import { assinaturaDaLoja, type Assinatura } from "./billing";
 
 export interface LojaPublica {
   nome: string;
@@ -387,6 +388,54 @@ export async function obterProdutoPublicoPorSlug(
         loja: lojaPublica,
         config: configPublica,
         produto,
+      };
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export interface DisponibilidadeLojaPublica {
+  lojaId: string;
+  nome: string;
+  slug: string;
+  assinatura: Assinatura | null;
+}
+
+/**
+ * Consulta publica de disponibilidade da loja e estado de assinatura sob RLS.
+ */
+export async function obterDisponibilidadeLojaPorSlug(
+  slug: string,
+): Promise<DisponibilidadeLojaPublica | null> {
+  if (!slug || typeof slug !== "string") {
+    return null;
+  }
+
+  const lojaResolvida = await resolverLojaPorSlug(slug);
+  if (!lojaResolvida) {
+    return null;
+  }
+
+  return withLoja(lojaResolvida.id, async (sql) => {
+    try {
+      const lojasRows = await sql<
+        Array<{ id: string; nome: string; slug: string }>
+      >`
+        SELECT id, nome, slug
+        FROM lojas
+        WHERE id = ${lojaResolvida.id}
+      `;
+      if (lojasRows.length === 0) {
+        return null;
+      }
+
+      const assinatura = await assinaturaDaLoja(lojaResolvida.id);
+      return {
+        lojaId: lojasRows[0].id,
+        nome: lojasRows[0].nome,
+        slug: lojasRows[0].slug,
+        assinatura,
       };
     } catch (err) {
       tratarErroPostgres(err);

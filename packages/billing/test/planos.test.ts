@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { PLANOS, PACKS_CREDITOS, precoPack, LISTA_PACKS_CREDITOS, limiteArmacoes } from "../src/planos.js";
+import {
+  PLANOS,
+  PACKS_CREDITOS,
+  precoPack,
+  LISTA_PACKS_CREDITOS,
+  limiteArmacoes,
+} from "../src/planos";
 
 describe("Planos e Faturamento (@provotica/billing)", () => {
   it("deve conter todos os planos com valores em centavos inteiros e regras corretas", () => {
@@ -7,29 +13,29 @@ describe("Planos e Faturamento (@provotica/billing)", () => {
     expect(PLANOS.essencial).toBeDefined();
     expect(PLANOS.essencial.precoCentavos).toBe(19900);
     expect(PLANOS.essencial.limiteArmacoes).toBe(20);
-    expect(PLANOS.essencial.creditosMensais).toBe(20);
+    expect(PLANOS.essencial.creditosInclusos).toBe(20);
     expect(Number.isInteger(PLANOS.essencial.precoCentavos)).toBe(true);
 
     // Profissional R$299, 60, 60
     expect(PLANOS.profissional).toBeDefined();
     expect(PLANOS.profissional.precoCentavos).toBe(29900);
     expect(PLANOS.profissional.limiteArmacoes).toBe(60);
-    expect(PLANOS.profissional.creditosMensais).toBe(60);
+    expect(PLANOS.profissional.creditosInclusos).toBe(60);
     expect(Number.isInteger(PLANOS.profissional.precoCentavos)).toBe(true);
 
     // Rede R$499, 150, 150, varias lojas
     expect(PLANOS.rede).toBeDefined();
     expect(PLANOS.rede.precoCentavos).toBe(49900);
     expect(PLANOS.rede.limiteArmacoes).toBe(150);
-    expect(PLANOS.rede.creditosMensais).toBe(150);
+    expect(PLANOS.rede.creditosInclusos).toBe(150);
     expect(PLANOS.rede.permiteVariasLojas).toBe(true);
     expect(Number.isInteger(PLANOS.rede.precoCentavos)).toBe(true);
 
-    // Ilimitado R$799, sem limite, creditos null = a definir
+    // Ilimitado R$799, sem limite, 200 creditos
     expect(PLANOS.ilimitado).toBeDefined();
     expect(PLANOS.ilimitado.precoCentavos).toBe(79900);
     expect(PLANOS.ilimitado.limiteArmacoes).toBeNull();
-    expect(PLANOS.ilimitado.creditosMensais).toBeNull();
+    expect(PLANOS.ilimitado.creditosInclusos).toBe(200);
     expect(Number.isInteger(PLANOS.ilimitado.precoCentavos)).toBe(true);
   });
 
@@ -70,4 +76,3 @@ describe("Planos e Faturamento (@provotica/billing)", () => {
     expect(() => limiteArmacoes("")).toThrowError(/desconhecido/);
   });
 });
-

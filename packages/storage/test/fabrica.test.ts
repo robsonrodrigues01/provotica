@@ -5,7 +5,7 @@ import {
   ArmazenamentoLocal,
   temVariaveisS3,
   carregarEnvLocal,
-} from "../src/index.js";
+} from "../src/index";
 
 describe("fabrica criarArmazenamento", () => {
   const envOriginal = { ...process.env };

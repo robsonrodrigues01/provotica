@@ -1,14 +1,47 @@
 import { cache } from 'react';
 import {
   obterCatalogoPorSlug,
+  obterDisponibilidadeLojaPorSlug,
   type CatalogoPublico,
   type LojaPublica,
   type ConfigPublica,
   type ProdutoPublico,
 } from '@provotica/db';
 import { criarArmazenamento } from '@provotica/storage';
+import { obterDependenciasBilling } from '@/lib/billing';
+import { acessoDaAssinatura } from '@provotica/billing';
 
 export type { CatalogoPublico, LojaPublica, ConfigPublica, ProdutoPublico };
+
+export interface DisponibilidadeLojaResultado {
+  disponivel: boolean;
+  nomeLoja?: string;
+  acesso?: string;
+}
+
+export const verificarDisponibilidadeLoja = cache(
+  async (slug: string): Promise<DisponibilidadeLojaResultado> => {
+    try {
+      const info = await obterDisponibilidadeLojaPorSlug(slug);
+      if (!info) {
+        return { disponivel: false };
+      }
+
+      const deps = obterDependenciasBilling();
+      const agora = deps.agora();
+      const acesso = acessoDaAssinatura(info.assinatura as any, agora);
+      const disponivel = acesso === 'liberado' || acesso === 'painel_bloqueado';
+
+      return {
+        disponivel,
+        nomeLoja: info.nome,
+        acesso,
+      };
+    } catch {
+      return { disponivel: false };
+    }
+  }
+);
 
 export interface FotoExtraComUrl {
   chave: string;

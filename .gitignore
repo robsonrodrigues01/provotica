@@ -12,3 +12,7 @@ node_modules
 # WASM do MediaPipe copiado do pacote npm (tools/copiar-assets-tryon.mjs)
 apps/web/public/tryon/wasm
 apps/web/public/tryon/worker.js
+packages/*/src/**/*.js
+packages/*/src/**/*.js.map
+packages/*/test/**/*.js
+.next-test*

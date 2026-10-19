@@ -1,9 +1,12 @@
+import type { PlanoId } from "./tipos";
+export type { PlanoId };
+
 export interface Plano {
-  id: string;
+  id: PlanoId;
   nome: string;
   precoCentavos: number;
   limiteArmacoes: number | null;
-  creditosMensais: number | null;
+  creditosInclusos: number;
   permiteVariasLojas: boolean;
 }
 
@@ -13,7 +16,7 @@ export const PLANOS: Record<string, Plano> = {
     nome: "Essencial",
     precoCentavos: 19900,
     limiteArmacoes: 20,
-    creditosMensais: 20,
+    creditosInclusos: 20,
     permiteVariasLojas: false,
   },
   profissional: {
@@ -21,7 +24,7 @@ export const PLANOS: Record<string, Plano> = {
     nome: "Profissional",
     precoCentavos: 29900,
     limiteArmacoes: 60,
-    creditosMensais: 60,
+    creditosInclusos: 60,
     permiteVariasLojas: false,
   },
   rede: {
@@ -29,7 +32,7 @@ export const PLANOS: Record<string, Plano> = {
     nome: "Rede",
     precoCentavos: 49900,
     limiteArmacoes: 150,
-    creditosMensais: 150,
+    creditosInclusos: 150,
     permiteVariasLojas: true,
   },
   ilimitado: {
@@ -37,7 +40,7 @@ export const PLANOS: Record<string, Plano> = {
     nome: "Ilimitado",
     precoCentavos: 79900,
     limiteArmacoes: null,
-    creditosMensais: null,
+    creditosInclusos: 200,
     permiteVariasLojas: true,
   },
 };

@@ -15,7 +15,7 @@ import { Visualizador3D } from './visualizador-3d';
 import { Galeria, type ItemFotoGaleria } from './galeria';
 import { BotaoQueroEste } from './botao-quero-este';
 import { VerEmVoce } from './ver-em-voce';
-import { carregarCatalogo } from '@/lib/catalogo-publico';
+import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +29,14 @@ const carregarDadosProduto = cache(async (slug: string, id: string) => {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolved = await params;
+  const disp = await verificarDisponibilidadeLoja(resolved.slug);
+  if (!disp.disponivel) {
+    return {
+      title: 'Loja indisponível',
+      description: 'Esta loja está temporariamente indisponível.',
+    };
+  }
+
   const dados = await carregarDadosProduto(resolved.slug, resolved.id);
 
   if (!dados) {
@@ -61,6 +69,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProdutoPage({ params }: PageProps) {
   const resolved = await params;
+  const disp = await verificarDisponibilidadeLoja(resolved.slug);
+  if (!disp.disponivel) {
+    return null;
+  }
+
   const dados = await carregarDadosProduto(resolved.slug, resolved.id);
 
   if (!dados) {

@@ -1,12 +1,34 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import net from 'node:net';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export interface Servidor {
   porta: number;
   baseUrl: string;
   parar: () => Promise<void>;
+}
+
+export const CAMINHO_RELOGIO_TESTE = '/tmp/provotica-relogio-teste.txt';
+
+export function definirRelogioTeste(data: Date | string | null): void {
+  try {
+    if (!data) {
+      if (fs.existsSync(CAMINHO_RELOGIO_TESTE)) {
+        fs.unlinkSync(CAMINHO_RELOGIO_TESTE);
+      }
+    } else {
+      const iso = typeof data === 'string' ? data : data.toISOString();
+      fs.writeFileSync(CAMINHO_RELOGIO_TESTE, iso, 'utf-8');
+    }
+  } catch (err) {
+    console.error('Erro ao definir relogio de teste:', err);
+  }
+}
+
+export function limparRelogioTeste(): void {
+  definirRelogioTeste(null);
 }
 
 function portaAberta(porta: number): Promise<boolean> {
@@ -58,6 +80,10 @@ export async function subirServidor(opcoes: {
       STORAGE_DRIVER: 'local',
       STORAGE_PUBLIC_BASE_URL: process.env.STORAGE_PUBLIC_BASE_URL || `http://app.localhost:${porta}/api/arquivos`,
       NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next-test',
+      BILLING_GATEWAY: process.env.BILLING_GATEWAY || 'simulado',
+      ABACATEPAY_WEBHOOK_SECRET: process.env.ABACATEPAY_WEBHOOK_SECRET || 'segredo-de-teste',
+      CRON_SECRET: process.env.CRON_SECRET || 'cron-de-teste',
+      BILLING_RELOGIO_TESTE: process.env.BILLING_RELOGIO_TESTE || CAMINHO_RELOGIO_TESTE,
       ...env,
     },
   });
@@ -67,6 +93,7 @@ export async function subirServidor(opcoes: {
   proc.on('exit', (c) => { saiu = c ?? -1; });
 
   const parar = async () => {
+    limparRelogioTeste();
     try {
       if (proc.pid) process.kill(-proc.pid, 'SIGTERM');
     } catch {

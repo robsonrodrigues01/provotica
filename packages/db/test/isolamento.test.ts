@@ -42,7 +42,7 @@ import {
   getSqlOwner,
   closeAll,
   reintentarConexao,
-} from "../src/index.js";
+} from "../src/index";
 
 // ---------------------------------------------------------------------------
 // Utilitarios

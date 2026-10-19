@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PLANOS, type Plano } from '@provotica/billing';
+import { PLANOS, type Plano } from '@provotica/billing/planos';
 
 function formatarPreco(centavos: number): string {
   const reais = centavos / 100;
@@ -25,8 +25,9 @@ function obterRecursos(p: Plano): string[] {
     recursos.push('Armações sem limite');
   }
 
-  if (p.creditosMensais !== null) {
-    recursos.push(`${p.creditosMensais} créditos`);
+  const creditos = (p as any).creditosInclusos ?? (p as any).creditosMensais;
+  if (creditos !== null && creditos !== undefined) {
+    recursos.push(`${creditos} créditos`);
   } else {
     recursos.push('Créditos sem limite');
   }
@@ -145,7 +146,7 @@ export default function CadastroPage() {
         return;
       }
 
-      router.push(data.redirecionarPara || '/painel');
+      router.push(data.redirecionarPara || '/painel/contratar');
     } catch {
       setErroGeral('Erro de conexão. Tente novamente em instantes.');
       setCarregando(false);

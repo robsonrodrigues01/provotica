@@ -5,3 +5,4 @@ export * from './arquivos';
 export * from './mensagem';
 export * from './urls';
 export * from './catalogo';
+export * from './calendario';

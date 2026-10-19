@@ -4,6 +4,7 @@ import { rm } from 'node:fs/promises';
 import { getSqlOwner, closeAll } from '@provotica/db';
 import { urlCatalogo } from '@provotica/shared';
 import { obterDiretorioLocal } from '@provotica/storage';
+import { liberarLojaParaTeste } from './helpers/assinatura';
 
 const PORT = Number(process.env.TEST_SERVER_PORT);
 if (!PORT) {
@@ -246,6 +247,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
     createdUserIds.push(idUserA);
     const lojasA = await sqlOwner`SELECT id FROM lojas WHERE dono_user_id = ${idUserA}`;
     idLojaA = lojasA[0].id;
+    await liberarLojaParaTeste(sqlOwner, idLojaA);
     createdLojaIds.push(idLojaA);
 
     // 2. Cadastra Loja B
@@ -265,6 +267,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
     createdUserIds.push(idUserB);
     const lojasB = await sqlOwner`SELECT id FROM lojas WHERE dono_user_id = ${idUserB}`;
     idLojaB = lojasB[0].id;
+    await liberarLojaParaTeste(sqlOwner, idLojaB);
     createdLojaIds.push(idLojaB);
 
     // 3. Cadastra Loja Vazia
@@ -281,6 +284,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
     const usersVazia = await sqlOwner`SELECT id FROM neon_auth."user" WHERE email = ${emailVazia}`;
     createdUserIds.push(usersVazia[0].id);
     const lojasVazia = await sqlOwner`SELECT id FROM lojas WHERE dono_user_id = ${usersVazia[0].id}`;
+    await liberarLojaParaTeste(sqlOwner, lojasVazia[0].id);
     createdLojaIds.push(lojasVazia[0].id);
 
     // 4. Cadastra Loja Troca
@@ -298,6 +302,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
     const usersTroca = await sqlOwner`SELECT id FROM neon_auth."user" WHERE email = ${emailTroca}`;
     createdUserIds.push(usersTroca[0].id);
     const lojasTroca = await sqlOwner`SELECT id FROM lojas WHERE dono_user_id = ${usersTroca[0].id}`;
+    await liberarLojaParaTeste(sqlOwner, lojasTroca[0].id);
     createdLojaIds.push(lojasTroca[0].id);
 
     // 5. Cria Produtos na Loja A

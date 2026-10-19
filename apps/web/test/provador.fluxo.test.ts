@@ -6,6 +6,7 @@ import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { getSqlOwner, closeAll } from '@provotica/db';
 import { obterDiretorioLocal } from '@provotica/storage';
 import { garantirVideoFake, FAKE_VIDEO_PATH } from './helpers/fake-video';
+import { liberarLojaParaTeste } from './helpers/assinatura';
 
 const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const GLB_ORIGEM_PATH =
@@ -208,6 +209,7 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
     createdUserIds.push(idUser);
     const lojas = await sqlOwner`SELECT id FROM lojas WHERE dono_user_id = ${idUser}`;
     idLoja = lojas[0].id;
+    await liberarLojaParaTeste(sqlOwner, idLoja);
     createdLojaIds.push(idLoja);
 
     // 2. Produto 1 com GLB

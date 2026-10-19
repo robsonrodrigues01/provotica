@@ -1,4 +1,4 @@
-import { contrasteWcag } from './index.js';
+import { contrasteWcag } from './index';
 
 export type LayoutId = 'classico' | 'moderno' | 'minimalista';
 

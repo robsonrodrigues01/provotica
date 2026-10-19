@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { getSqlOwner, closeAll } from '@provotica/db';
 import { obterDiretorioLocal } from '@provotica/storage';
+import { liberarLojaParaTeste } from './helpers/assinatura';
 
 const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const GLB_ORIGEM_PATH = '/Users/robsoncoffy/Library/Mobile Documents/com~apple~CloudDocs/Provótica/Modelos/ray-ban 1/armacao_bruto.glb';
@@ -188,6 +189,7 @@ describe('Catálogo Público no Navegador (Lupa4 Browser Test)', () => {
     createdUserIds.push(idUser);
     const lojas = await sqlOwner`SELECT id FROM lojas WHERE dono_user_id = ${idUser}`;
     idLoja = lojas[0].id;
+    await liberarLojaParaTeste(sqlOwner, idLoja);
     createdLojaIds.push(idLoja);
 
     // 2. Cria produto com GLB (se arquivo GLB existir)

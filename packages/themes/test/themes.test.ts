@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tokens, contrasteWcag, ajustarCorPrincipal } from '../src/index.js';
+import { tokens, contrasteWcag, ajustarCorPrincipal } from '../src/index';
 
 describe('tokens', () => {
   it('deve exportar as cores de marca e configuracoes corretas', () => {
