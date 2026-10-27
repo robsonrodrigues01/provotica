@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../../tools/copiar-assets-tryon.mjs && node scripts/copiar-demo.mjs",
     "dev": "next dev -p 3000",
+    "prebuild": "node ../../tools/copiar-assets-tryon.mjs && node scripts/copiar-demo.mjs",
     "build": "next build",
     "start": "next start -p 3000",
-    "test": "vitest run",
-    "predev": "node ../../tools/copiar-assets-tryon.mjs",
-    "prebuild": "node ../../tools/copiar-assets-tryon.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
@@ -17,6 +17,7 @@
     "@provotica/billing": "*",
     "@provotica/db": "*",
     "@provotica/shared": "*",
+    "@provotica/storage": "*",
     "@provotica/themes": "*",
     "@provotica/tryon": "*",
     "@types/node": "^26.6.5",

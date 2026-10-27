@@ -1,7 +1,10 @@
 # Provador Óptico Comercial
 
-Este é um projeto comercial independente. Seu repositório é
-https://github.com/robsonrodrigues01/provador-optico-comercial.
+Landing comercial do Provótica, com um provador de demonstração próprio.
+Vive em apps/comercial do monorepo provotica (o repositório antigo
+provador-optico-comercial foi arquivado). O provador do produto é o de
+packages/tryon; o de source/tryon serve só a esta demonstração.
+O app web copia estes arquivos para apps/web/public/demo (scripts/copiar-demo.mjs).
 
 Use somente arquivos, dependências e recursos deste repositório. Não vincule
 catálogos, bancos, painéis, contas de hospedagem ou credenciais de clientes.
