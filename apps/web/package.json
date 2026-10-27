@@ -16,6 +16,7 @@
     "@provotica/billing": "*",
     "@provotica/db": "*",
     "@provotica/shared": "*",
+    "@provotica/storage": "*",
     "@provotica/themes": "*",
     "@provotica/tryon": "*",
     "@types/node": "^26.6.5",
