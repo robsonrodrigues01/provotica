@@ -19,3 +19,6 @@ packages/*/test/**/*.js
 .vercel
 apps/web/public/demo
 *.tsbuildinfo
+
+# Modelos 3D gerados localmente (fora do git)
+Modelos Gerados pelo codex/
