@@ -24,15 +24,14 @@ export type StatusCobranca =
   | "falhou"
   | "reembolsada";
 
-export type OrigemCredito = "plano" | "pack";
+export type OrigemCredito = "boas_vindas" | "pack";
 
 export type TipoMovimentoCredito =
-  | "inclusao_plano"
+  | "boas_vindas"
   | "compra_pack"
   | "consumo"
   | "devolucao"
-  | "encerramento_plano"
-  | "expiracao_pack";
+  | "expiracao";
 
 export type StatusReembolso = "pendente" | "feito" | "negado";
 
@@ -98,7 +97,7 @@ export interface CreditoMovimento {
 }
 
 export interface SaldoCreditos {
-  plano: number;
+  boasVindas: number;
   pack: number;
   total: number;
 }
@@ -133,7 +132,7 @@ export interface EmailSaida {
 
 export interface DebitoResultado {
   ok: boolean;
-  usadosPlano: number;
+  usadosBoasVindas: number;
   usadosPack: number;
 }
 
@@ -298,18 +297,18 @@ export async function saldoDaLoja(lojaId: string): Promise<SaldoCreditos> {
         GROUP BY origem
       `;
 
-      let plano = 0;
+      let boasVindas = 0;
       let pack = 0;
       for (const r of rows) {
         const val = Math.max(0, Number(r.soma));
-        if (r.origem === "plano") plano = val;
+        if (r.origem === "boas_vindas") boasVindas = val;
         else if (r.origem === "pack") pack = val;
       }
 
       return {
-        plano,
+        boasVindas,
         pack,
-        total: plano + pack,
+        total: boasVindas + pack,
       };
     } catch (err) {
       tratarErroPostgres(err);
@@ -476,7 +475,7 @@ export async function debitarCreditos(
       const rows = await sql<{
         creditos_debitar: {
           ok: boolean;
-          usados_plano: number;
+          usados_boas_vindas: number;
           usados_pack: number;
         };
       }[]>`
@@ -490,7 +489,7 @@ export async function debitarCreditos(
       const res = rows[0]?.creditos_debitar;
       return {
         ok: Boolean(res?.ok),
-        usadosPlano: Number(res?.usados_plano ?? 0),
+        usadosBoasVindas: Number(res?.usados_boas_vindas ?? 0),
         usadosPack: Number(res?.usados_pack ?? 0),
       };
     } catch (err) {
@@ -535,33 +534,14 @@ export async function devolverCreditos(
   });
 }
 
-export async function encerrarCreditosDoPlano(
-  lojaId: string,
-  chave: string,
-): Promise<void> {
+export async function expirarCreditosVencidos(agora?: Date): Promise<number> {
   return reintentarConexao(async () => {
     const sql = getSqlOwner();
     try {
-      await sql`
-        SELECT creditos_encerrar_plano(
-          ${lojaId}::uuid,
-          ${chave}
-        )
+      const rows = await sql<{ creditos_expirar: number }[]>`
+        SELECT creditos_expirar(${agora ?? new Date()})
       `;
-    } catch (err) {
-      tratarErroPostgres(err);
-    }
-  });
-}
-
-export async function expirarPacksVencidos(agora?: Date): Promise<number> {
-  return reintentarConexao(async () => {
-    const sql = getSqlOwner();
-    try {
-      const rows = await sql<{ creditos_expirar_packs: number }[]>`
-        SELECT creditos_expirar_packs(${agora ?? new Date()})
-      `;
-      return Number(rows[0]?.creditos_expirar_packs ?? 0);
+      return Number(rows[0]?.creditos_expirar ?? 0);
     } catch (err) {
       tratarErroPostgres(err);
     }
@@ -958,7 +938,7 @@ export async function listarAssinaturasParaRotina(
   });
 }
 
-export async function contarCreditosConsumidos(
+export async function contarCreditosCompradosConsumidos(
   lojaId: string,
 ): Promise<number> {
   return reintentarConexao(async () => {
@@ -969,6 +949,7 @@ export async function contarCreditosConsumidos(
         FROM creditos_movimentos
         WHERE loja_id = ${lojaId}::uuid
           AND tipo = 'consumo'
+          AND origem = 'pack'
       `;
       return Number(rows[0]?.total ?? 0);
     } catch (err) {

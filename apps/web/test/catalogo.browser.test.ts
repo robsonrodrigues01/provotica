@@ -178,7 +178,7 @@ describe('Catálogo Público no Navegador (Lupa4 Browser Test)', () => {
       senha: 'SenhaSegura123!',
       whatsapp: '11987654321',
       slug,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resCad.status).toBeOneOf([200, 201]);
     cookiesLoja = extrairCookies(resCad);

@@ -10,40 +10,63 @@ export interface Plano {
   permiteVariasLojas: boolean;
 }
 
+// Modelo de docs/decisoes/planos.md: mensalidade por loja, armacoes ilimitadas,
+// 3D pago a parte por creditos (nenhum credito incluso no plano).
 export const PLANOS: Record<string, Plano> = {
-  essencial: {
-    id: "essencial",
-    nome: "Essencial",
-    precoCentavos: 19900,
-    limiteArmacoes: 20,
-    creditosInclusos: 20,
-    permiteVariasLojas: false,
-  },
-  profissional: {
-    id: "profissional",
-    nome: "Profissional",
-    precoCentavos: 29900,
-    limiteArmacoes: 60,
-    creditosInclusos: 60,
-    permiteVariasLojas: false,
-  },
-  rede: {
-    id: "rede",
-    nome: "Rede",
-    precoCentavos: 49900,
-    limiteArmacoes: 150,
-    creditosInclusos: 150,
+  vitrine: {
+    id: "vitrine",
+    nome: "Vitrine",
+    precoCentavos: 12990,
+    limiteArmacoes: null,
+    creditosInclusos: 0,
     permiteVariasLojas: true,
   },
-  ilimitado: {
-    id: "ilimitado",
-    nome: "Ilimitado",
-    precoCentavos: 79900,
+  vitrine_anual: {
+    id: "vitrine_anual",
+    nome: "Vitrine anual",
+    precoCentavos: 129900,
     limiteArmacoes: null,
-    creditosInclusos: 200,
+    creditosInclusos: 0,
     permiteVariasLojas: true,
   },
 };
+
+/** Creditos de 3D que cada loja ganha na primeira mensalidade paga. */
+export const CREDITOS_BOAS_VINDAS = 10;
+export const VALIDADE_BOAS_VINDAS_DIAS = 90;
+export const VALIDADE_CREDITO_COMPRADO_MESES = 12;
+
+export function vencimentoBoasVindas(entregueEm: Date): Date {
+  return new Date(entregueEm.getTime() + VALIDADE_BOAS_VINDAS_DIAS * 24 * 60 * 60 * 1000);
+}
+
+export function vencimentoCreditoComprado(compradoEm: Date): Date {
+  const vence = new Date(compradoEm.getTime());
+  vence.setUTCMonth(vence.getUTCMonth() + VALIDADE_CREDITO_COMPRADO_MESES);
+  return vence;
+}
+
+/** Desconto em todas as lojas quando a otica tem 2 ou mais. */
+export const DESCONTO_VARIAS_LOJAS = 0.1;
+
+export interface PrecoAssinaturaParams {
+  planoId: PlanoId | string;
+  lojas: number;
+}
+
+/** Valor de um ciclo da assinatura (mes ou ano) para a quantidade de lojas da otica. */
+export function precoAssinatura({ planoId, lojas }: PrecoAssinaturaParams): number {
+  const plano = PLANOS[planoId];
+  if (!plano) {
+    throw new Error(`Plano '${planoId}' desconhecido.`);
+  }
+  if (!Number.isInteger(lojas) || lojas < 1) {
+    throw new Error("A otica precisa ter ao menos uma loja.");
+  }
+  const porLoja =
+    lojas >= 2 ? Math.round(plano.precoCentavos * (1 - DESCONTO_VARIAS_LOJAS)) : plano.precoCentavos;
+  return porLoja * lojas;
+}
 
 export interface PackCreditos {
   quantidade: number;

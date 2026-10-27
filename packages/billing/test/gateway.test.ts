@@ -450,10 +450,8 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
             status: 200,
             json: async () => ({
               data: [
-                { id: 'prod_existente_essencial', externalId: 'plano_essencial_mensal' },
-                { id: 'prod_existente_profissional', externalId: 'plano_profissional_mensal' },
-                { id: 'prod_existente_rede', externalId: 'plano_rede_mensal' },
-                { id: 'prod_existente_ilimitado', externalId: 'plano_ilimitado_mensal' },
+                { id: 'prod_existente_vitrine', externalId: 'plano_vitrine' },
+                { id: 'prod_existente_vitrine_anual', externalId: 'plano_vitrine_anual' },
               ],
             }),
           };
@@ -467,10 +465,8 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
       });
 
       const res1 = await gw.garantirProdutosDosPlanos();
-      expect(res1.essencial.produtoId).toBe('prod_existente_essencial');
-      expect(res1.profissional.produtoId).toBe('prod_existente_profissional');
-      expect(res1.rede.produtoId).toBe('prod_existente_rede');
-      expect(res1.ilimitado.produtoId).toBe('prod_existente_ilimitado');
+      expect(res1.vitrine.produtoId).toBe('prod_existente_vitrine');
+      expect(res1.vitrine_anual.produtoId).toBe('prod_existente_vitrine_anual');
       expect(mockFetch).toHaveBeenCalledTimes(1);
 
       // Segunda chamada deve vir do cache em memoria sem chamadas fetch adicionais
@@ -505,12 +501,18 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
       });
 
       const produtos = await gw.garantirProdutosDosPlanos();
-      expect(produtos.essencial.produtoId).toBe('prod_criado_plano_essencial_mensal');
-      expect(produtos.profissional.produtoId).toBe('prod_criado_plano_profissional_mensal');
-      expect(produtos.rede.produtoId).toBe('prod_criado_plano_rede_mensal');
-      expect(produtos.ilimitado.produtoId).toBe('prod_criado_plano_ilimitado_mensal');
-      // 1 chamada de lista + 4 chamadas de criacao
-      expect(mockFetch).toHaveBeenCalledTimes(5);
+      expect(produtos.vitrine.produtoId).toBe('prod_criado_plano_vitrine');
+      expect(produtos.vitrine_anual.produtoId).toBe('prod_criado_plano_vitrine_anual');
+      // 1 chamada de lista + 2 chamadas de criacao
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+
+      const criados = mockFetch.mock.calls
+        .filter(([url]: [string]) => url.includes('/products/create'))
+        .map(([, opts]: [string, any]) => JSON.parse(opts.body));
+      expect(criados).toEqual([
+        expect.objectContaining({ externalId: 'plano_vitrine', price: 12990, cycle: 'MONTHLY' }),
+        expect.objectContaining({ externalId: 'plano_vitrine_anual', price: 129900, cycle: 'ANNUALLY' }),
+      ]);
     });
 
     it('deve executar criarAssinaturaCartao com retryPolicy maxRetry 3 e retryEvery 1', async () => {
@@ -521,10 +523,8 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
             status: 200,
             json: async () => ({
               data: [
-                { id: 'prod_essencial_123', externalId: 'plano_essencial_mensal' },
-                { id: 'prod_profissional_123', externalId: 'plano_profissional_mensal' },
-                { id: 'prod_rede_123', externalId: 'plano_rede_mensal' },
-                { id: 'prod_ilimitado_123', externalId: 'plano_ilimitado_mensal' },
+                { id: 'prod_vitrine_123', externalId: 'plano_vitrine' },
+                { id: 'prod_vitrine_anual_123', externalId: 'plano_vitrine_anual' },
               ],
             }),
           };
@@ -551,7 +551,7 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
 
       const resultado = await gw.criarAssinaturaCartao({
         clienteId: 'cust_123',
-        planoId: 'essencial',
+        planoId: 'vitrine',
         retornoUrl: 'http://app.localhost:3000/painel',
         concluidoUrl: 'http://app.localhost:3000/painel/sucesso',
         externoId: 'sub_loja_1',
@@ -578,7 +578,10 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
             ok: true,
             status: 200,
             json: async () => ({
-              data: [{ id: 'prod_rede_123', externalId: 'plano_rede_mensal' }],
+              data: [
+                { id: 'prod_vitrine_123', externalId: 'plano_vitrine' },
+                { id: 'prod_vitrine_anual_123', externalId: 'plano_vitrine_anual' },
+              ],
             }),
           };
         }
@@ -603,12 +606,12 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
         })
       );
 
-      await gw.trocarPlanoAssinatura('subs_abc123', 'rede');
+      await gw.trocarPlanoAssinatura('subs_abc123', 'vitrine_anual');
       expect(mockFetch).toHaveBeenCalledWith(
         'https://api.abacatepay.com/v2/subscriptions/change-plan',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ id: 'subs_abc123', productId: 'prod_rede_123', quantity: 1 }),
+          body: JSON.stringify({ id: 'subs_abc123', productId: 'prod_vitrine_anual_123', quantity: 1 }),
         })
       );
     });
@@ -757,14 +760,14 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
       // Idempotencia em criarAssinaturaCartao
       const a1 = await gw.criarAssinaturaCartao({
         clienteId: c1.clienteId,
-        planoId: 'profissional',
+        planoId: 'vitrine',
         retornoUrl: 'http://localhost/retorno',
         concluidoUrl: 'http://localhost/ok',
         externoId: 'ext_assinatura_1',
       });
       const a2 = await gw.criarAssinaturaCartao({
         clienteId: c1.clienteId,
-        planoId: 'profissional',
+        planoId: 'vitrine',
         retornoUrl: 'http://localhost/retorno',
         concluidoUrl: 'http://localhost/ok',
         externoId: 'ext_assinatura_1',
@@ -820,7 +823,7 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
       const gw = new GatewaySimulado();
       const sub = await gw.criarAssinaturaCartao({
         clienteId: 'cust_1',
-        planoId: 'essencial',
+        planoId: 'vitrine',
         retornoUrl: 'http://localhost/r',
         concluidoUrl: 'http://localhost/c',
         externoId: 'ext_sub_falha',
@@ -838,7 +841,7 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
       const gw = new GatewaySimulado();
       const sub = await gw.criarAssinaturaCartao({
         clienteId: 'cust_1',
-        planoId: 'profissional',
+        planoId: 'vitrine',
         retornoUrl: 'http://localhost/r',
         concluidoUrl: 'http://localhost/c',
       });
@@ -848,7 +851,7 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
 
       expect(interpretado.tipo).toBe('assinatura_renovada');
       expect(interpretado.assinaturaId).toBe(sub.assinaturaId);
-      expect(interpretado.valorCentavos).toBe(29900);
+      expect(interpretado.valorCentavos).toBe(12990);
     });
 
     it('deve simular pagamento de cobranca Pix e refletir em consultarCobranca', async () => {

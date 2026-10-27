@@ -13,10 +13,10 @@ import type { Assinatura, SaldoCreditos } from "../src/tipos";
 
 describe("Domínio de Cobrança (@provotica/billing)", () => {
   describe("TEXTO_POLITICA_REEMBOLSO", () => {
-    it("deve conter o texto exato estipulado no briefing", () => {
-      const textoEsperado =
-        "Reembolso integral em até 7 dias corridos após a primeira cobrança, desde que nenhum crédito de 3D tenha sido gerado. Depois disso não há reembolso, e o cancelamento vale a partir do próximo ciclo. O pedido é analisado manualmente pela equipe.";
-      expect(TEXTO_POLITICA_REEMBOLSO).toBe(textoEsperado);
+    it("deixa claro que os creditos de boas-vindas nao contam para o reembolso", () => {
+      expect(TEXTO_POLITICA_REEMBOLSO).toContain("7 dias corridos");
+      expect(TEXTO_POLITICA_REEMBOLSO).toContain("crédito comprado");
+      expect(TEXTO_POLITICA_REEMBOLSO).toContain("boas-vindas não contam");
     });
   });
 
@@ -189,7 +189,7 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const res = elegivelReembolso({
         primeiraCobrancaPagaEm: pagaEm,
         agora: agoraExato7Dias,
-        creditosConsumidos: 0,
+        creditosCompradosConsumidos: 0,
       });
       expect(res.elegivel).toBe(true);
       expect(res.motivo).toBeUndefined();
@@ -200,27 +200,27 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const res = elegivelReembolso({
         primeiraCobrancaPagaEm: pagaEm,
         agora: agora7DiasMaisUmSegundo,
-        creditosConsumidos: 0,
+        creditosCompradosConsumidos: 0,
       });
       expect(res.elegivel).toBe(false);
       expect(res.motivo).toBe("Prazo de 7 dias para reembolso expirado.");
     });
 
-    it("deve rejeitar reembolso se qualquer credito de 3D foi consumido", () => {
+    it("deve rejeitar reembolso se algum credito comprado foi usado", () => {
       const res = elegivelReembolso({
         primeiraCobrancaPagaEm: pagaEm,
         agora: new Date(pagaEm.getTime() + 1000),
-        creditosConsumidos: 1,
+        creditosCompradosConsumidos: 1,
       });
       expect(res.elegivel).toBe(false);
-      expect(res.motivo).toBe("Já foram consumidos créditos de 3D.");
+      expect(res.motivo).toBe("Já foi usado crédito comprado para gerar 3D.");
     });
 
     it("deve rejeitar reembolso se nenhuma cobranca foi paga ainda", () => {
       const res = elegivelReembolso({
         primeiraCobrancaPagaEm: null,
         agora: new Date(),
-        creditosConsumidos: 0,
+        creditosCompradosConsumidos: 0,
       });
       expect(res.elegivel).toBe(false);
       expect(res.motivo).toBe("Nenhuma cobrança foi paga ainda.");
@@ -230,112 +230,69 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
   describe("validarTrocaDePlano", () => {
     it("deve rejeitar troca para o mesmo plano", () => {
       const res = validarTrocaDePlano({
-        planoAtual: "essencial",
-        planoNovo: "essencial",
+        planoAtual: "vitrine",
+        planoNovo: "vitrine",
         produtosDaLoja: 10,
       });
       expect(res.ok).toBe(false);
-      expect(res.motivo).toBe("O plano selecionado é o mesmo plano atual.");
+      expect(res.motivo).toMatch(/mesmo plano/);
     });
 
-    it("deve rejeitar troca para plano invalido", () => {
+    it("deve rejeitar plano desconhecido", () => {
       const res = validarTrocaDePlano({
-        planoAtual: "essencial",
-        planoNovo: "desconhecido",
+        planoAtual: "vitrine",
+        planoNovo: "essencial",
         produtosDaLoja: 5,
       });
       expect(res.ok).toBe(false);
-      expect(res.motivo).toBe("Plano informado é inválido.");
+      expect(res.motivo).toMatch(/inválido/);
     });
 
-    it("deve permitir upgrade para plano com maior capacidade", () => {
-      const res = validarTrocaDePlano({
-        planoAtual: "essencial",
-        planoNovo: "profissional",
-        produtosDaLoja: 20,
-      });
-      expect(res.ok).toBe(true);
-      expect(res.motivo).toBeUndefined();
-    });
-
-    it("deve permitir upgrade para plano ilimitado", () => {
-      const res = validarTrocaDePlano({
-        planoAtual: "rede",
-        planoNovo: "ilimitado",
-        produtosDaLoja: 150,
-      });
-      expect(res.ok).toBe(true);
-    });
-
-    it("deve bloquear downgrade se a quantidade de armacoes da loja exceder o limite do novo plano", () => {
-      const res = validarTrocaDePlano({
-        planoAtual: "profissional",
-        planoNovo: "essencial",
-        produtosDaLoja: 25,
-      });
-      expect(res.ok).toBe(false);
-      expect(res.motivo).toBe(
-        "Você tem 25 armações e o plano Essencial permite 20. Remova armações antes de trocar."
-      );
-    });
-
-    it("deve permitir downgrade se a quantidade de armacoes da loja couber no limite do novo plano", () => {
-      const res = validarTrocaDePlano({
-        planoAtual: "profissional",
-        planoNovo: "essencial",
-        produtosDaLoja: 18,
-      });
-      expect(res.ok).toBe(true);
-    });
-
-    it("deve bloquear downgrade de ilimitado para rede se armacoes excederem 150", () => {
-      const res = validarTrocaDePlano({
-        planoAtual: "ilimitado",
-        planoNovo: "rede",
-        produtosDaLoja: 151,
-      });
-      expect(res.ok).toBe(false);
-      expect(res.motivo).toBe(
-        "Você tem 151 armações e o plano Rede permite 150. Remova armações antes de trocar."
-      );
+    it("troca entre mensal e anual vale com qualquer quantidade de armacoes", () => {
+      expect(
+        validarTrocaDePlano({ planoAtual: "vitrine", planoNovo: "vitrine_anual", produtosDaLoja: 5000 }).ok
+      ).toBe(true);
+      expect(
+        validarTrocaDePlano({ planoAtual: "vitrine_anual", planoNovo: "vitrine", produtosDaLoja: 5000 }).ok
+      ).toBe(true);
     });
   });
 
   describe("decidirDebito", () => {
-    it("deve debitar primeiro do plano quando o saldo do plano for suficiente", () => {
-      const saldo: SaldoCreditos = { plano: 10, pack: 5, total: 15 };
+    it("deve debitar primeiro das boas-vindas quando elas bastam", () => {
+      const saldo: SaldoCreditos = { boasVindas: 10, pack: 5, total: 15 };
       const res = decidirDebito(saldo, 4);
       expect(res).toEqual({
-        usadosPlano: 4,
+        usadosBoasVindas: 4,
         usadosPack: 0,
       });
     });
 
-    it("deve debitar todo o plano e o restante do pack quando o plano nao cobrir tudo", () => {
-      const saldo: SaldoCreditos = { plano: 5, pack: 10, total: 15 };
+    it("deve usar todas as boas-vindas e o restante dos comprados", () => {
+      const saldo: SaldoCreditos = { boasVindas: 5, pack: 10, total: 15 };
       const res = decidirDebito(saldo, 8);
       expect(res).toEqual({
-        usadosPlano: 5,
+        usadosBoasVindas: 5,
         usadosPack: 3,
       });
     });
 
-    it("deve debitar somente do pack se o saldo do plano for zero", () => {
-      const saldo: SaldoCreditos = { plano: 0, pack: 6, total: 6 };
+    it("deve debitar so dos comprados sem boas-vindas", () => {
+      const saldo: SaldoCreditos = { boasVindas: 0, pack: 6, total: 6 };
       const res = decidirDebito(saldo, 2);
       expect(res).toEqual({
-        usadosPlano: 0,
+        usadosBoasVindas: 0,
         usadosPack: 2,
       });
     });
 
     it("deve lancar erro 'saldo_insuficiente' quando o saldo total for menor que a quantidade", () => {
-      const saldo: SaldoCreditos = { plano: 2, pack: 1, total: 3 };
+      const saldo: SaldoCreditos = { boasVindas: 2, pack: 1, total: 3 };
       expect(() => decidirDebito(saldo, 4)).toThrowError("saldo_insuficiente");
     });
 
     it("deve lancar erro para quantidade menor ou igual a zero", () => {
-      const saldo: SaldoCreditos = { plano: 5, pack: 5, total: 10 };
+      const saldo: SaldoCreditos = { boasVindas: 5, pack: 5, total: 10 };
       expect(() => decidirDebito(saldo, 0)).toThrowError(/maior que zero/);
       expect(() => decidirDebito(saldo, -1)).toThrowError(/maior que zero/);
     });

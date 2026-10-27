@@ -7,7 +7,9 @@ import type {
   Assinatura,
   Cobranca,
   MovimentoCredito,
+  OrigemCredito,
   PedidoReembolso,
+  TipoMovimentoCredito,
   SaldoCreditos,
 } from "../tipos";
 import type {
@@ -19,21 +21,15 @@ import { criarNotificadorPadrao, type NotificadorBilling } from "./avisos";
 
 export interface DebitoResultado {
   ok: boolean;
-  usadosPlano: number;
+  usadosBoasVindas: number;
   usadosPack: number;
 }
 
 export interface CreditarLojaParams {
   lojaId: string;
-  origem: "plano" | "pack";
+  origem: OrigemCredito;
   quantidade: number;
-  tipo:
-    | "inclusao_plano"
-    | "compra_pack"
-    | "consumo"
-    | "devolucao"
-    | "encerramento_plano"
-    | "expiracao_pack";
+  tipo: TipoMovimentoCredito;
   referencia?: string | null;
   chave?: string | null;
   expiraEm?: Date | null;
@@ -119,8 +115,7 @@ export interface RepositorioBilling {
   creditarLoja(dados: CreditarLojaParams): Promise<boolean>;
   debitarCreditos(dados: DebitarCreditosParams): Promise<DebitoResultado>;
   devolverCreditos(dados: DevolverCreditosParams): Promise<boolean>;
-  encerrarCreditosDoPlano(lojaId: string, chave: string): Promise<void>;
-  expirarPacksVencidos(agora?: Date): Promise<number>;
+  expirarCreditosVencidos(agora?: Date): Promise<number>;
   salvarAssinatura(dados: SalvarAssinaturaDados): Promise<Assinatura>;
   atualizarAssinatura(
     lojaId: string,
@@ -151,7 +146,7 @@ export interface RepositorioBilling {
   ): Promise<boolean>;
   gravarEmailSaida(dados: GravarEmailSaidaDados): Promise<string>;
   listarAssinaturasParaRotina(agora?: Date): Promise<Assinatura[]>;
-  contarCreditosConsumidos(lojaId: string): Promise<number>;
+  contarCreditosCompradosConsumidos(lojaId: string): Promise<number>;
   contarProdutos(lojaId: string): Promise<number>;
   obterEmailDonoLoja?(lojaId: string): Promise<string | null>;
 }
@@ -287,13 +282,9 @@ function criarRepoPadrao(): RepositorioBilling {
       const db = await import("@provotica/db");
       return db.devolverCreditos(dados as any);
     },
-    async encerrarCreditosDoPlano(lojaId, chave) {
+    async expirarCreditosVencidos(agora) {
       const db = await import("@provotica/db");
-      return db.encerrarCreditosDoPlano(lojaId, chave);
-    },
-    async expirarPacksVencidos(agora) {
-      const db = await import("@provotica/db");
-      return db.expirarPacksVencidos(agora);
+      return db.expirarCreditosVencidos(agora);
     },
     async salvarAssinatura(dados) {
       const db = await import("@provotica/db");
@@ -347,9 +338,9 @@ function criarRepoPadrao(): RepositorioBilling {
       const db = await import("@provotica/db");
       return (await db.listarAssinaturasParaRotina(agora)) as any;
     },
-    async contarCreditosConsumidos(lojaId) {
+    async contarCreditosCompradosConsumidos(lojaId) {
       const db = await import("@provotica/db");
-      return db.contarCreditosConsumidos(lojaId);
+      return db.contarCreditosCompradosConsumidos(lojaId);
     },
     async contarProdutos(lojaId) {
       const db = await import("@provotica/db");

@@ -5,38 +5,29 @@ import {
   precoPack,
   LISTA_PACKS_CREDITOS,
   limiteArmacoes,
+  precoAssinatura,
 } from "../src/planos";
 
 describe("Planos e Faturamento (@provotica/billing)", () => {
-  it("deve conter todos os planos com valores em centavos inteiros e regras corretas", () => {
-    // Essencial R$199, ate 20 armacoes, 20 creditos
-    expect(PLANOS.essencial).toBeDefined();
-    expect(PLANOS.essencial.precoCentavos).toBe(19900);
-    expect(PLANOS.essencial.limiteArmacoes).toBe(20);
-    expect(PLANOS.essencial.creditosInclusos).toBe(20);
-    expect(Number.isInteger(PLANOS.essencial.precoCentavos)).toBe(true);
+  it("tem o plano Vitrine mensal e anual, sem limite de armacoes e sem creditos inclusos", () => {
+    expect(Object.keys(PLANOS).sort()).toEqual(["vitrine", "vitrine_anual"]);
+    expect(PLANOS.vitrine.precoCentavos).toBe(12990);
+    expect(PLANOS.vitrine_anual.precoCentavos).toBe(129900);
+    for (const plano of Object.values(PLANOS)) {
+      expect(plano.limiteArmacoes).toBeNull();
+      expect(plano.creditosInclusos).toBe(0);
+    }
+  });
 
-    // Profissional R$299, 60, 60
-    expect(PLANOS.profissional).toBeDefined();
-    expect(PLANOS.profissional.precoCentavos).toBe(29900);
-    expect(PLANOS.profissional.limiteArmacoes).toBe(60);
-    expect(PLANOS.profissional.creditosInclusos).toBe(60);
-    expect(Number.isInteger(PLANOS.profissional.precoCentavos)).toBe(true);
+  it("cobra R$129,90 por loja e da 10% em todas a partir de 2 lojas", () => {
+    expect(precoAssinatura({ planoId: "vitrine", lojas: 1 })).toBe(12990);
+    expect(precoAssinatura({ planoId: "vitrine", lojas: 2 })).toBe(23382);
+    expect(precoAssinatura({ planoId: "vitrine", lojas: 3 })).toBe(35073);
+  });
 
-    // Rede R$499, 150, 150, varias lojas
-    expect(PLANOS.rede).toBeDefined();
-    expect(PLANOS.rede.precoCentavos).toBe(49900);
-    expect(PLANOS.rede.limiteArmacoes).toBe(150);
-    expect(PLANOS.rede.creditosInclusos).toBe(150);
-    expect(PLANOS.rede.permiteVariasLojas).toBe(true);
-    expect(Number.isInteger(PLANOS.rede.precoCentavos)).toBe(true);
-
-    // Ilimitado R$799, sem limite, 200 creditos
-    expect(PLANOS.ilimitado).toBeDefined();
-    expect(PLANOS.ilimitado.precoCentavos).toBe(79900);
-    expect(PLANOS.ilimitado.limiteArmacoes).toBeNull();
-    expect(PLANOS.ilimitado.creditosInclusos).toBe(200);
-    expect(Number.isInteger(PLANOS.ilimitado.precoCentavos)).toBe(true);
+  it("anual sai 12 pelo preco de 10 e soma com o desconto de varias lojas", () => {
+    expect(precoAssinatura({ planoId: "vitrine_anual", lojas: 1 })).toBe(129900);
+    expect(precoAssinatura({ planoId: "vitrine_anual", lojas: 2 })).toBe(233820);
   });
 
   it("deve conter os packs de creditos corretos em centavos inteiros", () => {
@@ -64,11 +55,9 @@ describe("Planos e Faturamento (@provotica/billing)", () => {
     expect(LISTA_PACKS_CREDITOS[5]).toEqual({ quantidade: 100, precoCentavos: 74250 });
   });
 
-  it("deve retornar o limite de armacoes correto para cada plano", () => {
-    expect(limiteArmacoes("essencial")).toBe(20);
-    expect(limiteArmacoes("profissional")).toBe(60);
-    expect(limiteArmacoes("rede")).toBe(150);
-    expect(limiteArmacoes("ilimitado")).toBeNull();
+  it("nenhum plano limita armacoes", () => {
+    expect(limiteArmacoes("vitrine")).toBeNull();
+    expect(limiteArmacoes("vitrine_anual")).toBeNull();
   });
 
   it("deve lancar erro para plano desconhecido", () => {

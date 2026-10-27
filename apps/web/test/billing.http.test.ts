@@ -225,7 +225,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
         senha: senhaValida,
         whatsapp: '11999990001',
         slug: slugA,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resA.status).toBeOneOf([200, 201]);
@@ -253,7 +253,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
         senha: senhaValida,
         whatsapp: '11999990002',
         slug: slugB,
-        plano: 'profissional',
+        plano: 'vitrine',
       },
     });
     expect(resB.status).toBeOneOf([200, 201]);
@@ -274,11 +274,11 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
   it('Rotas /api/billing/* exigem sessao (sem cookie => 401)', async () => {
     const rotas = [
       { path: '/api/billing/estado', method: 'GET' },
-      { path: '/api/billing/contratar', method: 'POST', body: { planoId: 'essencial', forma: 'pix' } },
+      { path: '/api/billing/contratar', method: 'POST', body: { planoId: 'vitrine', forma: 'pix' } },
       { path: '/api/billing/pack', method: 'POST', body: { quantidade: 10, forma: 'pix' } },
       { path: '/api/billing/cancelar', method: 'POST', body: {} },
       { path: '/api/billing/reativar', method: 'POST', body: {} },
-      { path: '/api/billing/trocar-plano', method: 'POST', body: { planoId: 'profissional' } },
+      { path: '/api/billing/trocar-plano', method: 'POST', body: { planoId: 'vitrine' } },
       { path: '/api/billing/reembolso', method: 'POST', body: { motivo: 'Teste sem autenticacao' } },
     ];
 
@@ -299,7 +299,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
       body: {
         lojaId: idLojaA,
         loja_id: idLojaA,
-        planoId: 'essencial',
+        planoId: 'vitrine',
         forma: 'pix',
       },
     });
@@ -378,7 +378,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
       method: 'POST',
       cookies: cookiesLojaA,
       body: {
-        planoId: 'essencial',
+        planoId: 'vitrine',
         forma: 'pix',
       },
     });
@@ -493,9 +493,9 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
     const estado = await resEstado.json();
     expect(estado.status).toBe('ativa');
     expect(estado.acesso).toBe('liberado');
-    expect(estado.saldo.plano).toBe(20);
+    expect(estado.saldo.boasVindas).toBe(10);
     expect(estado.saldo.pack).toBe(0);
-    expect(estado.saldo.total).toBe(20);
+    expect(estado.saldo.total).toBe(10);
 
     // 2. Painel agora responde normalmente (status 200, sem redirecionar para contratar)
     const resPainel = await requisitar('/painel', {
@@ -547,20 +547,20 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
       expect(res.status).toBe(200);
     }
 
-    // Saldo permanece 20
+    // Saldo permanece 10
     const resEstado = await requisitar('/api/billing/estado', {
       method: 'GET',
       cookies: cookiesLojaA,
     });
     const estado = await resEstado.json();
-    expect(estado.saldo.plano).toBe(20);
-    expect(estado.saldo.total).toBe(20);
+    expect(estado.saldo.boasVindas).toBe(10);
+    expect(estado.saldo.total).toBe(10);
 
     // Confere no banco que ha apenas 1 movimento de inclusao de plano
     const sqlOwner = getSqlOwner();
     const movs = await sqlOwner`
       SELECT COUNT(*)::int AS total FROM creditos_movimentos 
-      WHERE loja_id = ${idLojaA} AND tipo = 'inclusao_plano'
+      WHERE loja_id = ${idLojaA} AND tipo = 'boas_vindas'
     `;
     expect(movs[0].total).toBe(1);
   });
@@ -600,8 +600,8 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
       cookies: cookiesLojaA,
     });
     const estado = await resEstado.json();
-    expect(estado.saldo.plano).toBe(20);
-    expect(estado.saldo.total).toBe(20);
+    expect(estado.saldo.boasVindas).toBe(10);
+    expect(estado.saldo.total).toBe(10);
   });
 
   it('Pack por Pix soma creditos uma vez e webhook repetido nao soma de novo', async () => {
@@ -652,15 +652,15 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
     });
     expect(resWebPack.status).toBe(200);
 
-    // Saldo agora: 20 plano + 10 pack = 30 total
+    // Saldo agora: 10 boas-vindas + 10 pack = 20 total
     const resEstado1 = await requisitar('/api/billing/estado', {
       method: 'GET',
       cookies: cookiesLojaA,
     });
     const estado1 = await resEstado1.json();
-    expect(estado1.saldo.plano).toBe(20);
+    expect(estado1.saldo.boasVindas).toBe(10);
     expect(estado1.saldo.pack).toBe(10);
-    expect(estado1.saldo.total).toBe(30);
+    expect(estado1.saldo.total).toBe(20);
 
     // 3. Repete o MESMO webhook do pack mais 2 vezes
     for (let i = 0; i < 2; i++) {
@@ -682,7 +682,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
     });
     const estado2 = await resEstado2.json();
     expect(estado2.saldo.pack).toBe(10);
-    expect(estado2.saldo.total).toBe(30);
+    expect(estado2.saldo.total).toBe(20);
   });
 
   it('Atraso por cancelamento com max_payment_retries_exceeded bloqueia o painel (redireciona para plano-e-cobranca) e catalogo segue no ar', async () => {
@@ -850,10 +850,8 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
     const estadoFinal = await resEstadoFinal.json();
     expect(estadoFinal.status).toBe('cancelada');
 
-    // Creditos do plano sao perdidos (zerados) e os creditos de pack permanecem preservados
-    expect(estadoFinal.saldo.plano).toBe(0);
-    expect(estadoFinal.saldo.pack).toBe(10); // pack de 10 continua mantido
-    expect(estadoFinal.saldo.total).toBe(10);
+    // Cancelar nao mexe nos creditos: cada lote vence pela propria validade
+    expect(estadoFinal.saldo).toEqual(estado.saldo);
 
     limparRelogioTeste();
   });
@@ -863,7 +861,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
     const resContratarB = await requisitar('/api/billing/contratar', {
       method: 'POST',
       cookies: cookiesLojaB,
-      body: { planoId: 'essencial', forma: 'pix' },
+      body: { planoId: 'vitrine', forma: 'pix' },
     });
     expect(resContratarB.status).toBeOneOf([200, 201]);
     const cobrancaB = await resContratarB.json();
@@ -957,7 +955,7 @@ describe('Fase 5: Testes HTTP Adversariais de Cobranca (Lupa6)', () => {
     // Tentativa de INSERT pelo papel provotica_app deve falhar (sem permissao de escrita)
     await expect(
       withLoja(idLojaB, (sql) =>
-        sql`INSERT INTO cobrancas (id, loja_id, tipo, valor_centavos, status) VALUES (gen_random_uuid(), ${idLojaB}, 'assinatura', 19900, 'pendente')`
+        sql`INSERT INTO cobrancas (id, loja_id, tipo, valor_centavos, status) VALUES (gen_random_uuid(), ${idLojaB}, 'assinatura', 12990, 'pendente')`
       )
     ).rejects.toThrow();
   });

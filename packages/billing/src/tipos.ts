@@ -1,4 +1,4 @@
-export type PlanoId = "essencial" | "profissional" | "rede" | "ilimitado";
+export type PlanoId = "vitrine" | "vitrine_anual";
 
 export type FormaPagamento = "cartao" | "pix" | "cortesia";
 
@@ -64,15 +64,14 @@ export interface Cobranca {
   criadaEm?: Date | string;
 }
 
-export type OrigemCredito = "plano" | "pack";
+export type OrigemCredito = "boas_vindas" | "pack";
 
 export type TipoMovimentoCredito =
-  | "inclusao_plano"
+  | "boas_vindas"
   | "compra_pack"
   | "consumo"
   | "devolucao"
-  | "encerramento_plano"
-  | "expiracao_pack";
+  | "expiracao";
 
 export interface MovimentoCredito {
   id?: number | string;
@@ -87,7 +86,7 @@ export interface MovimentoCredito {
 }
 
 export interface SaldoCreditos {
-  plano: number;
+  boasVindas: number;
   pack: number;
   total: number;
 }

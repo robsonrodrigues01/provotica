@@ -10,6 +10,7 @@ import {
   type GatewayPagamento,
   type PlanoId,
 } from './tipos';
+import { PLANOS } from '../planos';
 
 export interface GatewayAbacatePayOpcoes {
   apiKey?: string;
@@ -19,11 +20,10 @@ export interface GatewayAbacatePayOpcoes {
   fetchFn?: typeof fetch;
 }
 
-const PLANOS_CONFIG: Record<PlanoId, { nome: string; precoCentavos: number }> = {
-  essencial: { nome: 'Essencial', precoCentavos: 19900 },
-  profissional: { nome: 'Profissional', precoCentavos: 29900 },
-  rede: { nome: 'Rede', precoCentavos: 49900 },
-  ilimitado: { nome: 'Ilimitado', precoCentavos: 79900 },
+// Cada produto da AbacatePay tem ciclo fixo, por isso mensal e anual sao produtos separados.
+const CICLO_DO_PLANO: Record<PlanoId, 'MONTHLY' | 'ANNUALLY'> = {
+  vitrine: 'MONTHLY',
+  vitrine_anual: 'ANNUALLY',
 };
 
 export class GatewayAbacatePay implements GatewayPagamento {
@@ -183,10 +183,10 @@ export class GatewayAbacatePay implements GatewayPagamento {
       // se falhar listar produtos, tentara criar cada um
     }
 
-    const planos = Object.keys(PLANOS_CONFIG) as PlanoId[];
+    const planos = Object.keys(CICLO_DO_PLANO) as PlanoId[];
     for (const planoId of planos) {
-      const config = PLANOS_CONFIG[planoId];
-      const externalIdEsperado = `plano_${planoId}_mensal`;
+      const config = PLANOS[planoId];
+      const externalIdEsperado = `plano_${planoId}`;
 
       const existente = produtosExistentes.find((p) => p.externalId === externalIdEsperado);
       if (existente?.id) {
@@ -202,8 +202,8 @@ export class GatewayAbacatePay implements GatewayPagamento {
           name: `Plano ${config.nome}`,
           price: config.precoCentavos,
           currency: 'BRL',
-          cycle: 'MONTHLY',
-          description: `Assinatura mensal do plano ${config.nome}`,
+          cycle: CICLO_DO_PLANO[planoId],
+          description: `Assinatura do plano ${config.nome}`,
         }
       );
 

@@ -220,7 +220,7 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
       senha: 'SenhaSegura123!',
       whatsapp: '11988887777',
       slug,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resCad.status).toBeOneOf([200, 201]);
     cookiesLoja = extrairCookies(resCad);

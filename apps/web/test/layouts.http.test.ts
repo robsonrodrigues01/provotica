@@ -186,7 +186,7 @@ describe('Fase 6: layouts.http.test.ts - Validação HTTP dos 10 layouts e confi
         senha: 'SenhaSegura123!',
         whatsapp: '11988887777',
         slug,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resCad.status).toBeOneOf([200, 201]);

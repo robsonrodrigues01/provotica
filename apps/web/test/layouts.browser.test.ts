@@ -159,7 +159,7 @@ describe('Fase 6: layouts.browser.test.ts - Testes no Navegador Real (Chrome/Pup
         senha: 'SenhaSegura123!',
         whatsapp: '11988886666',
         slug,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resCad.status).toBeOneOf([200, 201]);

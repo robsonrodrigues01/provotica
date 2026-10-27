@@ -134,7 +134,7 @@ describe('Páginas Legais e Links (Legal)', () => {
         senha: 'SenhaSegura123!',
         whatsapp: '11999998888',
         slug: slugLoja,
-        plano: 'profissional',
+        plano: 'vitrine',
       },
     });
 

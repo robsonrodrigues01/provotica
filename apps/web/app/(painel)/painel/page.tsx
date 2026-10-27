@@ -18,7 +18,7 @@ export default async function PainelPage() {
   let totalProdutos = 0;
 
   if (loja) {
-    const planoId = loja.plano || 'essencial';
+    const planoId = loja.plano || 'vitrine';
     limite = limiteArmacoes(planoId);
 
     const [total, lista] = await Promise.all([

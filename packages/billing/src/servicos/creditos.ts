@@ -46,5 +46,5 @@ export async function expirarCreditos(
   agoraParam?: Date
 ): Promise<number> {
   const agora = agoraParam ?? deps.agora();
-  return deps.repo.expirarPacksVencidos(agora);
+  return deps.repo.expirarCreditosVencidos(agora);
 }

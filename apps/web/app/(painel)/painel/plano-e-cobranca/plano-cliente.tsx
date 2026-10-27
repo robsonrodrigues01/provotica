@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { PLANOS } from '@provotica/billing/planos';
 
 interface PlanoInfo {
   id: string;
@@ -53,7 +54,7 @@ interface EstadoPlanoProps {
   acesso: string;
   proximaCobrancaEm: string | null;
   saldo: {
-    plano: number;
+    boasVindas: number;
     pack: number;
     total: number;
   };
@@ -81,36 +82,11 @@ const PACKS: PackOpcao[] = [
   { quantidade: 100, precoCentavos: 74250, desconto: '25% de desconto' },
 ];
 
-const PLANOS_DISPONIVEIS: PlanoInfo[] = [
-  {
-    id: 'essencial',
-    nome: 'Essencial',
-    precoCentavos: 19900,
-    limiteArmacoes: 20,
-    creditosInclusos: 20,
-  },
-  {
-    id: 'profissional',
-    nome: 'Profissional',
-    precoCentavos: 29900,
-    limiteArmacoes: 60,
-    creditosInclusos: 60,
-  },
-  {
-    id: 'rede',
-    nome: 'Rede',
-    precoCentavos: 49900,
-    limiteArmacoes: 150,
-    creditosInclusos: 150,
-  },
-  {
-    id: 'ilimitado',
-    nome: 'Ilimitado',
-    precoCentavos: 79900,
-    limiteArmacoes: null,
-    creditosInclusos: 200,
-  },
-];
+const PLANOS_DISPONIVEIS: PlanoInfo[] = Object.values(PLANOS);
+
+function cicloDoPlano(planoId: string): string {
+  return planoId === 'vitrine_anual' ? 'ano' : 'mês';
+}
 
 function formatarMoeda(centavos: number): string {
   const reais = (centavos / 100).toFixed(2).replace('.', ',');
@@ -130,7 +106,7 @@ function formatarData(data: string | Date | null | undefined): string {
 export function PlanoCliente(props: EstadoPlanoProps) {
   const [saldo, setSaldo] = useState(props.saldo);
   const [statusAssinatura, setStatusAssinatura] = useState(props.status);
-  const [planoAtualId, setPlanoAtualId] = useState(props.planoId || 'essencial');
+  const [planoAtualId, setPlanoAtualId] = useState(props.planoId || 'vitrine');
   const [cobrancas, setCobrancas] = useState<CobrancaItem[]>(props.cobrancas);
   const [pedidosReembolso, setPedidosReembolso] = useState<PedidoReembolsoItem[]>(
     props.pedidosReembolso
@@ -478,7 +454,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
               </span>
             </div>
             <p style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, color: 'var(--action)' }}>
-              {formatarMoeda(planoAtual.precoCentavos)}/mês
+              {formatarMoeda(planoAtual.precoCentavos)}/{cicloDoPlano(planoAtual.id)}
             </p>
           </div>
 
@@ -556,7 +532,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
       <div className="card" style={{ marginBottom: 20 }}>
         <h2 style={{ fontSize: '1.25rem', marginBottom: 6 }}>Alterar plano</h2>
         <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: 16 }}>
-          Escolha o plano adequado para a quantidade de modelos no seu catálogo.
+          Pague por mês ou por ano (12 pelo preço de 10). Todas as armações e o provador estão incluídos nos dois.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -592,7 +568,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
                     </span>
                   </div>
                   <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--action)' }}>
-                    {formatarMoeda(plano.precoCentavos)}/mês
+                    {formatarMoeda(plano.precoCentavos)}/{cicloDoPlano(plano.id)}
                   </span>
                 </div>
 
@@ -672,11 +648,11 @@ export function PlanoCliente(props: EstadoPlanoProps) {
             }}
           >
             <span style={{ fontSize: '0.8125rem', color: 'var(--muted)', display: 'block', marginBottom: 4 }}>
-              Créditos do plano
+              Créditos de boas-vindas
             </span>
-            <strong style={{ fontSize: '1.5rem' }}>{saldo.plano}</strong>
+            <strong style={{ fontSize: '1.5rem' }}>{saldo.boasVindas}</strong>
             <span style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'block', marginTop: 2 }}>
-              Renovados a cada ciclo
+              Valem 90 dias e são usados primeiro
             </span>
           </div>
 

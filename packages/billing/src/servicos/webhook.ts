@@ -2,7 +2,13 @@
 // Processamento de webhooks do AbacatePay com autenticidade, idempotencia e maquina de estados
 
 import { foraDoArEm } from "@provotica/shared";
-import { PLANOS, type PlanoId } from "../planos";
+import {
+  CREDITOS_BOAS_VINDAS,
+  PLANOS,
+  type PlanoId,
+  vencimentoBoasVindas,
+  vencimentoCreditoComprado,
+} from "../planos";
 import { proximoPeriodo } from "../dominio";
 import {
   atrasoAviso,
@@ -148,19 +154,8 @@ export async function processarWebhook(
             });
           }
 
-          // Creditos do plano sao entregues UMA unica vez
           if (primeiraVez) {
-            const plano = PLANOS[assinatura.planoId as PlanoId];
-            if (plano && plano.creditosInclusos > 0) {
-              await deps.repo.creditarLoja({
-                lojaId,
-                origem: "plano",
-                quantidade: plano.creditosInclusos,
-                tipo: "inclusao_plano",
-                referencia: `Assinatura ${plano.nome}`,
-                chave: `plano:${assinatura.id}`,
-              });
-            }
+            await entregarBoasVindas(deps, lojaId, agora);
           }
 
           const planoInfo = PLANOS[assinatura.planoId as PlanoId];
@@ -280,11 +275,6 @@ export async function processarWebhook(
               canceladaEm: agora,
             });
 
-            // Encerra creditos do plano e define expiracao de 12 meses nos packs
-            await deps.repo.encerrarCreditosDoPlano(
-              assinatura.lojaId,
-              `cancelamento:${assinatura.id}`
-            );
           }
         }
         break;
@@ -337,18 +327,7 @@ export async function processarWebhook(
               });
 
               if (primeiraVez) {
-                const planoId = (cobranca.planoId || assinatura.planoId) as PlanoId;
-                const plano = PLANOS[planoId];
-                if (plano && plano.creditosInclusos > 0) {
-                  await deps.repo.creditarLoja({
-                    lojaId: cobranca.lojaId,
-                    origem: "plano",
-                    quantidade: plano.creditosInclusos,
-                    tipo: "inclusao_plano",
-                    referencia: `Assinatura ${plano.nome}`,
-                    chave: `plano:${assinatura.id}`,
-                  });
-                }
+                await entregarBoasVindas(deps, cobranca.lojaId, agora);
               }
 
               const planoInfo = PLANOS[(cobranca.planoId || assinatura.planoId) as PlanoId];
@@ -370,6 +349,7 @@ export async function processarWebhook(
               tipo: "compra_pack",
               referencia: `Pack de ${quantidade} créditos`,
               chave: chavePack,
+              expiraEm: vencimentoCreditoComprado(agora),
             });
 
             await deps.notificador.enviarEmail({
@@ -420,4 +400,17 @@ export async function processarWebhook(
       corpo: { erro: "erro_processamento", mensagem: erroMsg },
     };
   }
+}
+
+/** Uma vez por loja, mesmo que ela cancele e assine de novo (a chave e da loja). */
+async function entregarBoasVindas(deps: Dependencias, lojaId: string, agora: Date): Promise<void> {
+  await deps.repo.creditarLoja({
+    lojaId,
+    origem: "boas_vindas",
+    quantidade: CREDITOS_BOAS_VINDAS,
+    tipo: "boas_vindas",
+    referencia: "Créditos de boas-vindas",
+    chave: `boas_vindas:${lojaId}`,
+    expiraEm: vencimentoBoasVindas(agora),
+  });
 }

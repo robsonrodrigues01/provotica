@@ -14,7 +14,7 @@ export default async function NovoProdutoPage() {
     redirect('/painel');
   }
 
-  const planoId = loja.plano || 'essencial';
+  const planoId = loja.plano || 'vitrine';
   const limite = limiteArmacoes(planoId);
   const contagem = await contarProdutos(loja.id);
 

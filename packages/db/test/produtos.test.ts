@@ -4,11 +4,9 @@
  * Casos cobertos (conforme docs/historico/tarefas-f2/Cofre3.md e docs/historico/BRIEFING-F2.md):
  * 1. CRUD de produto: criar, listar, obter, atualizar, remover.
  * 2. Checks do banco: publico invalido, desconto 101, medidas invalidas, preco negativo.
- * 3. Limites de armacoes por plano nos 4 planos (essencial 20, profissional 60, rede 150, ilimitado).
+ * 3. O plano Vitrine nao limita armacoes.
  * 4. Limite de fotos extras (maximo 8).
- * 5. Concorrencia com pg_advisory_xact_lock: 25 chamadas simultaneas com 15 pre-existentes no essencial.
  * 6. Isolamento RLS entre Loja A e Loja B: listagem, busca, atualizacao, remocao, fotos e configuracoes.
- * 7. Comparacao dos limites do trigger com limiteArmacoes de @provotica/billing.
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -47,13 +45,13 @@ const lojaBId = randomUUID();
 const lojaConcorrenteId = randomUUID();
 
 const todasLojas = [
-  { id: lojaEssencialId, slug: `${prefixo}-essencial`, nome: "Loja Essencial", plano: "essencial", whatsapp: "11999990001" },
-  { id: lojaProfissionalId, slug: `${prefixo}-profissional`, nome: "Loja Profissional", plano: "profissional", whatsapp: "11999990002" },
-  { id: lojaRedeId, slug: `${prefixo}-rede`, nome: "Loja Rede", plano: "rede", whatsapp: "11999990003" },
-  { id: lojaIlimitadoId, slug: `${prefixo}-ilimitado`, nome: "Loja Ilimitado", plano: "ilimitado", whatsapp: "11999990004" },
-  { id: lojaAId, slug: `${prefixo}-a`, nome: "Loja A", plano: "essencial", whatsapp: "11999990005" },
-  { id: lojaBId, slug: `${prefixo}-b`, nome: "Loja B", plano: "essencial", whatsapp: "11999990006" },
-  { id: lojaConcorrenteId, slug: `${prefixo}-concorrente`, nome: "Loja Concorrente", plano: "essencial", whatsapp: "11999990007" },
+  { id: lojaEssencialId, slug: `${prefixo}-essencial`, nome: "Loja Essencial", plano: "vitrine", whatsapp: "11999990001" },
+  { id: lojaProfissionalId, slug: `${prefixo}-profissional`, nome: "Loja Profissional", plano: "vitrine", whatsapp: "11999990002" },
+  { id: lojaRedeId, slug: `${prefixo}-rede`, nome: "Loja Rede", plano: "vitrine", whatsapp: "11999990003" },
+  { id: lojaIlimitadoId, slug: `${prefixo}-ilimitado`, nome: "Loja Ilimitado", plano: "vitrine", whatsapp: "11999990004" },
+  { id: lojaAId, slug: `${prefixo}-a`, nome: "Loja A", plano: "vitrine", whatsapp: "11999990005" },
+  { id: lojaBId, slug: `${prefixo}-b`, nome: "Loja B", plano: "vitrine", whatsapp: "11999990006" },
+  { id: lojaConcorrenteId, slug: `${prefixo}-concorrente`, nome: "Loja Concorrente", plano: "vitrine", whatsapp: "11999990007" },
 ];
 
 describe("Produtos e Configuracoes da Fase 2 (@provotica/db)", () => {
@@ -250,107 +248,25 @@ describe("Produtos e Configuracoes da Fase 2 (@provotica/db)", () => {
     });
   });
 
-  describe("3. Limites de produtos por plano", () => {
-    it("plano essencial limita em 20 produtos (o 21o falha com limite_do_plano)", async () => {
-      const owner = getSqlOwner();
-      await owner`DELETE FROM produtos WHERE loja_id = ${lojaEssencialId}`;
-
-      await owner`
-        INSERT INTO produtos (loja_id, nome, marca)
-        SELECT ${lojaEssencialId}, 'Armacao ' || g, 'Essencial'
-        FROM generate_series(1, 20) AS g
-      `;
-
-      const total = await contarProdutos(lojaEssencialId);
-      expect(total).toBe(20);
-
-      let erroCapturado: unknown;
-      try {
-        await criarProduto(lojaEssencialId, {
-          marca: "Essencial",
-          nome: "Armacao 21 Excedente",
-        });
-      } catch (err) {
-        erroCapturado = err;
-      }
-
-      expect(erroCapturado).toBeInstanceOf(ErroLoja);
-      expect((erroCapturado as ErroLoja).codigo).toBe("limite_do_plano");
-    });
-
-    it("plano profissional limita em 60 produtos (o 61o falha com limite_do_plano)", async () => {
-      const owner = getSqlOwner();
-      await owner`DELETE FROM produtos WHERE loja_id = ${lojaProfissionalId}`;
-
-      await owner`
-        INSERT INTO produtos (loja_id, nome, marca)
-        SELECT ${lojaProfissionalId}, 'Armacao ' || g, 'Profissional'
-        FROM generate_series(1, 60) AS g
-      `;
-
-      let erroCapturado: unknown;
-      try {
-        await criarProduto(lojaProfissionalId, {
-          marca: "Profissional",
-          nome: "Armacao 61 Excedente",
-        });
-      } catch (err) {
-        erroCapturado = err;
-      }
-
-      expect(erroCapturado).toBeInstanceOf(ErroLoja);
-      expect((erroCapturado as ErroLoja).codigo).toBe("limite_do_plano");
-    });
-
-    it("plano rede limita em 150 produtos (o 151o falha com limite_do_plano)", async () => {
-      const owner = getSqlOwner();
-      await owner`DELETE FROM produtos WHERE loja_id = ${lojaRedeId}`;
-
-      await owner`
-        INSERT INTO produtos (loja_id, nome, marca)
-        SELECT ${lojaRedeId}, 'Armacao ' || g, 'Rede'
-        FROM generate_series(1, 150) AS g
-      `;
-
-      let erroCapturado: unknown;
-      try {
-        await criarProduto(lojaRedeId, {
-          marca: "Rede",
-          nome: "Armacao 151 Excedente",
-        });
-      } catch (err) {
-        erroCapturado = err;
-      }
-
-      expect(erroCapturado).toBeInstanceOf(ErroLoja);
-      expect((erroCapturado as ErroLoja).codigo).toBe("limite_do_plano");
-    });
-
-    it("plano ilimitado permite ultrapassar 150 produtos", async () => {
+  describe("3. Plano Vitrine nao limita armacoes", () => {
+    it("a loja passa de 200 armacoes sem erro", async () => {
       const owner = getSqlOwner();
       await owner`DELETE FROM produtos WHERE loja_id = ${lojaIlimitadoId}`;
 
       await owner`
         INSERT INTO produtos (loja_id, nome, marca)
-        SELECT ${lojaIlimitadoId}, 'Armacao ' || g, 'Ilimitado'
-        FROM generate_series(1, 150) AS g
+        SELECT ${lojaIlimitadoId}, 'Armacao ' || g, 'Vitrine'
+        FROM generate_series(1, 200) AS g
       `;
 
-      const id151 = await criarProduto(lojaIlimitadoId, {
-        marca: "Ilimitado",
-        nome: "Armacao 151",
+      const id201 = await criarProduto(lojaIlimitadoId, {
+        marca: "Vitrine",
+        nome: "Armacao 201",
       });
 
-      expect(typeof id151).toBe("string");
-      const total = await contarProdutos(lojaIlimitadoId);
-      expect(total).toBe(151);
-    });
-
-    it("compara os limites do trigger com limiteArmacoes de @provotica/billing", () => {
-      expect(limiteArmacoes("essencial")).toBe(20);
-      expect(limiteArmacoes("profissional")).toBe(60);
-      expect(limiteArmacoes("rede")).toBe(150);
-      expect(limiteArmacoes("ilimitado")).toBeNull();
+      expect(typeof id201).toBe("string");
+      expect(await contarProdutos(lojaIlimitadoId)).toBe(201);
+      expect(limiteArmacoes("vitrine")).toBeNull();
     });
   });
 
@@ -405,47 +321,6 @@ describe("Produtos e Configuracoes da Fase 2 (@provotica/db)", () => {
 
       expect(erroCapturado).toBeInstanceOf(ErroLoja);
       expect((erroCapturado as ErroLoja).codigo).toBe("limite_fotos");
-    });
-  });
-
-  describe("5. Concorrencia com pg_advisory_xact_lock", () => {
-    it("25 chamadas simultaneas de criarProduto em loja essencial com 15 previos: 5 passam e 20 dao limite_do_plano", async () => {
-      const owner = getSqlOwner();
-      await owner`DELETE FROM produtos WHERE loja_id = ${lojaConcorrenteId}`;
-
-      await owner`
-        INSERT INTO produtos (loja_id, nome, marca)
-        SELECT ${lojaConcorrenteId}, 'Previo ' || g, 'Marca'
-        FROM generate_series(1, 15) AS g
-      `;
-
-      const totalInicial = await contarProdutos(lojaConcorrenteId);
-      expect(totalInicial).toBe(15);
-
-      const chamadas = Array.from({ length: 25 }, (_, i) =>
-        criarProduto(lojaConcorrenteId, {
-          marca: "Marca",
-          nome: `Concorrente ${i}`,
-        }).then(
-          (id) => ({ status: "fulfilled" as const, id }),
-          (err) => ({ status: "rejected" as const, err }),
-        ),
-      );
-
-      const resultados = await Promise.all(chamadas);
-      const sucessos = resultados.filter((r) => r.status === "fulfilled");
-      const falhas = resultados.filter((r) => r.status === "rejected");
-
-      expect(sucessos.length).toBe(5);
-      expect(falhas.length).toBe(20);
-
-      for (const f of falhas) {
-        expect(f.err).toBeInstanceOf(ErroLoja);
-        expect((f.err as ErroLoja).codigo).toBe("limite_do_plano");
-      }
-
-      const totalFinal = await contarProdutos(lojaConcorrenteId);
-      expect(totalFinal).toBe(20);
     });
   });
 

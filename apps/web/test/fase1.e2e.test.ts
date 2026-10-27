@@ -189,7 +189,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
         senha: senhaValida,
         whatsapp: '11987654321',
         slug: slugA,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
 
@@ -210,7 +210,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
     createdLojaIds.push(idLojaA);
     expect(lojas[0].slug).toBe(slugA);
     expect(lojas[0].nome).toBe(nomeLojaA);
-    expect(lojas[0].plano).toBe('essencial');
+    expect(lojas[0].plano).toBe('vitrine');
 
     // Abre a loja em slug.localhost e confirma conteudo
     const resSiteLoja = await requisitar('/', {
@@ -239,7 +239,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
         senha: senhaValida,
         whatsapp: '11999998888',
         slug: slugA,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resCadastroRepetido.status, 'Cadastro com slug ocupado deve falhar').toBeGreaterThanOrEqual(400);
@@ -378,7 +378,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
         senha: senhaValida,
         whatsapp: '11988887777',
         slug: slugB,
-        plano: 'profissional',
+        plano: 'vitrine',
       },
     });
     expect(resCadastroB.status).toBeOneOf([200, 201]);
@@ -454,7 +454,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
         senha: senhaValida,
         whatsapp: '123', // whatsapp invalido
         slug: slugInvalido,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
 
@@ -483,7 +483,7 @@ describe('Fase 1: Testes E2E Adversariais (Lupa2)', () => {
         senha: '123', // menos de 8 caracteres
         whatsapp: '11987654321',
         slug: slugSenhaCurta,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
 

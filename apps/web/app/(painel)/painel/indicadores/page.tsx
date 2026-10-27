@@ -31,8 +31,8 @@ export default async function IndicadoresPage({ searchParams }: PageProps) {
   }
 
   const { assinatura } = await obterAcessoDaLoja(loja.id);
-  const planoId: PlanoId = (assinatura?.planoId as PlanoId) || 'essencial';
-  const planoInfo = PLANOS[planoId] || PLANOS.essencial;
+  const planoId: PlanoId = (assinatura?.planoId as PlanoId) || 'vitrine';
+  const planoInfo = PLANOS[planoId] || PLANOS.vitrine;
   const limite = limiteArmacoes(planoId);
 
   const dadosIniciais = await obterIndicadoresDaLoja(loja.id, dias);

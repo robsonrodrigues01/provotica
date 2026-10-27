@@ -133,7 +133,7 @@ describe('Fase 6: final.a11y.browser.test.ts - Auditoria Final de Acessibilidade
         senha: 'SenhaSegura123!',
         whatsapp: '11988883333',
         slug,
-        plano: 'profissional',
+        plano: 'vitrine',
       },
     });
     expect([200, 201]).toContain(resCad.status);

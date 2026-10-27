@@ -45,7 +45,7 @@ export default async function ContratarPage() {
 
   return (
     <ContratarCliente
-      planoInicialId={assinatura?.planoId || 'essencial'}
+      planoInicialId={assinatura?.planoId || 'vitrine'}
       cobrancaInicial={cobrancaInicial}
       ehModoTeste={ehModoTeste()}
       nomeLoja={loja.nome}

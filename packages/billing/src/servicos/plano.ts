@@ -138,13 +138,13 @@ export async function pedirReembolso(
     throw new Error("Nenhuma cobrança paga encontrada para reembolso.");
   }
 
-  const creditosConsumidos = await deps.repo.contarCreditosConsumidos(lojaId);
+  const creditosCompradosConsumidos = await deps.repo.contarCreditosCompradosConsumidos(lojaId);
 
   const checagem = elegivelReembolso({
     primeiraCobrancaPagaEm:
       assinatura.primeiraCobrancaPagaEm ?? primeiraCobrancaPaga.pagaEm,
     agora: deps.agora(),
-    creditosConsumidos,
+    creditosCompradosConsumidos,
   });
 
   if (!checagem.elegivel) {
@@ -190,11 +190,11 @@ export async function estadoDoPlano(
 
   let reembolsoElegivel = false;
   if (assinatura && assinatura.primeiraCobrancaPagaEm) {
-    const creditosConsumidos = await deps.repo.contarCreditosConsumidos(lojaId);
+    const creditosCompradosConsumidos = await deps.repo.contarCreditosCompradosConsumidos(lojaId);
     reembolsoElegivel = elegivelReembolso({
       primeiraCobrancaPagaEm: assinatura.primeiraCobrancaPagaEm,
       agora,
-      creditosConsumidos,
+      creditosCompradosConsumidos,
     }).elegivel;
   }
 

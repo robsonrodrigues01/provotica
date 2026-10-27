@@ -9,7 +9,7 @@ import type {
 } from "./tipos";
 
 export const TEXTO_POLITICA_REEMBOLSO =
-  "Reembolso integral em até 7 dias corridos após a primeira cobrança, desde que nenhum crédito de 3D tenha sido gerado. Depois disso não há reembolso, e o cancelamento vale a partir do próximo ciclo. O pedido é analisado manualmente pela equipe.";
+  "Reembolso integral em até 7 dias corridos após a primeira cobrança, desde que nenhum crédito comprado tenha sido usado para gerar 3D (os créditos de boas-vindas não contam). Depois disso não há reembolso, e o cancelamento vale a partir do próximo ciclo. O pedido é analisado manualmente pela equipe.";
 
 export function acessoDaAssinatura(
   assinatura: Assinatura | null,
@@ -93,7 +93,7 @@ export function dataGerarPix(periodoFim: Date | string): Date {
 export interface ElegivelReembolsoParams {
   primeiraCobrancaPagaEm?: Date | string | null;
   agora?: Date | string;
-  creditosConsumidos: number;
+  creditosCompradosConsumidos: number;
 }
 
 export interface ElegivelReembolsoResultado {
@@ -104,7 +104,7 @@ export interface ElegivelReembolsoResultado {
 export function elegivelReembolso({
   primeiraCobrancaPagaEm,
   agora,
-  creditosConsumidos,
+  creditosCompradosConsumidos,
 }: ElegivelReembolsoParams): ElegivelReembolsoResultado {
   if (!primeiraCobrancaPagaEm) {
     return {
@@ -113,10 +113,10 @@ export function elegivelReembolso({
     };
   }
 
-  if (creditosConsumidos > 0) {
+  if (creditosCompradosConsumidos > 0) {
     return {
       elegivel: false,
-      motivo: "Já foram consumidos créditos de 3D.",
+      motivo: "Já foi usado crédito comprado para gerar 3D.",
     };
   }
 
@@ -193,7 +193,7 @@ export function validarTrocaDePlano({
 }
 
 export interface DecidirDebitoResultado {
-  usadosPlano: number;
+  usadosBoasVindas: number;
   usadosPack: number;
 }
 
@@ -205,19 +205,20 @@ export function decidirDebito(
     throw new Error("Quantidade deve ser maior que zero.");
   }
 
-  const saldoPlano = Math.max(0, saldo.plano ?? 0);
+  // Boas-vindas primeiro: vencem antes dos creditos comprados.
+  const saldoBoasVindas = Math.max(0, saldo.boasVindas ?? 0);
   const saldoPack = Math.max(0, saldo.pack ?? 0);
-  const total = saldoPlano + saldoPack;
+  const total = saldoBoasVindas + saldoPack;
 
   if (total < qtd) {
     throw new Error("saldo_insuficiente");
   }
 
-  const usadosPlano = Math.min(saldoPlano, qtd);
-  const usadosPack = qtd - usadosPlano;
+  const usadosBoasVindas = Math.min(saldoBoasVindas, qtd);
+  const usadosPack = qtd - usadosBoasVindas;
 
   return {
-    usadosPlano,
+    usadosBoasVindas,
     usadosPack,
   };
 }
