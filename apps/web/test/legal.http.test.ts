@@ -194,7 +194,11 @@ describe('Páginas Legais e Links (Legal)', () => {
   });
 
   it('landing page deve conter links para /termos, /privacidade e /reembolso', async () => {
-    const res = await requisitar('/', { host: `localhost:${PORT}` });
+    const raiz = await requisitar('/', { host: `localhost:${PORT}` });
+    expect(raiz.status).toBe(307);
+    expect(raiz.headers.get('location')).toContain('/demo/index.html');
+
+    const res = await requisitar('/demo/index.html', { host: `localhost:${PORT}` });
     expect(res.status).toBe(200);
     const html = await res.text();
 
