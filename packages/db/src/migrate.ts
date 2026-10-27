@@ -89,7 +89,7 @@ async function migrate() {
       }
     } else {
       console.log("AVISO: papel provotica_app nao foi criado (permissao insuficiente?)");
-      console.log("Registrando em docs/PEDIDOS.md...");
+      console.log("Registrando em docs/historico/PEDIDOS.md...");
     }
 
     console.log("Migrations concluidas.");

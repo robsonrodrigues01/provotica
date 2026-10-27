@@ -18,3 +18,4 @@ packages/*/test/**/*.js
 .next-test*
 .vercel
 apps/web/public/demo
+*.tsbuildinfo

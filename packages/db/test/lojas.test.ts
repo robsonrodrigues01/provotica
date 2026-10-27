@@ -1,7 +1,7 @@
 /**
  * Testes das funcoes de gestao de lojas da Fase 1: packages/db/test/lojas.test.ts
  *
- * Casos cobertos (conforme docs/tarefas-f1/Cofre2.md e docs/BRIEFING-F1.md):
+ * Casos cobertos (conforme docs/historico/tarefas-f1/Cofre2.md e docs/historico/BRIEFING-F1.md):
  * 1. Criar loja com sucesso e verificar dados e configuracao inicial
  * 2. Consulta de slug_status (livre, invalido, ocupado, bloqueado)
  * 3. Tentativa de criar loja com slug ocupado -> ErroLoja('slug_ocupado')

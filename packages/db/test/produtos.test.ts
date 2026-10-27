@@ -1,7 +1,7 @@
 /**
  * Testes de produtos e configuracoes da Fase 2: packages/db/test/produtos.test.ts
  *
- * Casos cobertos (conforme docs/tarefas-f2/Cofre3.md e docs/BRIEFING-F2.md):
+ * Casos cobertos (conforme docs/historico/tarefas-f2/Cofre3.md e docs/historico/BRIEFING-F2.md):
  * 1. CRUD de produto: criar, listar, obter, atualizar, remover.
  * 2. Checks do banco: publico invalido, desconto 101, medidas invalidas, preco negativo.
  * 3. Limites de armacoes por plano nos 4 planos (essencial 20, profissional 60, rede 150, ilimitado).

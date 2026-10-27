@@ -8,7 +8,7 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const SAIDA_DIR = path.resolve('docs/screenshots-cabine');
+const SAIDA_DIR = path.resolve('docs/historico/screenshots-cabine');
 
 if (!fs.existsSync(SAIDA_DIR)) {
   fs.mkdirSync(SAIDA_DIR, { recursive: true });

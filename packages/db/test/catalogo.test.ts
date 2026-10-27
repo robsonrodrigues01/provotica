@@ -1,7 +1,7 @@
 /**
  * Testes das consultas publicas de catalogo e produtos da Fase 3: packages/db/test/catalogo.test.ts
  *
- * Casos cobertos (conforme docs/tarefas-f3/Cofre4.md e docs/BRIEFING-F3.md):
+ * Casos cobertos (conforme docs/historico/tarefas-f3/Cofre4.md e docs/historico/BRIEFING-F3.md):
  * 1. Catalogo da loja A traz so produtos de A (B tem produtos diferentes)
  * 2. Slug inexistente devolve null (catalogo e produto)
  * 3. Slug antigo bloqueado (apos trocarSlug) devolve null

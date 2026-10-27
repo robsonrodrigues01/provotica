@@ -1,7 +1,7 @@
 /**
  * Testes do modulo de cobranca, assinaturas e creditos: packages/db/test/billing.test.ts
  *
- * Casos cobertos (conforme docs/BRIEFING-F5.md e docs/tarefas-f5/Cofre5.md):
+ * Casos cobertos (conforme docs/historico/BRIEFING-F5.md e docs/historico/tarefas-f5/Cofre5.md):
  * 1. Idempotencia de creditar e de webhook_eventos
  * 2. Debitar plano antes de pack
  * 3. Saldo insuficiente

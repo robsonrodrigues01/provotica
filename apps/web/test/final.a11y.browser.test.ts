@@ -897,10 +897,10 @@ describe('Fase 6: final.a11y.browser.test.ts - Auditoria Final de Acessibilidade
       const foco = await testarFocoVisivel();
 
       try {
-        if (!fs.existsSync('docs/prints-f6')) {
-          fs.mkdirSync('docs/prints-f6', { recursive: true });
+        if (!fs.existsSync('docs/historico/prints-f6')) {
+          fs.mkdirSync('docs/historico/prints-f6', { recursive: true });
         }
-        await page.screenshot({ path: 'docs/prints-f6/404-foco-390.png' });
+        await page.screenshot({ path: 'docs/historico/prints-f6/404-foco-390.png' });
       } catch {}
 
       expect(r.scrollWidth, 'scrollWidth na página 404 deve ser <= 390 px').toBeLessThanOrEqual(390);

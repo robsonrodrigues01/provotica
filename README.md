@@ -1,0 +1,47 @@
+# Provótica
+
+SaaS para óticas: cada loja tem um catálogo próprio com prova virtual de óculos no navegador, e o lojista administra tudo por um painel.
+
+No ar em https://provotica.vercel.app (por enquanto só a landing comercial; painel e lojas precisam do domínio próprio).
+
+## Onde fica cada coisa
+
+| Serviço | Papel |
+| --- | --- |
+| GitHub `robsonrodrigues01/provotica` | código |
+| Vercel, projeto `provotica` | publica o site a partir do `main` |
+| Neon, projeto `Provótica` | banco de dados e login (Neon Auth). Branch `production` é a do site; branch `dev` é a do computador local |
+| S3 | fotos e modelos 3D dos produtos |
+| AbacatePay | cobrança das assinaturas |
+
+## Estrutura
+
+```
+apps/web          app Next.js: landing, painel do lojista (app.), catálogo das lojas (slug.)
+apps/comercial    landing comercial e provador de demonstração (servidos em /demo)
+packages/tryon    provador virtual do produto (MediaPipe, roda no aparelho do cliente)
+packages/db       banco: migrations, isolamento por loja (RLS), consultas
+packages/billing  planos e cobrança
+packages/shared   tipos e regras comuns
+packages/storage  armazenamento de arquivos (S3 ou pasta local)
+packages/themes   cores e layouts do catálogo
+tools, scripts    utilitários (seed da loja demo, capturas, verificações)
+docs              guias (PRODUCAO.md, TESTAR-NO-IPHONE.md, abacatepay.md); docs/historico guarda os relatórios das fases
+```
+
+## Rodar no computador
+
+Node 22 e npm (não usar pnpm). As variáveis ficam em `.env.local` na raiz, fora do git, apontando para a branch `dev` do Neon.
+
+```bash
+npm install
+npm run dev
+```
+
+Endereços locais: `localhost:3000` (landing), `app.localhost:3000` (painel), `<slug>.localhost:3000` (loja).
+
+Testes: `npm test` roda todos os pacotes. Os testes de banco e de S3 gravam de verdade, por isso o `.env.local` nunca deve apontar para a branch `production`.
+
+## Fluxo de trabalho
+
+Trabalhar sempre nesta pasta: `git pull` antes de começar, commits pequenos, `git push` ao terminar. Mudanças maiores vão por pull request; o `main` publica direto na Vercel.
