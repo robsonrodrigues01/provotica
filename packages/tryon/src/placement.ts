@@ -1,4 +1,4 @@
-import type { FaceAnchors, Frame, Placement } from './contracts';
+import type { FaceAnchors, Frame, Placement } from './contracts.js';
 const AVERAGE_IPD_MM = 63;
 
 /** Escala ilustrativa baseada na distância média entre as pupilas. */

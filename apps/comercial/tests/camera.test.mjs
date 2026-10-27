@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {transform} from '../source/tryon/node_modules/esbuild/lib/main.js';
-const source=await readFile(new URL('../source/tryon/camera.ts',import.meta.url),'utf8');
+const source=await readFile(new URL('../../../packages/tryon/src/camera.ts',import.meta.url),'utf8');
 const {code}=await transform(source,{loader:'ts',format:'esm'});
 const {acquireCamera,cameraErrorMessage,errorName}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 

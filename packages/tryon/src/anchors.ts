@@ -1,4 +1,4 @@
-import type { FaceAnchors, Point } from './contracts';
+import type { FaceAnchors, Point } from './contracts.js';
 export interface NormalizedLandmark { x: number; y: number; z?: number; }
 
 /** Centros dos olhos e inclinação da linha dos olhos em pixels da imagem. */

@@ -7,7 +7,15 @@
  * 1. O provador virtual roda exclusivamente no navegador do cliente (client-side).
  * 2. Nenhum dado biometrico ou imagem de rosto sai do aparelho do usuario (privacidade total).
  * 3. O modelo 3D (arquivo .glb) e carregado diretamente no cliente para renderizacao local sobre o feed de video ou foto local.
+ *
+ * O motor de encaixe (pontos do rosto, posicao da armacao e camera) veio da
+ * demonstracao comercial, em apps/comercial, que o usa para montar o provador.
  */
+
+export * from './contracts.js';
+export * from './anchors.js';
+export * from './placement.js';
+export * from './camera.js';
 
 export interface TryonConfig {
   canvasElement?: HTMLCanvasElement;

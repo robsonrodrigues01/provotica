@@ -48,6 +48,13 @@ export function middleware(request: NextRequest) {
   }
 
   if (destino.tipo === 'marketing') {
+    // A landing e o provador de demonstracao sao estaticos, copiados de apps/comercial para public/demo.
+    // O Next tira a barra final de /demo/, entao o endereco vai direto ao index.html.
+    if (pathname === '/' || pathname === '/demo' || pathname === '/demo/') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/demo/index.html';
+      return NextResponse.redirect(url, 307);
+    }
     return NextResponse.next();
   }
 

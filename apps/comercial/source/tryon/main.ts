@@ -1,8 +1,13 @@
 import { FaceLandmarker } from '@mediapipe/tasks-vision';
-import { extractFaceAnchors } from './anchors';
-import { computePlacement } from './placement';
-import { acquireCamera, cameraErrorMessage, type CameraStage } from './camera';
-import type { FaceAnchors, Frame } from './contracts';
+import {
+  acquireCamera,
+  cameraErrorMessage,
+  computePlacement,
+  extractFaceAnchors,
+  type CameraStage,
+  type FaceAnchors,
+  type Frame,
+} from '@provotica/tryon';
 
 declare global {
   interface Window { PROVADOR_TRYON_ASSETS: Record<string, string>; }
