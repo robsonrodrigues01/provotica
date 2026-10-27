@@ -2,6 +2,8 @@
 
 SaaS para óticas: cada loja tem um catálogo próprio com prova virtual de óculos no navegador, e o lojista administra tudo por um painel.
 
+Planos e cobrança: [docs/decisoes/planos.md](docs/decisoes/planos.md) (plano Vitrine por loja e créditos de 3D; o código ainda segue o modelo antigo).
+
 No ar em https://provotica.vercel.app (por enquanto só a landing comercial; painel e lojas precisam do domínio próprio).
 
 ## Onde fica cada coisa
@@ -26,7 +28,7 @@ packages/shared   tipos e regras comuns
 packages/storage  armazenamento de arquivos (S3 ou pasta local)
 packages/themes   cores e layouts do catálogo
 tools, scripts    utilitários (seed da loja demo, capturas, verificações)
-docs              guias (PRODUCAO.md, TESTAR-NO-IPHONE.md, abacatepay.md); docs/historico guarda os relatórios das fases
+docs              guias (PRODUCAO.md, TESTAR-NO-IPHONE.md, abacatepay.md); docs/decisoes guarda decisões de produto; docs/historico os relatórios das fases
 ```
 
 ## Rodar no computador
