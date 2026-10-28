@@ -20,5 +20,10 @@ packages/*/test/**/*.js
 apps/web/public/demo
 *.tsbuildinfo
 
-# Modelos 3D gerados localmente (fora do git)
+# Modelos 3D e ferramentas de geracao locais (fora do git)
 Modelos Gerados pelo codex/
+/Modelos/
+/bancada-3d/
+/motor-3d/
+# Capturas que os testes do app web gravam
+apps/web/docs/
