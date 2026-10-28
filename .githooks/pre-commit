@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Recusa arquivos grandes no commit. Modelos 3D, capturas e bases de dados ficam fora do git
+# (pastas locais no .gitignore); assets da demonstracao comercial ja versionados seguem liberados.
+# Le a lista separada por NUL (nomes com espaco) e mede o blob do indice (o que entra no commit).
+LIMITE=5242880 # 5 MB
+falhou=0
+while IFS= read -r -d '' arquivo; do
+  case "$arquivo" in
+    apps/comercial/assets/tryon/data.js) continue ;;
+  esac
+  tamanho=$(git cat-file -s ":$arquivo")
+  if [ "$tamanho" -gt "$LIMITE" ]; then
+    echo "Arquivo grande demais para o git ($((tamanho / 1048576)) MB): $arquivo"
+    falhou=1
+  fi
+done < <(git diff --cached --name-only -z --diff-filter=AM)
+if [ "$falhou" -ne 0 ]; then
+  echo "Coloque arquivos grandes numa pasta local listada no .gitignore e adicione so os arquivos do trabalho, pelo caminho."
+  exit 1
+fi

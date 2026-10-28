@@ -250,7 +250,7 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
 
     // 5. Verifica ausencia absoluta de botao de zerar estatisticas
     const temBotaoZerar = await page.evaluate(() => {
-      const botoes = Array.from(document.querySelectorAll('button, a'));
+      const botoes = Array.from(document.querySelectorAll<HTMLElement>('button, a'));
       return botoes.some(
         (b) =>
           b.innerText.toLowerCase().includes('zerar') ||
@@ -372,7 +372,7 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
 
     // 9. Garante que mesmo com dados nao existe botao de zerar
     const temBotaoZerar = await page.evaluate(() => {
-      const botoes = Array.from(document.querySelectorAll('button, a'));
+      const botoes = Array.from(document.querySelectorAll<HTMLElement>('button, a'));
       return botoes.some(
         (b) =>
           b.innerText.toLowerCase().includes('zerar') ||

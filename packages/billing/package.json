@@ -9,7 +9,8 @@
     "./planos": "./src/planos.ts"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@provotica/shared": "*"

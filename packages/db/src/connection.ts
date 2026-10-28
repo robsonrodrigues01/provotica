@@ -143,10 +143,11 @@ export async function withLoja<T>(
 ): Promise<T> {
   return reintentarConexao(async () => {
     const sql = getSqlApp();
+    // O TransactionSql do postgres tem a mesma interface de consulta que o Sql usado nos callbacks.
     return sql.begin(async (tx) => {
       await tx`SELECT set_config('app.loja_id', ${lojaId}, true)`;
-      return callback(tx);
-    });
+      return callback(tx as unknown as Sql);
+    }) as Promise<T>;
   });
 }
 

@@ -12,7 +12,7 @@ describe("reintentarConexao e ehErroConexao (sem banco)", () => {
       chamadas++;
       if (chamadas < 3) {
         const err = new Error("connect ETIMEDOUT 3.18.239.121:5432");
-        (err as Record<string, unknown>).code = "ETIMEDOUT";
+        (err as unknown as Record<string, unknown>).code = "ETIMEDOUT";
         throw err;
       }
       return "sucesso_ok";
@@ -26,7 +26,7 @@ describe("reintentarConexao e ehErroConexao (sem banco)", () => {
   it("erro de SQL nao repete: falha imediatamente na primeira tentativa", async () => {
     const fnFalsa = vi.fn(async () => {
       const err = new Error("duplicate key value violates unique constraint");
-      (err as Record<string, unknown>).code = "23505";
+      (err as unknown as Record<string, unknown>).code = "23505";
       throw err;
     });
 
@@ -39,7 +39,7 @@ describe("reintentarConexao e ehErroConexao (sem banco)", () => {
   it("erro de negocio P0001 nao repete: chamado apenas 1 vez", async () => {
     const fnFalsa = vi.fn(async () => {
       const err = new Error("limite_do_plano");
-      (err as Record<string, unknown>).code = "P0001";
+      (err as unknown as Record<string, unknown>).code = "P0001";
       throw err;
     });
 
@@ -51,7 +51,7 @@ describe("reintentarConexao e ehErroConexao (sem banco)", () => {
 
   it("esgota 3 tentativas de conexao e relanca o erro original", async () => {
     const erroConexao = new Error("connect EHOSTUNREACH");
-    (erroConexao as Record<string, unknown>).code = "EHOSTUNREACH";
+    (erroConexao as unknown as Record<string, unknown>).code = "EHOSTUNREACH";
 
     const fnFalsa = vi.fn(async () => {
       throw erroConexao;

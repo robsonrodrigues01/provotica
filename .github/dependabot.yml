@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Mantem atualizados os SHAs fixados das actions dos workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

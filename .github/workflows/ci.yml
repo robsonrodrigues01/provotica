@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Tipos e testes que nao tocam em banco nem em servicos externos.
+  tipos-e-unitarios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test -w @provotica/billing
+      - run: npm test -w @provotica/shared
+      - run: npm test -w @provotica/themes
+      - run: npm test -w @provotica/tryon
+      - run: npm test -w @provotica/storage
+
+  # Testes de banco numa branch temporaria do Neon, criada a partir da dev e apagada sozinha em 2 h.
+  # Liga quando o repositorio tem a variavel NEON_PROJECT_ID e os segredos NEON_API_KEY e DB_APP_PASSWORD
+  # (senha do papel provotica_app na branch dev). PRs vindos de forks nao recebem segredos e pulam o job.
+  banco:
+    if: vars.NEON_PROJECT_ID != '' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - id: validade
+        run: echo "expira=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - id: branch
+        uses: neondatabase/create-branch-action@fb620d43d4c565abaf088b848a4e28e5c4ea4d9c # 6.3.1
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          parent_branch: dev
+          branch_name: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          database: neondb
+          role: neondb_owner
+          expires_at: ${{ steps.validade.outputs.expira }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+      - name: Migrations e testes de banco
+        env:
+          DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+          DB_APP_PASSWORD: ${{ secrets.DB_APP_PASSWORD }}
+        run: |
+          DATABASE_URL_APP=$(node -e 'const u=new URL(process.env.DATABASE_URL);u.username="provotica_app";u.password=process.env.DB_APP_PASSWORD;console.log(u.toString())')
+          echo "::add-mask::$DATABASE_URL_APP"
+          export DATABASE_URL_APP
+          # Os testes e o script de migration leem o .env.local da raiz.
+          printf 'DATABASE_URL=%s\nDATABASE_URL_APP=%s\n' "$DATABASE_URL" "$DATABASE_URL_APP" > .env.local
+          npm run migrate -w @provotica/db
+          npm test -w @provotica/db

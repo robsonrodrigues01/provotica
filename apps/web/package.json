@@ -9,7 +9,8 @@
     "prebuild": "node ../../tools/copiar-assets-tryon.mjs && node scripts/copiar-demo.mjs",
     "build": "next build",
     "start": "next start -p 3000",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",

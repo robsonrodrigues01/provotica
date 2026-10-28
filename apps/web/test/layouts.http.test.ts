@@ -110,7 +110,7 @@ async function realizarUploadHttp(
       Host: `app.localhost:${PORT}`,
       'content-type': contentType,
     },
-    body: conteudo,
+    body: new Uint8Array(conteudo),
   });
   expect(resPut.status).toBe(200);
 

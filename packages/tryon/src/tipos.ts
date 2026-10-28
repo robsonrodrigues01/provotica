@@ -102,7 +102,7 @@ export interface ContratoRenderizadorOculos {
   redimensionar(largura: number, altura: number, dpr?: number): void;
   capturarImagem(): Promise<Blob>;
   limparOculos(): void;
-  ocultarOculos?(): void;
+  ocultarOculos?(imediato?: boolean): void;
   destruir(): void;
 }
 

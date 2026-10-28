@@ -29,9 +29,6 @@ const nextConfig: NextConfig = {
     '@provotica/storage',
   ],
   turbopack: {},
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   webpack: (config) => {
     config.resolve = config.resolve || {};
     config.resolve.extensionAlias = {

@@ -11,6 +11,7 @@ export interface Servidor {
 }
 
 export const CAMINHO_RELOGIO_TESTE = '/tmp/provotica-relogio-teste.txt';
+export const CAMINHO_LOG_SERVIDOR = '.test-server.log';
 
 export function definirRelogioTeste(data: Date | string | null): void {
   try {
@@ -63,7 +64,10 @@ export async function subirServidor(opcoes: {
 
   const cwd = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const linhas: string[] = [];
+  // Log completo da rodada em apps/web/.test-server.log, para investigar um 500 depois que o teste falha.
+  const log = fs.createWriteStream(path.join(cwd, CAMINHO_LOG_SERVIDOR), { flags: 'w' });
   const guardar = (buf: Buffer) => {
+    log.write(buf);
     for (const l of buf.toString().split('\n')) {
       if (l.trim()) linhas.push(l);
     }
@@ -122,6 +126,6 @@ export async function subirServidor(opcoes: {
   await parar();
   throw new Error(
     `O servidor de teste (next dev, porta ${porta}) nao ficou pronto em ${Math.round(timeoutMs / 1000)} s. ` +
-      `Ultimas linhas do servidor:\n${linhas.join('\n')}`,
+      `Ultimas linhas do servidor (log completo em apps/web/${CAMINHO_LOG_SERVIDOR}):\n${linhas.join('\n')}`,
   );
 }
