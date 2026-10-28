@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { Icone, Tick } from '../_site/icones';
+import { Icone, Tick } from '../../_identidade/icones';
 import { links } from '../_site/links';
 import { FaixaFinal, Pagina } from '../_site/moldura';
 import { formatarReais, PACKS, precosCartoes, tabelaLojas } from '../_site/precos';

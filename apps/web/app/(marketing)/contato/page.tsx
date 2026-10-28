@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { Icone } from '../_site/icones';
+import { Icone } from '../../_identidade/icones';
 import { contatosVendas, links } from '../_site/links';
 import { Pagina } from '../_site/moldura';
 
