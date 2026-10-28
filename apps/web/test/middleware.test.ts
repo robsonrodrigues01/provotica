@@ -42,14 +42,24 @@ describe('Roteamento por Host e Middleware', () => {
   });
 
   describe('middleware executando NextRequest', () => {
-    it('1. Host apex/localhost leva a raiz para a landing estatica', () => {
-      for (const caminho of ['/', '/demo', '/demo/']) {
+    it('1. Host apex/localhost serve a home do Next na raiz', () => {
+      const req = new NextRequest('http://localhost:3000/', {
+        headers: { host: 'localhost:3000' },
+      });
+      const res = middleware(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('location')).toBeNull();
+      expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+    });
+
+    it('1b. /demo leva ao provador de demonstracao estatico', () => {
+      for (const caminho of ['/demo', '/demo/']) {
         const req = new NextRequest(`http://localhost:3000${caminho}`, {
           headers: { host: 'localhost:3000' },
         });
         const res = middleware(req);
         expect(res.status).toBe(307);
-        expect(res.headers.get('location')).toContain('/demo/index.html');
+        expect(res.headers.get('location')).toContain('/demo/provador.html');
       }
     });
 

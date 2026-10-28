@@ -283,9 +283,9 @@ describe('Roteamento curinga e previa Vercel (host-curinga)', () => {
           headers: { host: 'preview-123.vercel.app' },
         });
         const res = middleware(req);
-        // Marketing: a raiz leva para a landing estatica, sem reescrever para uma loja
-        expect(res.status).toBe(307);
-        expect(res.headers.get('location')).toContain('/demo/index.html');
+        // Marketing: a raiz e a home do Next, sem reescrever para uma loja
+        expect(res.status).toBe(200);
+        expect(res.headers.get('location')).toBeNull();
         expect(res.headers.get('x-middleware-rewrite')).toBeNull();
       } finally {
         for (const [k, v] of Object.entries(envOriginal)) {
