@@ -10,11 +10,14 @@ import * as fs from 'node:fs';
 import * as THREE from 'three';
 import { normalizarModeloGlb } from '../../src/render/glb';
 
+// O GLB real fica fora do git, no computador de quem gera os modelos; em outras maquinas (CI) o
+// teste e pulado. PROVOTICA_GLB_REAL aponta para outro arquivo.
 const CAMINHO_GLB_REAL =
+  process.env.PROVOTICA_GLB_REAL ??
   '/Users/robsoncoffy/Library/Mobile Documents/com~apple~CloudDocs/Provótica/Modelos/ray-ban 1/armacao_bruto.glb';
 
 describe('carregamento e normalizacao de modelo GLB', () => {
-  it('o arquivo GLB real da armacao existe e tem tamanho esperado (> 2 MB)', () => {
+  it.skipIf(!fs.existsSync(CAMINHO_GLB_REAL))('o arquivo GLB real da armacao existe e tem tamanho esperado (> 2 MB)', () => {
     expect(fs.existsSync(CAMINHO_GLB_REAL)).toBe(true);
     const stats = fs.statSync(CAMINHO_GLB_REAL);
     expect(stats.size).toBeGreaterThan(2 * 1024 * 1024);
