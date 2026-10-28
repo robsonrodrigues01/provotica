@@ -32,3 +32,21 @@ describe('urlPainel (@provotica/shared)', () => {
     expect(urlPainel()).toBe('https://painel.exemplo.com');
   });
 });
+
+describe('urlCatalogo em producao sem dominio configurado', () => {
+  const env = process.env as Record<string, string | undefined>;
+  const original = { dominio: env.NEXT_PUBLIC_DOMINIO_BASE, node: env.NODE_ENV };
+
+  afterEach(() => {
+    env.NEXT_PUBLIC_DOMINIO_BASE = original.dominio;
+    if (original.dominio === undefined) delete env.NEXT_PUBLIC_DOMINIO_BASE;
+    env.NODE_ENV = original.node;
+  });
+
+  it('usa provotica.com.br em vez de localhost', async () => {
+    const { urlCatalogo } = await import('../src/urls');
+    delete env.NEXT_PUBLIC_DOMINIO_BASE;
+    env.NODE_ENV = 'production';
+    expect(urlCatalogo('otica-demo')).toBe('https://otica-demo.provotica.com.br');
+  });
+});
