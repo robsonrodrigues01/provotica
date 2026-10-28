@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
