@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import { criarArmazenamento, chaveParaLoja, temVariaveisS3 } from "../src/index";
 
-// Teste REAL contra o armazenamento do Neon (S3). So roda quando as variaveis AWS_* e STORAGE_BUCKET
-// existem (.env.local). Sem elas, e pulado com este aviso: nada e gravado em lugar nenhum.
-const temS3 = temVariaveisS3();
+// Teste REAL contra o armazenamento S3. O bucket do .env.local e o mesmo do site no ar, entao o teste
+// so roda quando pedido: S3_REAL=1 npm test -w @provotica/storage (alem das variaveis AWS_* e STORAGE_BUCKET).
+const temS3 = temVariaveisS3() && process.env.S3_REAL === "1";
 if (!temS3) {
-  console.warn("[s3-real] PULADO: variaveis AWS_* e STORAGE_BUCKET nao encontradas no .env.local.");
+  console.warn("[s3-real] PULADO: rode com S3_REAL=1 para gravar no bucket real.");
 }
 
 // PNG 1x1 valido
@@ -53,11 +53,11 @@ describe.skipIf(!temS3)("armazenamento S3 real (Neon)", () => {
       // assina para um tamanho maior do que o corpo que sera enviado
       const up = await arm.gerarUrlUpload({ chave, contentType: "image/png", tamanho: PNG.length + 10 });
       // remove o content-length assinado para o cliente enviar o tamanho real; o Neon deve recusar (assinatura nao confere)
-      const headers = Object.fromEntries(Object.entries(up.headers).filter(([k]) => k.toLowerCase() !== "content-length"));
+      const headers = Object.fromEntries(Object.entries(up.headers ?? {}).filter(([k]) => k.toLowerCase() !== "content-length"));
       const put = await fetch(up.url, {
         method: "PUT",
         headers,
-        body: PNG,
+        body: new Uint8Array(PNG),
         signal: AbortSignal.timeout(20_000),
       });
       expect(put.status).toBeGreaterThanOrEqual(400);

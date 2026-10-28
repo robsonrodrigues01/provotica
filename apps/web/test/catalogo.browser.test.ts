@@ -115,7 +115,7 @@ async function realizarUploadHttp(
       Host: `app.localhost:${PORT}`,
       'content-type': contentType,
     },
-    body: conteudo,
+    body: new Uint8Array(conteudo),
   });
   expect(resPut.status).toBe(200);
 
@@ -260,7 +260,7 @@ describe('Catálogo Público no Navegador (Lupa4 Browser Test)', () => {
     // 5. Inicia Puppeteer com o Chrome real (sem matar processos de outros usuários)
     browser = await puppeteer.launch({
       executablePath: CHROME_PATH,
-      headless: 'new',
+      headless: true,
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
@@ -277,7 +277,7 @@ describe('Catálogo Público no Navegador (Lupa4 Browser Test)', () => {
         console.log('[BROWSER CONSOLE]', msg.type(), text);
       }
     });
-    page.on('pageerror', (err) => console.error('[BROWSER PAGEERROR]', err.message));
+    page.on('pageerror', (err) => console.error('[BROWSER PAGEERROR]', (err as Error).message));
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   }, 120000);
 

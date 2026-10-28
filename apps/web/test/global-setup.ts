@@ -1,8 +1,17 @@
+import { fileURLToPath } from 'node:url';
+import { garantirBancoDeTeste } from '@provotica/db';
 import { subirServidor, limparRelogioTeste, type Servidor } from './helpers/servidor';
 
 let servidor: Servidor | null = null;
 
 export async function setup() {
+  // Os testes do app gravam no banco: recusa a branch de producao do Neon.
+  try {
+    process.loadEnvFile(fileURLToPath(new URL('../../../.env.local', import.meta.url)));
+  } catch {
+    // sem .env.local
+  }
+  garantirBancoDeTeste();
   limparRelogioTeste();
   const porta = Number(process.env.TEST_PORT || 3100);
   const storageUrl = `http://app.localhost:${porta}/api/arquivos`;

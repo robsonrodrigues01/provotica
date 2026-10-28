@@ -104,4 +104,4 @@ export {
   type GravarEmailSaidaDados,
 } from "./billing";
 export * from "./eventos";
-
+export { garantirBancoDeTeste, ENDPOINTS_PRODUCAO } from "./ambiente-teste";

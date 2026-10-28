@@ -27,3 +27,4 @@ Modelos Gerados pelo codex/
 /motor-3d/
 # Capturas que os testes do app web gravam
 apps/web/docs/
+apps/web/.test-server.log

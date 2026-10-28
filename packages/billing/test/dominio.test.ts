@@ -29,7 +29,7 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const assinatura: Assinatura = {
         id: "ass-1",
         lojaId: "loja-1",
-        planoId: "essencial",
+        planoId: "vitrine",
         formaPagamento: "pix",
         status: "aguardando_pagamento",
       };
@@ -40,7 +40,7 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const assinatura: Assinatura = {
         id: "ass-2",
         lojaId: "loja-1",
-        planoId: "essencial",
+        planoId: "vitrine",
         formaPagamento: "cartao",
         status: "cancelada",
       };
@@ -51,7 +51,7 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const assinatura: Assinatura = {
         id: "ass-3",
         lojaId: "loja-1",
-        planoId: "profissional",
+        planoId: "vitrine",
         formaPagamento: "cartao",
         status: "ativa",
         periodoFim: new Date("2026-06-01T00:00:00Z"),
@@ -64,7 +64,7 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const baseAssinatura: Assinatura = {
         id: "ass-atraso",
         lojaId: "loja-1",
-        planoId: "essencial",
+        planoId: "vitrine",
         formaPagamento: "pix",
         status: "em_atraso",
         foraDoArEm,
@@ -98,7 +98,7 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       const baseAssinatura: Assinatura = {
         id: "ass-canc",
         lojaId: "loja-1",
-        planoId: "rede",
+        planoId: "vitrine",
         formaPagamento: "cartao",
         status: "cancelamento_agendado",
         periodoFim,

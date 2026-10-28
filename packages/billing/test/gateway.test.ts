@@ -506,9 +506,9 @@ describe('Gateway de Pagamento (@provotica/billing/gateway)', () => {
       // 1 chamada de lista + 2 chamadas de criacao
       expect(mockFetch).toHaveBeenCalledTimes(3);
 
-      const criados = mockFetch.mock.calls
-        .filter(([url]: [string]) => url.includes('/products/create'))
-        .map(([, opts]: [string, any]) => JSON.parse(opts.body));
+      const criados = (mockFetch.mock.calls as [string, { body: string }][])
+        .filter(([url]) => url.includes('/products/create'))
+        .map(([, opts]) => JSON.parse(opts.body));
       expect(criados).toEqual([
         expect.objectContaining({ externalId: 'plano_vitrine', price: 12990, cycle: 'MONTHLY' }),
         expect.objectContaining({ externalId: 'plano_vitrine_anual', price: 129900, cycle: 'ANNUALLY' }),

@@ -7,7 +7,9 @@
   ],
   "scripts": {
     "dev": "npm run dev -w apps/web",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "puppeteer-core": "^25.14.0"

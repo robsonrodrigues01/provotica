@@ -384,7 +384,7 @@ describe("Catalogo Publico da Fase 3 (@provotica/db)", () => {
       expect(cat).not.toBeNull();
 
       // Checa loja
-      const loja = cat!.loja as Record<string, unknown>;
+      const loja = cat!.loja as unknown as Record<string, unknown>;
       expect("dono_user_id" in loja).toBe(false);
       expect("donoUserId" in loja).toBe(false);
       expect("plano" in loja).toBe(false);
@@ -393,13 +393,13 @@ describe("Catalogo Publico da Fase 3 (@provotica/db)", () => {
       expect("id" in loja).toBe(false);
 
       // Checa config
-      const config = cat!.config as Record<string, unknown>;
+      const config = cat!.config as unknown as Record<string, unknown>;
       expect("loja_id" in config).toBe(false);
       expect("lojaId" in config).toBe(false);
       expect("dono_user_id" in config).toBe(false);
 
       // Checa produto do catalogo
-      const prodCat = cat!.produtos[0] as Record<string, unknown>;
+      const prodCat = cat!.produtos[0] as unknown as Record<string, unknown>;
       expect("loja_id" in prodCat).toBe(false);
       expect("lojaId" in prodCat).toBe(false);
       expect("dono_user_id" in prodCat).toBe(false);
@@ -412,7 +412,7 @@ describe("Catalogo Publico da Fase 3 (@provotica/db)", () => {
         prodA1Id,
       );
       expect(res).not.toBeNull();
-      const prodDetalhes = res!.produto as Record<string, unknown>;
+      const prodDetalhes = res!.produto as unknown as Record<string, unknown>;
       expect("loja_id" in prodDetalhes).toBe(false);
       expect("lojaId" in prodDetalhes).toBe(false);
       expect("dono_user_id" in prodDetalhes).toBe(false);

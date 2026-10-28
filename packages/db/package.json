@@ -9,7 +9,8 @@
   },
   "scripts": {
     "migrate": "tsx src/migrate.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "postgres": "^3.4.9"

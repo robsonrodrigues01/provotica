@@ -3,11 +3,9 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import { GatewaySimulado } from "../src/gateway/simulado";
+import { adicionarDiasUteis, ehDiaUtil, foraDoArEm } from "@provotica/shared";
 import {
   acessoDaAssinatura,
-  adicionarDiasUteis,
-  ehDiaUtil,
-  foraDoArEm,
   PLANOS,
   type Assinatura,
   type Cobranca,
@@ -242,7 +240,7 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
               id: idCounter++,
               lojaId: m.lojaId,
               origem: "pack",
-              tipo: "expiracao_pack",
+              tipo: "expiracao",
               quantidade: -m.quantidade,
               referencia: `Expiracao de pack ${m.id}`,
               chave: `exp_${m.id}`,
@@ -272,7 +270,7 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
         proximaCobrancaEm: dados.proximaCobrancaEm ?? existente?.proximaCobrancaEm ?? null,
         cancelarNoFimDoCiclo: dados.cancelarNoFimDoCiclo ?? existente?.cancelarNoFimDoCiclo ?? false,
         canceladaEm: dados.canceladaEm ?? existente?.canceladaEm ?? null,
-        planoPendenteId: dados.planoPendenteId ?? existente?.planoPendenteId ?? null,
+        planoPendenteId: (dados.planoPendenteId as PlanoId | null | undefined) ?? existente?.planoPendenteId ?? null,
         atrasoDesde: dados.atrasoDesde ?? existente?.atrasoDesde ?? null,
         foraDoArEm: dados.foraDoArEm ?? existente?.foraDoArEm ?? null,
         primeiraCobrancaPagaEm: dados.primeiraCobrancaPagaEm ?? existente?.primeiraCobrancaPagaEm ?? null,
@@ -441,7 +439,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
         async enviarEmail(d) {
           const novo = await repo.registrarAviso(d.lojaId, d.tipo, d.referencia);
           if (!novo) return false;
-          await repo.gravarEmailSaida(d);
+          await repo.gravarEmailSaida({ lojaId: d.lojaId, para: d.para ?? "", assunto: d.assunto, corpo: d.texto });
           return true;
         },
       },
@@ -566,7 +564,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
       lojaId: "loja_4",
       origem: "boas_vindas",
       quantidade: 15,
-      tipo: "inclusao_plano",
+      tipo: "boas_vindas",
       chave: "plano:inicial",
     });
 
@@ -694,7 +692,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(saldo.boasVindas).toBe(10);
     expect(saldo.pack).toBe(10);
     const extrato = await extratoLoja(deps, "loja_canc");
-    expect(extrato.some((m) => m.tipo === "encerramento_plano")).toBe(false);
+    expect(extrato.some((m) => m.tipo === "expiracao")).toBe(false);
   });
 
   it("7. Reativação de assinatura agendada antes do fim do ciclo desfaz o cancelamento", async () => {
@@ -761,7 +759,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
       lojaId: "loja_debito",
       origem: "boas_vindas",
       quantidade: 5,
-      tipo: "inclusao_plano",
+      tipo: "boas_vindas",
       chave: "deb_p1",
     });
     await repo.creditarLoja({

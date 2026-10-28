@@ -18,6 +18,7 @@
     "three": "^0.174.0"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
   }
 }

@@ -51,11 +51,12 @@ export function posicaoDaPonte(
   const indice = 168;
 
   if (marcos instanceof Float32Array || (Array.isArray(marcos) && typeof marcos[0] === 'number')) {
+    const numeros = marcos as ArrayLike<number>;
     const i = indice * 3;
-    if (i + 1 >= marcos.length) return null;
-    const x = marcos[i] * largura;
-    const y = marcos[i + 1] * altura;
-    const z = (marcos[i + 2] ?? 0) * largura;
+    if (i + 1 >= numeros.length) return null;
+    const x = numeros[i] * largura;
+    const y = numeros[i + 1] * altura;
+    const z = (numeros[i + 2] ?? 0) * largura;
     return { x, y, z };
   }
 

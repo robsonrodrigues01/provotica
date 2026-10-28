@@ -21,7 +21,8 @@
     "./a11y.css": "./src/a11y.css"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
     "@provotica/shared": "*",
