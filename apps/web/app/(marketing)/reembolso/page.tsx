@@ -4,7 +4,7 @@ import { TEXTO_POLITICA_REEMBOLSO } from '@provotica/billing';
 import { PaginaLegal } from '../_legal/pagina-legal';
 
 export const metadata: Metadata = {
-  title: 'Política de Reembolso | Provótica',
+  title: 'Política de Reembolso',
   description: 'Conheça os termos, critérios e procedimentos para solicitação de reembolso na Provótica.',
 };
 
@@ -50,17 +50,17 @@ export default function ReembolsoPage() {
       <section>
         <h2>2. Condições para elegibilidade</h2>
         <p>
-          O reembolso integral da primeira cobrança está estritamente condicionado ao não consumo
-          de créditos de 3D:
+          O reembolso integral da primeira cobrança depende de quais créditos de 3D foram usados:
         </p>
         <ul>
           <li>
-            <strong>Nenhum crédito de 3D gerado:</strong> a conta da ótica não pode ter realizado
-            qualquer geração de modelo 3D (conversão de armação em modelo tridimensional).
+            <strong>Créditos de boas-vindas:</strong> cada loja recebe 10 créditos gratuitos, válidos por
+            90 dias. Usar esses créditos não tira o direito ao reembolso.
           </li>
           <li>
-            Caso qualquer crédito de 3D tenha sido utilizado para geração de armação no período, o
-            serviço é considerado usufruído e o valor da primeira mensalidade não é reembolsável.
+            <strong>Créditos comprados:</strong> se qualquer crédito comprado tiver sido usado para gerar
+            o 3D de uma armação, o serviço é considerado usufruído e a primeira cobrança não é
+            reembolsável.
           </li>
           <li>
             A solicitação deve ser realizada dentro do limite improrrogável de 7 dias corridos após o
@@ -109,7 +109,7 @@ export default function ReembolsoPage() {
         </p>
         <p>
           Uma vez verificado o cumprimento dos requisitos (solicitação em até 7 dias corridos e nenhum
-          crédito de 3D consumido), o estorno é autorizado e processado junto ao intermediador financeiro
+          crédito comprado consumido), o estorno é autorizado e processado junto ao intermediador financeiro
           AbacatePay.
         </p>
       </section>

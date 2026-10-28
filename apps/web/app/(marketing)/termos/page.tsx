@@ -4,7 +4,7 @@ import { urlSite } from '@provotica/shared';
 import { PaginaLegal } from '../_legal/pagina-legal';
 
 export const metadata: Metadata = {
-  title: 'Termos de Uso | Provótica',
+  title: 'Termos de Uso',
   description: 'Termos e condições gerais de contratação e uso da plataforma Provótica.',
 };
 

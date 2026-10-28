@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PaginaLegal } from '../_legal/pagina-legal';
 
 export const metadata: Metadata = {
-  title: 'Política de Privacidade | Provótica',
+  title: 'Política de Privacidade',
   description: 'Conheça como a Provótica protege seus dados e garante privacidade absoluta na prova virtual.',
 };
 
