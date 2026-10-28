@@ -36,8 +36,8 @@ for(const page of ['index.html','provador.html']){
   for(const element of document.querySelectorAll('[src], [href]')){
     const value=element.getAttribute('src') || element.getAttribute('href');
     if(!value || value.startsWith('#'))continue;
-    // Area do lojista no app web do provotica, fora da demonstracao estatica.
-    if(value==='/lojistas')continue;
+    // Paginas do app web do provotica, fora da demonstracao estatica.
+    if(['/lojistas','/termos','/privacidade','/reembolso'].includes(value))continue;
     if(/^https?:/.test(value)){
       assert(value.startsWith('https://wa.me/5551999884374'),`Unapproved external page destination: ${value}`);continue;
     }

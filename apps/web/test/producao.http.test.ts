@@ -82,7 +82,7 @@ describe('Testes de Produção HTTP (Producao)', () => {
 
   describe('Cabeçalhos de segurança (next.config.ts headers)', () => {
     it('deve incluir cabecalhos obrigatorios na resposta da landing page', async () => {
-      const res = await requisitar('/', {
+      const res = await requisitar('/demo/index.html', {
         host: `localhost:${PORT}`,
       });
       expect(res.status).toBe(200);

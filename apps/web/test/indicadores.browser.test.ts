@@ -131,7 +131,7 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
         senha: 'SenhaForte123!',
         whatsapp: '11977770001',
         slug,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resCad.status).toBeOneOf([200, 201]);

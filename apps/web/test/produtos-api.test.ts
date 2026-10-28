@@ -136,7 +136,7 @@ beforeAll(async () => {
     nome: 'Ótica Teste API',
     whatsapp: '11988887777',
     slug,
-    plano: 'essencial',
+    plano: 'vitrine',
   });
   lojasParaLimpar.add(lojaId);
   testLoja = { id: lojaId, slug };
@@ -477,9 +477,8 @@ describe('Rotas de API Fase 2 (Ponte)', () => {
     });
   });
 
-  describe('Limite do Plano (409)', () => {
-    it('Deve retornar 409 { codigo: "limite_do_plano", mensagem: "Limite do plano atingido" } ao exceder limite', async () => {
-      // Plano essencial permite no maximo 20 armacoes.
+  describe('Sem limite de armacoes', () => {
+    it('Deve aceitar a 21a armacao no plano Vitrine', async () => {
       // Preenchemos ate atingir 20 produtos via conexao do dono:
       const prodsAtuais = await sqlDono<{ count: string }[]>`
         SELECT count(*) AS count FROM produtos WHERE loja_id = ${testLoja.id}
@@ -526,10 +525,7 @@ describe('Rotas de API Fase 2 (Ponte)', () => {
       });
 
       const res21 = await postProdutos(req21);
-      expect(res21.status).toBe(409);
-      const data21 = await res21.json();
-      expect(data21.codigo).toBe('limite_do_plano');
-      expect(data21.mensagem).toBe('Limite do plano atingido');
+      expect(res21.status).toBe(201);
     });
   });
 });

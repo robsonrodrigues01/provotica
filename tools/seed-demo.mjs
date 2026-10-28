@@ -165,7 +165,7 @@ async function main() {
       senha: SENHA,
       whatsapp: '5551999990000',
       slug: SLUG,
-      plano: 'profissional',
+      plano: 'vitrine',
     }),
   });
 

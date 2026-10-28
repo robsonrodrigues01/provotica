@@ -158,7 +158,7 @@ describe('Fase 6: Testes HTTP de Indicadores (/api/indicadores)', () => {
         senha: 'SenhaForte123!',
         whatsapp: '11988880001',
         slug: slugA,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resA.status).toBeOneOf([200, 201]);
@@ -185,7 +185,7 @@ describe('Fase 6: Testes HTTP de Indicadores (/api/indicadores)', () => {
         senha: 'SenhaForte123!',
         whatsapp: '11988880002',
         slug: slugB,
-        plano: 'profissional',
+        plano: 'vitrine',
       },
     });
     expect(resB.status).toBeOneOf([200, 201]);

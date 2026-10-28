@@ -113,7 +113,7 @@ describe('Fase 6: final.vazamento.http.test.ts - Auditoria Final de Vazamento de
         senha: 'SenhaSegura123!',
         whatsapp: whatsappA,
         slug: slugA,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect([200, 201]).toContain(resCadA.status);
@@ -162,7 +162,7 @@ describe('Fase 6: final.vazamento.http.test.ts - Auditoria Final de Vazamento de
         senha: 'SenhaSegura123!',
         whatsapp: whatsappB,
         slug: slugB,
-        plano: 'profissional',
+        plano: 'vitrine',
       },
     });
     expect([200, 201]).toContain(resCadB.status);

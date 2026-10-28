@@ -12,6 +12,7 @@ import {
   type TipoEventoGateway,
 } from './tipos';
 import { ABACATEPAY_CHAVE_PUBLICA_WEBHOOK } from './webhook';
+import { PLANOS } from '../planos';
 
 export interface GatewaySimuladoOpcoes {
   relogio?: () => Date;
@@ -64,10 +65,8 @@ export interface EventoSimuladoAssinado {
 }
 
 const PRECOS_PLANOS: Record<PlanoId, number> = {
-  essencial: 19900,
-  profissional: 29900,
-  rede: 49900,
-  ilimitado: 79900,
+  vitrine: PLANOS.vitrine.precoCentavos,
+  vitrine_anual: PLANOS.vitrine_anual.precoCentavos,
 };
 
 export class GatewaySimulado implements GatewayPagamento {
@@ -120,10 +119,8 @@ export class GatewaySimulado implements GatewayPagamento {
 
   async garantirProdutosDosPlanos(): Promise<Record<PlanoId, { produtoId: string }>> {
     return {
-      essencial: { produtoId: 'prod_sim_essencial' },
-      profissional: { produtoId: 'prod_sim_profissional' },
-      rede: { produtoId: 'prod_sim_rede' },
-      ilimitado: { produtoId: 'prod_sim_ilimitado' },
+      vitrine: { produtoId: 'prod_sim_vitrine' },
+      vitrine_anual: { produtoId: 'prod_sim_vitrine_anual' },
     };
   }
 
@@ -246,7 +243,7 @@ export class GatewaySimulado implements GatewayPagamento {
     switch (tipo) {
       case 'assinatura_ativada': {
         eventName = 'subscription.completed';
-        const valor = dados.valorCentavos ?? 19900;
+        const valor = dados.valorCentavos ?? PLANOS.vitrine.precoCentavos;
         dataPayload = {
           subscription: {
             id: dados.assinaturaId || `subs_sim_${this.contador++}`,
@@ -288,7 +285,7 @@ export class GatewaySimulado implements GatewayPagamento {
 
       case 'assinatura_renovada': {
         eventName = 'subscription.renewed';
-        const valor = dados.valorCentavos ?? 19900;
+        const valor = dados.valorCentavos ?? PLANOS.vitrine.precoCentavos;
         dataPayload = {
           subscription: {
             id: dados.assinaturaId || 'subs_sim_1',
@@ -332,7 +329,7 @@ export class GatewaySimulado implements GatewayPagamento {
         dataPayload = {
           subscription: {
             id: dados.assinaturaId || 'subs_sim_1',
-            amount: dados.valorCentavos ?? 19900,
+            amount: dados.valorCentavos ?? PLANOS.vitrine.precoCentavos,
             currency: 'BRL',
             method: 'CARD',
             status: 'ACTIVE',
@@ -355,7 +352,7 @@ export class GatewaySimulado implements GatewayPagamento {
         dataPayload = {
           subscription: {
             id: dados.assinaturaId || 'subs_sim_1',
-            amount: dados.valorCentavos ?? 19900,
+            amount: dados.valorCentavos ?? PLANOS.vitrine.precoCentavos,
             currency: 'BRL',
             method: 'CARD',
             status: 'CANCELLED',
@@ -378,7 +375,7 @@ export class GatewaySimulado implements GatewayPagamento {
           id: `subu_sim_${this.contador++}`,
           subscriptionId: dados.assinaturaId || 'subs_sim_1',
           status: 'PENDING',
-          productId: dados.novoProdutoId || 'prod_sim_profissional',
+          productId: dados.novoProdutoId || 'prod_sim_vitrine',
           quantity: 1,
           newAmount: dados.valorCentavos ?? 29900,
           requestedAt: this.agora().toISOString(),
@@ -389,7 +386,7 @@ export class GatewaySimulado implements GatewayPagamento {
 
       case 'pix_pago': {
         eventName = 'transparent.completed';
-        const valor = dados.valorCentavos ?? 19900;
+        const valor = dados.valorCentavos ?? PLANOS.vitrine.precoCentavos;
         dataPayload = {
           transparent: {
             id: dados.cobrancaId || `pix_char_sim_${this.contador++}`,
@@ -418,7 +415,7 @@ export class GatewaySimulado implements GatewayPagamento {
           transparent: {
             id: dados.cobrancaId || `pix_char_sim_${this.contador++}`,
             externalId: dados.externoId || null,
-            amount: dados.valorCentavos ?? 19900,
+            amount: dados.valorCentavos ?? PLANOS.vitrine.precoCentavos,
             status: 'REFUNDED',
           },
           reason: dados.motivo || 'Reembolso solicitado pelo cliente',
@@ -436,7 +433,7 @@ export class GatewaySimulado implements GatewayPagamento {
           checkout: {
             id: dados.cobrancaId || `bill_sim_${this.contador++}`,
             externalId: dados.externoId || null,
-            amount: dados.valorCentavos ?? 19900,
+            amount: dados.valorCentavos ?? PLANOS.vitrine.precoCentavos,
             status: 'PAID',
           },
           reason: dados.motivo || 'Reembolso de checkout',
@@ -487,7 +484,7 @@ export class GatewaySimulado implements GatewayPagamento {
       sub.status = 'CANCELLED';
       sub.canceladaPor = 'max_payment_retries_exceeded';
     }
-    const valorCentavos = sub ? PRECOS_PLANOS[sub.planoId] : 19900;
+    const valorCentavos = sub ? PRECOS_PLANOS[sub.planoId] : PLANOS.vitrine.precoCentavos;
     return this.emitirEvento('assinatura_cancelada', {
       assinaturaId,
       canceladaPor: 'max_payment_retries_exceeded',
@@ -498,7 +495,7 @@ export class GatewaySimulado implements GatewayPagamento {
 
   simularRenovacao(assinaturaId: string): EventoSimuladoAssinado {
     const sub = this.assinaturas.get(assinaturaId);
-    const valorCentavos = sub ? PRECOS_PLANOS[sub.planoId] : 19900;
+    const valorCentavos = sub ? PRECOS_PLANOS[sub.planoId] : PLANOS.vitrine.precoCentavos;
     return this.emitirEvento('assinatura_renovada', {
       assinaturaId,
       valorCentavos,

@@ -104,7 +104,7 @@ describe('Fase 5: Testes no Navegador Real (Chrome/Puppeteer - Lupa6)', () => {
         senha: 'SenhaSegura123!',
         whatsapp: '11988889999',
         slug,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resCad.status).toBeOneOf([200, 201]);

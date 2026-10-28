@@ -238,7 +238,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
       senha: senhaPadrao,
       whatsapp: whatsappA,
       slug: slugA,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resA.status).toBeOneOf([200, 201]);
     cookiesA = extrairCookies(resA);
@@ -258,7 +258,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
       senha: senhaPadrao,
       whatsapp: whatsappB,
       slug: slugB,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resB.status).toBeOneOf([200, 201]);
     cookiesB = extrairCookies(resB);
@@ -278,7 +278,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
       senha: senhaPadrao,
       whatsapp: '31999998888',
       slug: slugVazia,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resVazia.status).toBeOneOf([200, 201]);
     const usersVazia = await sqlOwner`SELECT id FROM neon_auth."user" WHERE email = ${emailVazia}`;
@@ -295,7 +295,7 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
       senha: senhaPadrao,
       whatsapp: '41988887777',
       slug: slugTrocaOriginal,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resTroca.status).toBeOneOf([200, 201]);
     cookiesTroca = extrairCookies(resTroca);

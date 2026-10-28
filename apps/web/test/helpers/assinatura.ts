@@ -7,11 +7,11 @@ export async function liberarLojaParaTeste(sql: any, lojaId: string): Promise<vo
       periodo_inicio, periodo_fim, creditos_plano_entregues
     )
     VALUES (
-      ${lojaId}::uuid, 'ilimitado', 'cortesia', 'ativa',
+      ${lojaId}::uuid, 'vitrine', 'cortesia', 'ativa',
       now(), now() + interval '100 years', true
     )
     ON CONFLICT (loja_id) DO UPDATE SET
-      plano_id = 'ilimitado', forma_pagamento = 'cortesia', status = 'ativa',
+      plano_id = 'vitrine', forma_pagamento = 'cortesia', status = 'ativa',
       periodo_inicio = now(), periodo_fim = now() + interval '100 years',
       cancelar_no_fim_do_ciclo = false, creditos_plano_entregues = true
   `;

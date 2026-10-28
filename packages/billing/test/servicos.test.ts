@@ -47,7 +47,7 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
   const cobrancasPorExterno = new Map<string, Cobranca>();
   const movimentos: MovimentoCredito[] = [];
   const movimentosChave = new Set<string>();
-  const debitosResultado = new Map<string, { ok: boolean; usadosPlano: number; usadosPack: number; debitos: MovimentoCredito[] }>();
+  const debitosResultado = new Map<string, { ok: boolean; usadosBoasVindas: number; usadosPack: number; debitos: MovimentoCredito[] }>();
   const debitosDevolvidos = new Set<string>();
   const devolucoesChave = new Set<string>();
   const pedidosReembolso: PedidoReembolso[] = [];
@@ -64,7 +64,7 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
 
     async saldoDaLoja(lojaId: string): Promise<SaldoCreditos> {
       const agora = relogio();
-      let plano = 0;
+      let boasVindas = 0;
       let pack = 0;
 
       for (const m of movimentos) {
@@ -74,17 +74,17 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
           if (exp.getTime() <= agora.getTime()) continue;
         }
 
-        if (m.origem === "plano") {
-          plano += m.quantidade;
+        if (m.origem === "boas_vindas") {
+          boasVindas += m.quantidade;
         } else if (m.origem === "pack") {
           pack += m.quantidade;
         }
       }
 
       return {
-        plano: Math.max(0, plano),
+        boasVindas: Math.max(0, boasVindas),
         pack: Math.max(0, pack),
-        total: Math.max(0, plano) + Math.max(0, pack),
+        total: Math.max(0, boasVindas) + Math.max(0, pack),
       };
     },
 
@@ -135,7 +135,7 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
     async debitarCreditos(dados) {
       if (debitosResultado.has(dados.chave)) {
         const res = debitosResultado.get(dados.chave)!;
-        return { ok: res.ok, usadosPlano: res.usadosPlano, usadosPack: res.usadosPack };
+        return { ok: res.ok, usadosBoasVindas: res.usadosBoasVindas, usadosPack: res.usadosPack };
       }
 
       const saldo = await this.saldoDaLoja(dados.lojaId);
@@ -143,19 +143,19 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
         throw new Error("saldo_insuficiente");
       }
 
-      const usadosPlano = Math.min(saldo.plano, dados.quantidade);
-      const usadosPack = dados.quantidade - usadosPlano;
+      const usadosBoasVindas = Math.min(saldo.boasVindas, dados.quantidade);
+      const usadosPack = dados.quantidade - usadosBoasVindas;
       const movsCriados: MovimentoCredito[] = [];
 
-      if (usadosPlano > 0) {
+      if (usadosBoasVindas > 0) {
         const m: MovimentoCredito = {
           id: idCounter++,
           lojaId: dados.lojaId,
-          origem: "plano",
+          origem: "boas_vindas",
           tipo: "consumo",
-          quantidade: -usadosPlano,
+          quantidade: -usadosBoasVindas,
           referencia: dados.referencia,
-          chave: `${dados.chave}:plano`,
+          chave: `${dados.chave}:boas_vindas`,
           expiraEm: null,
           criadoEm: relogio(),
         };
@@ -179,9 +179,9 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
         movsCriados.push(m);
       }
 
-      const res = { ok: true, usadosPlano, usadosPack, debitos: movsCriados };
+      const res = { ok: true, usadosBoasVindas, usadosPack, debitos: movsCriados };
       debitosResultado.set(dados.chave, res);
-      return { ok: true, usadosPlano, usadosPack };
+      return { ok: true, usadosBoasVindas, usadosPack };
     },
 
     async devolverCreditos(dados): Promise<boolean> {
@@ -200,15 +200,15 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
       devolucoesChave.add(dados.chaveDevolucao);
       debitosDevolvidos.add(dados.chaveDebito);
 
-      if (debitoRegistrado.usadosPlano > 0) {
+      if (debitoRegistrado.usadosBoasVindas > 0) {
         movimentos.push({
           id: idCounter++,
           lojaId: dados.lojaId,
-          origem: "plano",
+          origem: "boas_vindas",
           tipo: "devolucao",
-          quantidade: debitoRegistrado.usadosPlano,
+          quantidade: debitoRegistrado.usadosBoasVindas,
           referencia: `Devolucao de ${dados.chaveDebito}`,
-          chave: `${dados.chaveDevolucao}:plano`,
+          chave: `${dados.chaveDevolucao}:boas_vindas`,
           expiraEm: null,
           criadoEm: relogio(),
         });
@@ -231,33 +231,7 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
       return true;
     },
 
-    async encerrarCreditosDoPlano(lojaId: string, chave: string): Promise<void> {
-      const saldo = await this.saldoDaLoja(lojaId);
-      const agora = relogio();
-
-      if (saldo.plano > 0) {
-        movimentos.push({
-          id: idCounter++,
-          lojaId,
-          origem: "plano",
-          tipo: "encerramento_plano",
-          quantidade: -saldo.plano,
-          referencia: "Cancelamento da assinatura",
-          chave,
-          expiraEm: null,
-          criadoEm: agora,
-        });
-      }
-
-      const expiraEm12Meses = new Date(agora.getTime() + 365 * 24 * 60 * 60 * 1000);
-      for (const m of movimentos) {
-        if (m.lojaId === lojaId && m.origem === "pack" && !m.expiraEm) {
-          m.expiraEm = expiraEm12Meses;
-        }
-      }
-    },
-
-    async expirarPacksVencidos(agoraParam?: Date): Promise<number> {
+    async expirarCreditosVencidos(agoraParam?: Date): Promise<number> {
       const agora = agoraParam ?? relogio();
       let count = 0;
       for (const m of movimentos) {
@@ -422,10 +396,10 @@ function criarRepositorioMemoria(relogio: () => Date): RepositorioBilling & {
       return Array.from(assinaturas.values()).filter((a) => a.status !== "cancelada");
     },
 
-    async contarCreditosConsumidos(lojaId: string): Promise<number> {
+    async contarCreditosCompradosConsumidos(lojaId: string): Promise<number> {
       let total = 0;
       for (const m of movimentos) {
-        if (m.lojaId === lojaId && m.tipo === "consumo") {
+        if (m.lojaId === lojaId && m.tipo === "consumo" && m.origem === "pack") {
           total += Math.abs(m.quantidade);
         }
       }
@@ -482,7 +456,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
   it("1. Contratação Pix cria assinatura aguardando_pagamento e cobrança pendente", async () => {
     const res = await contratarAssinatura(deps, {
       lojaId: "loja_1",
-      planoId: "essencial",
+      planoId: "vitrine",
       forma: "pix",
       cliente: {
         nome: "Otica Visao",
@@ -493,7 +467,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(res.tipo).toBe("pix");
     if (res.tipo === "pix") {
       expect(res.cobranca.status).toBe("pendente");
-      expect(res.cobranca.valorCentavos).toBe(19900);
+      expect(res.cobranca.valorCentavos).toBe(12990);
       expect(res.cobranca.brCode).toBeDefined();
     }
 
@@ -503,10 +477,10 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(acessoDaAssinatura(ass, agoraDate)).toBe("aguardando_pagamento");
   });
 
-  it("2. Webhook de pagamento confirmado libera painel e entrega créditos do plano", async () => {
+  it("2. Primeira mensalidade paga libera painel e entrega 10 créditos de boas-vindas por 90 dias", async () => {
     const cont = await contratarAssinatura(deps, {
       lojaId: "loja_2",
-      planoId: "profissional",
+      planoId: "vitrine",
       forma: "pix",
       cliente: { nome: "Maria", email: "maria@otica.com.br" },
     });
@@ -517,7 +491,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     const evento = gateway.emitirEvento("pix_pago", {
       cobrancaId: cont.cobranca.gatewayId!,
       externoId: cont.cobranca.externoId!,
-      valorCentavos: 29900,
+      valorCentavos: 12990,
     });
 
     const resp = await processarWebhook(deps, evento);
@@ -528,17 +502,23 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(ass?.creditosPlanoEntregues).toBe(true);
     expect(acessoDaAssinatura(ass, agoraDate)).toBe("liberado");
 
-    // Plano profissional inclui 60 creditos
+    // Primeira mensalidade paga entrega 10 creditos de boas-vindas que vencem em 90 dias
     const saldo = await saldoLoja(deps, "loja_2");
-    expect(saldo.plano).toBe(60);
+    expect(saldo.boasVindas).toBe(10);
     expect(saldo.pack).toBe(0);
-    expect(saldo.total).toBe(60);
+    expect(saldo.total).toBe(10);
+
+    const [boasVindas] = await extratoLoja(deps, "loja_2");
+    expect(boasVindas.tipo).toBe("boas_vindas");
+    expect(new Date(boasVindas.expiraEm as Date).getTime()).toBe(
+      agoraDate.getTime() + 90 * 24 * 60 * 60 * 1000
+    );
   });
 
   it("3. Webhook repetido não duplica créditos (idempotência estrita)", async () => {
     const cont = await contratarAssinatura(deps, {
       lojaId: "loja_3",
-      planoId: "essencial",
+      planoId: "vitrine",
       forma: "pix",
       cliente: { nome: "Joao", email: "joao@otica.com.br" },
     });
@@ -555,23 +535,23 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(resp1.status).toBe(200);
 
     const saldo1 = await saldoLoja(deps, "loja_3");
-    expect(saldo1.plano).toBe(20);
+    expect(saldo1.boasVindas).toBe(10);
 
     // 2o envio do MESMO webhook
     const resp2 = await processarWebhook(deps, evento);
     expect(resp2.status).toBe(200);
     expect(resp2.corpo.repetido).toBe(true);
 
-    // Saldo permanece 20
+    // Saldo permanece 10
     const saldo2 = await saldoLoja(deps, "loja_3");
-    expect(saldo2.plano).toBe(20);
-    expect(saldo2.total).toBe(20);
+    expect(saldo2.boasVindas).toBe(10);
+    expect(saldo2.total).toBe(10);
   });
 
   it("4. Renovação não dá créditos novos e estende período", async () => {
     await repo.salvarAssinatura({
       lojaId: "loja_4",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "cartao",
       status: "ativa",
       gatewayAssinaturaId: "subs_cartao_4",
@@ -584,7 +564,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     // Saldo inicial de 15 creditos
     await repo.creditarLoja({
       lojaId: "loja_4",
-      origem: "plano",
+      origem: "boas_vindas",
       quantidade: 15,
       tipo: "inclusao_plano",
       chave: "plano:inicial",
@@ -592,14 +572,14 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
 
     const eventoRenovacao = gateway.emitirEvento("assinatura_renovada", {
       assinaturaId: "subs_cartao_4",
-      valorCentavos: 19900,
+      valorCentavos: 12990,
     });
 
     const resp = await processarWebhook(deps, eventoRenovacao);
     expect(resp.status).toBe(200);
 
     const saldo = await saldoLoja(deps, "loja_4");
-    expect(saldo.plano).toBe(15); // Nao ganhou novos creditos
+    expect(saldo.boasVindas).toBe(15); // Nao ganhou novos creditos
 
     const ass = await repo.assinaturaDaLoja("loja_4");
     expect(ass?.status).toBe("ativa");
@@ -615,7 +595,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
 
     await repo.salvarAssinatura({
       lojaId: "loja_atraso",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "cartao",
       status: "ativa",
       gatewayAssinaturaId: "subs_atraso_1",
@@ -665,7 +645,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     // Assinatura ativa com periodoFim em 2026-11-01
     await repo.salvarAssinatura({
       lojaId: "loja_canc",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "cartao",
       status: "ativa",
       gatewayAssinaturaId: "subs_canc_1",
@@ -674,10 +654,10 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
 
     await repo.creditarLoja({
       lojaId: "loja_canc",
-      origem: "plano",
-      quantidade: 20,
-      tipo: "inclusao_plano",
-      chave: "plano:canc",
+      origem: "boas_vindas",
+      quantidade: 10,
+      tipo: "boas_vindas",
+      chave: "boas_vindas:canc",
     });
 
     await repo.creditarLoja({
@@ -700,7 +680,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     const resRotina1 = await aplicarCancelamentosVencidos(deps, agoraDate);
     expect(resRotina1.canceladas).toBe(0);
 
-    // 2. Fim do ciclo alcancado: rotina cancela, encerra creditos do plano e preserva packs por 12 meses
+    // 2. Fim do ciclo alcancado: rotina cancela a assinatura
     agoraDate = new Date("2026-11-01T01:00:00Z");
     const resRotina2 = await aplicarCancelamentosVencidos(deps, agoraDate);
     expect(resRotina2.canceladas).toBe(1);
@@ -709,17 +689,18 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(assFinal?.status).toBe("cancelada");
     expect(acessoDaAssinatura(assFinal, agoraDate)).toBe("fora_do_ar");
 
-    // Saldo: plano zerado, pack de 10 mantido com expiracao em +12 meses
+    // Cancelar nao mexe nos creditos: cada lote vence pela propria validade
     const saldo = await saldoLoja(deps, "loja_canc");
-    expect(saldo.plano).toBe(0);
+    expect(saldo.boasVindas).toBe(10);
     expect(saldo.pack).toBe(10);
-    expect(saldo.total).toBe(10);
+    const extrato = await extratoLoja(deps, "loja_canc");
+    expect(extrato.some((m) => m.tipo === "encerramento_plano")).toBe(false);
   });
 
   it("7. Reativação de assinatura agendada antes do fim do ciclo desfaz o cancelamento", async () => {
     await repo.salvarAssinatura({
       lojaId: "loja_reativa",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "cartao",
       status: "cancelamento_agendado",
       cancelarNoFimDoCiclo: true,
@@ -734,7 +715,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
   it("8. Compra de pack soma saldo de pack e é idempotente", async () => {
     await repo.salvarAssinatura({
       lojaId: "loja_pack",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "pix",
       status: "ativa",
     });
@@ -760,6 +741,14 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     let saldo = await saldoLoja(deps, "loja_pack");
     expect(saldo.pack).toBe(20);
 
+    // Creditos comprados vencem 12 meses depois da compra
+    const [compra] = await extratoLoja(deps, "loja_pack");
+    expect(compra.tipo).toBe("compra_pack");
+    const vence = new Date(compra.expiraEm as Date);
+    expect(vence.toISOString()).toBe(
+      new Date(Date.UTC(agoraDate.getUTCFullYear() + 1, agoraDate.getUTCMonth(), agoraDate.getUTCDate(), agoraDate.getUTCHours(), agoraDate.getUTCMinutes(), agoraDate.getUTCSeconds())).toISOString()
+    );
+
     // Reenvio do webhook nao duplica
     await processarWebhook(deps, evento);
     saldo = await saldoLoja(deps, "loja_pack");
@@ -770,7 +759,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     // 5 creditos de plano e 10 de pack
     await repo.creditarLoja({
       lojaId: "loja_debito",
-      origem: "plano",
+      origem: "boas_vindas",
       quantidade: 5,
       tipo: "inclusao_plano",
       chave: "deb_p1",
@@ -792,11 +781,11 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     });
 
     expect(resDebito.ok).toBe(true);
-    expect(resDebito.usadosPlano).toBe(5);
+    expect(resDebito.usadosBoasVindas).toBe(5);
     expect(resDebito.usadosPack).toBe(2);
 
     let saldo = await saldoLoja(deps, "loja_debito");
-    expect(saldo.plano).toBe(0);
+    expect(saldo.boasVindas).toBe(0);
     expect(saldo.pack).toBe(8);
     expect(saldo.total).toBe(8);
 
@@ -809,7 +798,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     expect(devolvido1).toBe(true);
 
     saldo = await saldoLoja(deps, "loja_debito");
-    expect(saldo.plano).toBe(5);
+    expect(saldo.boasVindas).toBe(5);
     expect(saldo.pack).toBe(10);
     expect(saldo.total).toBe(15);
 
@@ -831,7 +820,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
 
     await repo.salvarAssinatura({
       lojaId: "loja_reemb",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "pix",
       status: "ativa",
       primeiraCobrancaPagaEm: primeiraPaga,
@@ -840,7 +829,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     await repo.registrarCobranca({
       lojaId: "loja_reemb",
       tipo: "assinatura",
-      valorCentavos: 19900,
+      valorCentavos: 12990,
       status: "paga",
       pagaEm: primeiraPaga,
     });
@@ -853,23 +842,39 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     const fila = await repo.pedidosReembolsoDaLoja("loja_reemb");
     expect(fila.length).toBe(1);
 
-    // Se houver credito consumido, rejeita
+    // Usar so creditos de boas-vindas nao tira o direito
     await repo.creditarLoja({
       lojaId: "loja_reemb",
-      origem: "plano",
+      origem: "boas_vindas",
       quantidade: 10,
-      tipo: "inclusao_plano",
+      tipo: "boas_vindas",
+    });
+    await debitarCreditos(deps, {
+      lojaId: "loja_reemb",
+      quantidade: 10,
+      referencia: "uso",
+      chave: "uso_1",
+    });
+    const ped2 = await pedirReembolso(deps, "loja_reemb", "So usei as boas-vindas");
+    expect(ped2.status).toBe("pendente");
+
+    // Usar credito comprado tira o direito
+    await repo.creditarLoja({
+      lojaId: "loja_reemb",
+      origem: "pack",
+      quantidade: 5,
+      tipo: "compra_pack",
     });
     await debitarCreditos(deps, {
       lojaId: "loja_reemb",
       quantidade: 1,
       referencia: "uso",
-      chave: "uso_1",
+      chave: "uso_2",
     });
 
     await expect(
       pedirReembolso(deps, "loja_reemb", "Quero reembolso")
-    ).rejects.toThrow(/consumidos/);
+    ).rejects.toThrow(/comprado/);
 
     // Se ultrapassar 7 dias, rejeita
     agoraDate = new Date("2026-10-28T10:00:00Z"); // 10 dias depois
@@ -878,26 +883,19 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     ).rejects.toThrow();
   });
 
-  it("11. Troca de plano respeita limite de armações cadastradas", async () => {
+  it("11. Troca entre mensal e anual não depende de quantas armações a loja tem", async () => {
     await repo.salvarAssinatura({
       lojaId: "loja_troca",
-      planoId: "profissional", // limite 60
+      planoId: "vitrine",
       formaPagamento: "cartao",
       status: "ativa",
       gatewayAssinaturaId: "subs_troca_1",
     });
 
-    // Loja tem 35 armacoes cadastradas
-    repo.contagemProdutosMap.set("loja_troca", 35);
+    repo.contagemProdutosMap.set("loja_troca", 900);
 
-    // Downgrade para Essencial (limite 20) deve falhar
-    await expect(
-      trocarPlano(deps, "loja_troca", "essencial")
-    ).rejects.toThrow(/permite 20/);
-
-    // Upgrade para Rede (limite 150) deve passar com sucesso
-    const atualizada = await trocarPlano(deps, "loja_troca", "rede");
-    expect(atualizada.planoPendenteId).toBe("rede");
+    const atualizada = await trocarPlano(deps, "loja_troca", "vitrine_anual");
+    expect(atualizada.planoPendenteId).toBe("vitrine_anual");
   });
 
   it("12. Rotina de Pix mensal dispara cobrança 5 dias antes e avisa uma única vez", async () => {
@@ -906,7 +904,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
 
     await repo.salvarAssinatura({
       lojaId: "loja_pix_job",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "pix",
       status: "ativa",
       periodoFim: vencimento,
@@ -938,7 +936,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
 
     await repo.salvarAssinatura({
       lojaId: "loja_vencida",
-      planoId: "essencial",
+      planoId: "vitrine",
       formaPagamento: "pix",
       status: "ativa",
       periodoFim: vencido,
@@ -958,7 +956,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
   it("14. Estado do plano agrega todos os dados para visualização da tela", async () => {
     await repo.salvarAssinatura({
       lojaId: "loja_estado",
-      planoId: "rede",
+      planoId: "vitrine",
       formaPagamento: "cartao",
       status: "ativa",
       periodoFim: new Date("2026-11-19T00:00:00Z"),
@@ -967,7 +965,7 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     repo.contagemProdutosMap.set("loja_estado", 12);
 
     const estado = await estadoDoPlano(deps, "loja_estado");
-    expect(estado.planoId).toBe("rede");
+    expect(estado.planoId).toBe("vitrine");
     expect(estado.acesso).toBe("liberado");
     expect(estado.produtosDaLoja).toBe(12);
     expect(estado.textoPoliticaReembolso).toContain("Reembolso integral");

@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const corpo = await request.json();
-    const planoId = (corpo.planoId as PlanoId) || 'essencial';
+    const planoId = (corpo.planoId as PlanoId) || 'vitrine';
     const forma = (corpo.forma as 'cartao' | 'pix') || 'pix';
 
     const usuario = sessaoLoja.sessao.usuario;

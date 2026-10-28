@@ -128,7 +128,7 @@ describe("Gestao de Lojas (Fase 1)", () => {
         nome: "Otica Visao Clara",
         whatsapp: "5511988887777",
         slug,
-        plano: "essencial",
+        plano: "vitrine",
       });
 
       lojasParaLimpar.add(lojaId);
@@ -140,7 +140,7 @@ describe("Gestao de Lojas (Fase 1)", () => {
       expect(loja?.id).toBe(lojaId);
       expect(loja?.slug).toBe(slug);
       expect(loja?.nome).toBe("Otica Visao Clara");
-      expect(loja?.plano).toBe("essencial");
+      expect(loja?.plano).toBe("vitrine");
       expect(loja?.whatsapp).toBe("5511988887777");
 
       // Verifica se configuracoes_loja foi criada

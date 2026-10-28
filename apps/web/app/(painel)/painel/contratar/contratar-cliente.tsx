@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { CREDITOS_BOAS_VINDAS, PLANOS } from '@provotica/billing/planos';
 
 interface CobrancaDados {
   id: string;
@@ -30,8 +31,8 @@ export function ContratarCliente({
   ehModoTeste,
   nomeLoja,
 }: ContratarClienteProps) {
-  const [planoId, setPlanoId] = useState<'essencial' | 'profissional'>(
-    planoInicialId === 'profissional' ? 'profissional' : 'essencial'
+  const [planoId, setPlanoId] = useState<'vitrine' | 'vitrine_anual'>(
+    planoInicialId === 'vitrine_anual' ? 'vitrine_anual' : 'vitrine'
   );
   const [forma, setForma] = useState<'pix' | 'cartao'>('pix');
   const [cobranca, setCobranca] = useState<CobrancaDados | null>(cobrancaInicial);
@@ -47,20 +48,8 @@ export function ContratarCliente({
 
   // Informacoes dos planos
   const planosInfo = {
-    essencial: {
-      nome: 'Essencial',
-      precoCentavos: 19900,
-      creditosInclusos: 20,
-      limiteArmacoes: 20,
-      descricao: 'Ideal para óticas que estão iniciando no digital.',
-    },
-    profissional: {
-      nome: 'Profissional',
-      precoCentavos: 29900,
-      creditosInclusos: 60,
-      limiteArmacoes: 60,
-      descricao: 'Para óticas com catálogo amplo e alto volume de clientes.',
-    },
+    vitrine: { ...PLANOS.vitrine, ciclo: 'mês' },
+    vitrine_anual: { ...PLANOS.vitrine_anual, ciclo: 'ano' },
   };
 
   const planoSelecionado = planosInfo[planoId];
@@ -259,7 +248,7 @@ export function ContratarCliente({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Plano selecionado</h2>
           <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--action)' }}>
-            {formatarMoeda(planoSelecionado.precoCentavos)}/mês
+            {formatarMoeda(planoSelecionado.precoCentavos)}/{planoSelecionado.ciclo}
           </span>
         </div>
 
@@ -274,34 +263,34 @@ export function ContratarCliente({
         >
           <button
             type="button"
-            className={planoId === 'essencial' ? 'btn btn-primary' : 'btn btn-secondary'}
+            className={planoId === 'vitrine' ? 'btn btn-primary' : 'btn btn-secondary'}
             style={{ fontSize: '0.875rem', padding: '8px 12px', minHeight: 38 }}
             onClick={() => {
               if (cobranca && statusPagamento !== 'paga') setCobranca(null);
-              setPlanoId('essencial');
+              setPlanoId('vitrine');
             }}
           >
-            Essencial
+            Mensal
           </button>
           <button
             type="button"
-            className={planoId === 'profissional' ? 'btn btn-primary' : 'btn btn-secondary'}
+            className={planoId === 'vitrine_anual' ? 'btn btn-primary' : 'btn btn-secondary'}
             style={{ fontSize: '0.875rem', padding: '8px 12px', minHeight: 38 }}
             onClick={() => {
               if (cobranca && statusPagamento !== 'paga') setCobranca(null);
-              setPlanoId('profissional');
+              setPlanoId('vitrine_anual');
             }}
           >
-            Profissional
+            Anual (12 pelo preço de 10)
           </button>
         </div>
 
         <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.9375rem', color: 'var(--text)' }}>
           <li style={{ marginBottom: 4 }}>
-            <strong>{planoSelecionado.creditosInclusos} créditos 3D</strong> inclusos no primeiro ciclo
+            <strong>{CREDITOS_BOAS_VINDAS} créditos de 3D de boas-vindas</strong> na primeira mensalidade paga
           </li>
           <li style={{ marginBottom: 4 }}>
-            Catálogo digital com até <strong>{planoSelecionado.limiteArmacoes} armações</strong>
+            Catálogo digital com <strong>armações sem limite</strong>
           </li>
           <li>Provador virtual 3D ativo para todos os clientes</li>
         </ul>

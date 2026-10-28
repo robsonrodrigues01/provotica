@@ -198,7 +198,7 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
       senha: 'SenhaSegura123!',
       whatsapp: '11977776666',
       slug,
-      plano: 'essencial',
+      plano: 'vitrine',
     });
     expect(resCad.status).toBeOneOf([200, 201]);
     cookiesLoja = extrairCookies(resCad);

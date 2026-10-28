@@ -127,13 +127,13 @@ export async function criarLoja(
     pNome = paramsOrUserId.nome;
     pWhatsapp = paramsOrUserId.whatsapp;
     pSlug = paramsOrUserId.slug;
-    pPlano = paramsOrUserId.plano ?? "essencial";
+    pPlano = paramsOrUserId.plano ?? "vitrine";
   } else {
     pUserId = paramsOrUserId;
     pNome = nome!;
     pWhatsapp = whatsapp!;
     pSlug = slug!;
-    pPlano = plano ?? "essencial";
+    pPlano = plano ?? "vitrine";
   }
 
   return reintentarConexao(async () => {

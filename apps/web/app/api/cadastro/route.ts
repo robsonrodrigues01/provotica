@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth/server';
 import { validarSlug } from '@provotica/shared';
 import { criarLoja, slugStatus, getSqlOwner } from '@provotica/db';
+import { PLANOS } from '@provotica/billing/planos';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
     const senha = String(body.senha || body.password || '');
     const whatsapp = String(body.whatsapp || '').trim();
     const slug = String(body.slug || '').trim().toLowerCase();
-    const plano = String(body.plano || 'essencial').trim().toLowerCase();
+    const plano = String(body.plano || 'vitrine').trim().toLowerCase();
 
     // 1. Validacao de senha (minimo 8 caracteres)
     if (!senha || senha.length < 8) {
@@ -79,8 +80,8 @@ export async function POST(request: NextRequest) {
     }
 
     // 7. Validacao de plano
-    const planosPermitidos = ['essencial', 'profissional', 'rede', 'ilimitado'];
-    const planoNormalizado = planosPermitidos.includes(plano) ? plano : 'essencial';
+    const planosPermitidos = Object.keys(PLANOS);
+    const planoNormalizado = planosPermitidos.includes(plano) ? plano : 'vitrine';
 
     // 8. Criar usuario no Neon Auth
     const { data: signUpData, error: signUpError } = await auth.signUp.email({

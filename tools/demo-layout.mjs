@@ -20,7 +20,7 @@ if (!loja) {
 }
 await sql`
   INSERT INTO assinaturas (loja_id, plano_id, forma_pagamento, status, periodo_inicio, periodo_fim, creditos_plano_entregues)
-  VALUES (${loja.id}::uuid, 'ilimitado', 'cortesia', 'ativa', now(), now() + interval '100 years', true)
+  VALUES (${loja.id}::uuid, 'vitrine', 'cortesia', 'ativa', now(), now() + interval '100 years', true)
   ON CONFLICT (loja_id) DO UPDATE SET status = 'ativa', forma_pagamento = 'cortesia', periodo_fim = now() + interval '100 years'
 `;
 await sql`UPDATE configuracoes_loja SET layout = ${layout} WHERE loja_id = ${loja.id}::uuid`;

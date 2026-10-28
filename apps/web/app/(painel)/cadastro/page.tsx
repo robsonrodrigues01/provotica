@@ -3,11 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PLANOS, type Plano } from '@provotica/billing/planos';
+import { CREDITOS_BOAS_VINDAS, PLANOS, type Plano } from '@provotica/billing/planos';
 import { urlSite } from '@provotica/shared';
 import { RodapeLegal } from '@/components/rodape-legal';
 
-function formatarPreco(centavos: number): string {
+function formatarPreco(centavos: number, ciclo: string): string {
   const reais = centavos / 100;
   return (
     new Intl.NumberFormat('pt-BR', {
@@ -15,31 +15,12 @@ function formatarPreco(centavos: number): string {
       currency: 'BRL',
       minimumFractionDigits: centavos % 100 === 0 ? 0 : 2,
       maximumFractionDigits: 2,
-    }).format(reais) + ' / mês'
+    }).format(reais) + ciclo
   );
 }
 
-function obterRecursos(p: Plano): string[] {
-  const recursos: string[] = [];
-  if (p.limiteArmacoes !== null) {
-    recursos.push(`Até ${p.limiteArmacoes} armações`);
-  } else {
-    recursos.push('Armações sem limite');
-  }
-
-  const creditos = (p as any).creditosInclusos ?? (p as any).creditosMensais;
-  if (creditos !== null && creditos !== undefined) {
-    recursos.push(`${creditos} créditos`);
-  } else {
-    recursos.push('Créditos sem limite');
-  }
-
-  if (p.permiteVariasLojas) {
-    recursos.push('Várias lojas');
-  } else {
-    recursos.push('1 loja');
-  }
-  return recursos;
+function obterRecursos(_p: Plano): string[] {
+  return ['Armações sem limite', 'Provador virtual', `${CREDITOS_BOAS_VINDAS} créditos de 3D de boas-vindas`];
 }
 
 const listaPlanos = Object.values(PLANOS);
@@ -53,7 +34,7 @@ export default function CadastroPage() {
   const [senha, setSenha] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [slug, setSlug] = useState('');
-  const [plano, setPlano] = useState('profissional');
+  const [plano, setPlano] = useState('vitrine');
 
   const [slugStatus, setSlugStatus] = useState<string>('');
   const [slugMensagem, setSlugMensagem] = useState<string>('');
@@ -293,7 +274,7 @@ export default function CadastroPage() {
             {listaPlanos.map((item) => {
               const selecionado = plano === item.id;
               const recursos = obterRecursos(item);
-              const precoFormatado = formatarPreco(item.precoCentavos);
+              const precoFormatado = formatarPreco(item.precoCentavos, item.id === 'vitrine_anual' ? ' / ano' : ' / mês por loja');
 
               return (
                 <div

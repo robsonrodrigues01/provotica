@@ -264,7 +264,7 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
         senha: senhaValida,
         whatsapp: '11987654321',
         slug: slugA,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resA.status).toBeOneOf([200, 201]);
@@ -292,7 +292,7 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
         senha: senhaValida,
         whatsapp: '11988887777',
         slug: slugB,
-        plano: 'essencial',
+        plano: 'vitrine',
       },
     });
     expect(resB.status).toBeOneOf([200, 201]);
@@ -543,85 +543,13 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
   });
 
   // (d) Limite do plano nos 4 planos pelo caminho HTTP
-  describe('(d) Limite do plano nos 4 planos pelo caminho HTTP', () => {
-    const planos = [
-      { nome: 'essencial', limite: 20 },
-      { nome: 'profissional', limite: 60 },
-      { nome: 'rede', limite: 150 },
-    ];
-
-    for (const { nome: plano, limite } of planos) {
-      it(`Plano ${plano}: limite de ${limite} armacoes respeitado via HTTP (ultimo passa, proximo da 409)`, async () => {
-        const sqlOwner = getSqlOwner();
-
-        // Limpa produtos da loja A e ajusta o plano
-        await sqlOwner`DELETE FROM produto_fotos WHERE loja_id = ${idLojaA}`;
-        await sqlOwner`DELETE FROM produtos WHERE loja_id = ${idLojaA}`;
-        await sqlOwner`UPDATE lojas SET plano = ${plano} WHERE id = ${idLojaA}`;
-
-        // Insere em lote ate (limite - 1) via SQL do dono
-        const qtdLote = limite - 1;
-        if (qtdLote > 0) {
-          await sqlOwner`
-            INSERT INTO produtos (
-              loja_id, marca, nome, preco_centavos, foto_frente_chave, foto_lado_chave
-            )
-            SELECT
-              ${idLojaA},
-              'Marca Lote ' || ${plano},
-              'Modelo Lote ' || s,
-              10000,
-              'lojas/' || ${idLojaA} || '/foto_frente/frente.jpg',
-              'lojas/' || ${idLojaA} || '/foto_lado/lado.png'
-            FROM generate_series(1, ${qtdLote}) AS s
-          `;
-        }
-
-        // Upload das fotos para os testes HTTP
-        const chaveFrente = await realizarUploadHttp(cookiesLojaA, 'foto_frente', 'image/jpeg', JPEG_VALIDO);
-        const chaveLado = await realizarUploadHttp(cookiesLojaA, 'foto_lado', 'image/png', PNG_VALIDO);
-
-        // O proximo produto atinge exatamente o limite -> DEVE PASSAR (201)
-        const resLimiteExato = await requisitar('/api/produtos', {
-          method: 'POST',
-          cookies: cookiesLojaA,
-          body: {
-            marca: 'Marca Limite',
-            nome: `Produto Exato ${limite}`,
-            fotoFrenteChave: chaveFrente,
-            fotoLadoChave: chaveLado,
-          },
-        });
-        expect(resLimiteExato.status).toBe(201);
-
-        // O seguinte excede o limite -> DEVE RETORNAR 409 com codigo e mensagem exatos
-        const chaveFrenteExcesso = await realizarUploadHttp(cookiesLojaA, 'foto_frente', 'image/jpeg', JPEG_VALIDO);
-        const chaveLadoExcesso = await realizarUploadHttp(cookiesLojaA, 'foto_lado', 'image/png', PNG_VALIDO);
-
-        const resExcesso = await requisitar('/api/produtos', {
-          method: 'POST',
-          cookies: cookiesLojaA,
-          body: {
-            marca: 'Marca Excesso',
-            nome: `Produto Excesso ${limite + 1}`,
-            fotoFrenteChave: chaveFrenteExcesso,
-            fotoLadoChave: chaveLadoExcesso,
-          },
-        });
-
-        expect(resExcesso.status).toBe(409);
-        const dataExcesso = await resExcesso.json();
-        expect(dataExcesso.codigo).toBe('limite_do_plano');
-        expect(dataExcesso.mensagem).toBe('Limite do plano atingido');
-      });
-    }
-
-    it('Plano ilimitado: passa do 150 sem restricao', async () => {
+  describe('(d) Plano Vitrine nao limita armacoes pelo caminho HTTP', () => {
+    it('Plano Vitrine: passa do 150 sem restricao', async () => {
       const sqlOwner = getSqlOwner();
 
       await sqlOwner`DELETE FROM produto_fotos WHERE loja_id = ${idLojaA}`;
       await sqlOwner`DELETE FROM produtos WHERE loja_id = ${idLojaA}`;
-      await sqlOwner`UPDATE lojas SET plano = 'ilimitado' WHERE id = ${idLojaA}`;
+      await sqlOwner`UPDATE lojas SET plano = 'vitrine' WHERE id = ${idLojaA}`;
 
       // Insere 150 produtos via SQL
       await sqlOwner`

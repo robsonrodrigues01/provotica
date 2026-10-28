@@ -90,9 +90,9 @@ beforeAll(async () => {
     await sqlDono`
       INSERT INTO assinaturas (loja_id, plano_id, forma_pagamento, status)
       VALUES
-        (${lojaARow.id}, 'essencial', 'cortesia', 'ativa'),
-        (${lojaBRow.id}, 'essencial', 'cortesia', 'ativa'),
-        (${lojaCRow.id}, 'essencial', 'cortesia', 'ativa')
+        (${lojaARow.id}, 'vitrine', 'cortesia', 'ativa'),
+        (${lojaBRow.id}, 'vitrine', 'cortesia', 'ativa'),
+        (${lojaCRow.id}, 'vitrine', 'cortesia', 'ativa')
       ON CONFLICT (loja_id) DO NOTHING
     `;
 

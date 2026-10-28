@@ -3,11 +3,11 @@
  *
  * Casos cobertos (conforme docs/historico/BRIEFING-F5.md e docs/historico/tarefas-f5/Cofre5.md):
  * 1. Idempotencia de creditar e de webhook_eventos
- * 2. Debitar plano antes de pack
+ * 2. Debitar boas-vindas antes dos creditos comprados
  * 3. Saldo insuficiente
  * 4. Devolver uma vez so
- * 5. Encerrar plano perde o do plano e guarda o pack com expira_em +12 meses
- * 6. Expirar packs
+ * 5. Boas-vindas vencidas expiram so o que sobrou
+ * 6. Creditos comprados vencem por lote, os mais antigos primeiro
  * 7. 25 debitos concorrentes nao passam do saldo (Promise.all sobre debitarCreditos)
  * 8. RLS: loja A nao ve extrato, assinatura, cobrancas nem pedidos da B
  *    (SELECT e tentativa de INSERT pelo papel do app falham)
@@ -36,8 +36,7 @@ import {
   creditarLoja,
   debitarCreditos,
   devolverCreditos,
-  encerrarCreditosDoPlano,
-  expirarPacksVencidos,
+  expirarCreditosVencidos,
   salvarAssinatura,
   atualizarAssinatura,
   registrarCobranca,
@@ -51,7 +50,7 @@ import {
   registrarAviso,
   gravarEmailSaida,
   listarAssinaturasParaRotina,
-  contarCreditosConsumidos,
+  contarCreditosCompradosConsumidos,
   ErroLoja,
 } from "../src/index";
 
@@ -65,12 +64,12 @@ const lojaAId = randomUUID();
 const lojaBId = randomUUID();
 
 const todasLojas = [
-  { id: lojaPrincipalId, slug: `${prefixo}-principal`, nome: "Loja Principal", plano: "profissional", whatsapp: "11999990101" },
-  { id: lojaCanceladaId, slug: `${prefixo}-cancelada`, nome: "Loja Cancelada", plano: "essencial", whatsapp: "11999990102" },
-  { id: lojaExpiradaId, slug: `${prefixo}-expirada`, nome: "Loja Expirada", plano: "essencial", whatsapp: "11999990103" },
-  { id: lojaConcorrenteId, slug: `${prefixo}-concorrente`, nome: "Loja Concorrente", plano: "rede", whatsapp: "11999990104" },
-  { id: lojaAId, slug: `${prefixo}-a`, nome: "Loja A", plano: "essencial", whatsapp: "11999990105" },
-  { id: lojaBId, slug: `${prefixo}-b`, nome: "Loja B", plano: "profissional", whatsapp: "11999990106" },
+  { id: lojaPrincipalId, slug: `${prefixo}-principal`, nome: "Loja Principal", plano: "vitrine", whatsapp: "11999990101" },
+  { id: lojaCanceladaId, slug: `${prefixo}-cancelada`, nome: "Loja Cancelada", plano: "vitrine", whatsapp: "11999990102" },
+  { id: lojaExpiradaId, slug: `${prefixo}-expirada`, nome: "Loja Expirada", plano: "vitrine", whatsapp: "11999990103" },
+  { id: lojaConcorrenteId, slug: `${prefixo}-concorrente`, nome: "Loja Concorrente", plano: "vitrine", whatsapp: "11999990104" },
+  { id: lojaAId, slug: `${prefixo}-a`, nome: "Loja A", plano: "vitrine", whatsapp: "11999990105" },
+  { id: lojaBId, slug: `${prefixo}-b`, nome: "Loja B", plano: "vitrine", whatsapp: "11999990106" },
 ];
 
 const webhooksCriados: string[] = [];
@@ -107,13 +106,13 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
   }, 120000);
 
   describe("1. Idempotencia de creditar e de webhook_eventos", () => {
-    it("credita creditos de plano e rejeita chave repetida sem duplicar saldo", async () => {
+    it("credita boas-vindas e rejeita chave repetida sem duplicar saldo", async () => {
       const chave = `plano:teste-${prefixo}-1`;
       const primeiraVez = await creditarLoja(
         lojaPrincipalId,
-        "plano",
+        "boas_vindas",
         20,
-        "inclusao_plano",
+        "boas_vindas",
         "primeira_assinatura",
         chave,
       );
@@ -121,16 +120,16 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
 
       const segundaVez = await creditarLoja(
         lojaPrincipalId,
-        "plano",
+        "boas_vindas",
         20,
-        "inclusao_plano",
+        "boas_vindas",
         "primeira_assinatura",
         chave,
       );
       expect(segundaVez).toBe(false);
 
       const saldo = await saldoDaLoja(lojaPrincipalId);
-      expect(saldo.plano).toBe(20);
+      expect(saldo.boasVindas).toBe(20);
       expect(saldo.pack).toBe(0);
       expect(saldo.total).toBe(20);
     });
@@ -157,15 +156,15 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
     });
   });
 
-  describe("2. Debitar plano antes de pack", () => {
-    it("consome do plano primeiro e usa pack quando o plano se esgota", async () => {
+  describe("2. Debitar boas-vindas antes dos creditos comprados", () => {
+    it("consome as boas-vindas primeiro e usa os comprados quando elas acabam", async () => {
       // Adiciona 10 creditos de pack
       const packChave = `pack:teste-${prefixo}-1`;
       await creditarLoja(lojaPrincipalId, "pack", 10, "compra_pack", "compra_avulsa", packChave);
 
       // Saldo antes: 20 plano + 10 pack = 30 total
       let saldo = await saldoDaLoja(lojaPrincipalId);
-      expect(saldo.plano).toBe(20);
+      expect(saldo.boasVindas).toBe(20);
       expect(saldo.pack).toBe(10);
       expect(saldo.total).toBe(30);
 
@@ -177,11 +176,11 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
         `debito:${prefixo}:1`,
       );
       expect(debito1.ok).toBe(true);
-      expect(debito1.usadosPlano).toBe(5);
+      expect(debito1.usadosBoasVindas).toBe(5);
       expect(debito1.usadosPack).toBe(0);
 
       saldo = await saldoDaLoja(lojaPrincipalId);
-      expect(saldo.plano).toBe(15);
+      expect(saldo.boasVindas).toBe(15);
       expect(saldo.pack).toBe(10);
 
       // Debito 2: 18 creditos (deve usar 15 do plano restante e 3 do pack)
@@ -192,11 +191,11 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
         `debito:${prefixo}:2`,
       );
       expect(debito2.ok).toBe(true);
-      expect(debito2.usadosPlano).toBe(15);
+      expect(debito2.usadosBoasVindas).toBe(15);
       expect(debito2.usadosPack).toBe(3);
 
       saldo = await saldoDaLoja(lojaPrincipalId);
-      expect(saldo.plano).toBe(0);
+      expect(saldo.boasVindas).toBe(0);
       expect(saldo.pack).toBe(7);
       expect(saldo.total).toBe(7);
 
@@ -208,11 +207,11 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
         `debito:${prefixo}:2`,
       );
       expect(debito2Repetido.ok).toBe(true);
-      expect(debito2Repetido.usadosPlano).toBe(15);
+      expect(debito2Repetido.usadosBoasVindas).toBe(15);
       expect(debito2Repetido.usadosPack).toBe(3);
 
       saldo = await saldoDaLoja(lojaPrincipalId);
-      expect(saldo.plano).toBe(0);
+      expect(saldo.boasVindas).toBe(0);
       expect(saldo.pack).toBe(7);
     });
   });
@@ -228,7 +227,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
 
       const saldoDepois = await saldoDaLoja(lojaPrincipalId);
       expect(saldoDepois.total).toBe(7);
-      expect(saldoDepois.plano).toBe(0);
+      expect(saldoDepois.boasVindas).toBe(0);
       expect(saldoDepois.pack).toBe(7);
     });
   });
@@ -238,7 +237,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
       // Faz um debito de 2 creditos (usara pack, pois plano esta zerado)
       const chaveDebito = `debito:${prefixo}:alvo-dev`;
       const deb = await debitarCreditos(lojaPrincipalId, 2, "job-dev", chaveDebito);
-      expect(deb.usadosPlano).toBe(0);
+      expect(deb.usadosBoasVindas).toBe(0);
       expect(deb.usadosPack).toBe(2);
 
       let saldo = await saldoDaLoja(lojaPrincipalId);
@@ -264,86 +263,61 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
     });
   });
 
-  describe("5. Encerrar plano perde o do plano e guarda o pack com expira_em +12 meses", () => {
-    it("zera creditos de plano e atualiza expira_em dos packs sem data de expiracao", async () => {
-      // Credita 10 plano e 5 pack na lojaCancelada
-      await creditarLoja(lojaCanceladaId, "plano", 10, "inclusao_plano", "inicial", `plano:${prefixo}:canc`);
+  describe("5. Boas-vindas vencidas expiram so o que sobrou", () => {
+    it("depois de 90 dias a rotina tira as boas-vindas restantes e nao mexe nos comprados", async () => {
+      const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      await creditarLoja(lojaCanceladaId, "boas_vindas", 10, "boas_vindas", "boas-vindas", `boas_vindas:${prefixo}:canc`, ontem);
       await creditarLoja(lojaCanceladaId, "pack", 5, "compra_pack", "compra", `pack:${prefixo}:canc`);
+      await debitarCreditos(lojaCanceladaId, 3, "geracao_3d", `debito:${prefixo}:canc`);
 
       let saldo = await saldoDaLoja(lojaCanceladaId);
-      expect(saldo.plano).toBe(10);
+      expect(saldo.boasVindas).toBe(7);
       expect(saldo.pack).toBe(5);
 
-      const chaveEncerramento = `encerramento:${prefixo}:1`;
-      await encerrarCreditosDoPlano(lojaCanceladaId, chaveEncerramento);
+      await expirarCreditosVencidos(new Date());
 
       saldo = await saldoDaLoja(lojaCanceladaId);
-      expect(saldo.plano).toBe(0);
+      expect(saldo.boasVindas).toBe(0);
       expect(saldo.pack).toBe(5);
-      expect(saldo.total).toBe(5);
 
-      // Confere se o movimento de pack ganhou expira_em de aproximadamente 12 meses no futuro
-      const owner = getSqlOwner();
-      const movsPack = await owner<{ expira_em: Date | null }[]>`
-        SELECT expira_em
-        FROM creditos_movimentos
-        WHERE loja_id = ${lojaCanceladaId}::uuid AND origem = 'pack'
-      `;
-      expect(movsPack.length).toBeGreaterThan(0);
-      expect(movsPack[0].expira_em).not.toBeNull();
-
-      const diffDias = (movsPack[0].expira_em!.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-      expect(diffDias).toBeGreaterThan(360);
-      expect(diffDias).toBeLessThan(370);
-
-      // Idempotencia: chamar novamente com a mesma chave nao altera o saldo
-      await encerrarCreditosDoPlano(lojaCanceladaId, chaveEncerramento);
-      saldo = await saldoDaLoja(lojaCanceladaId);
-      expect(saldo.plano).toBe(0);
-      expect(saldo.pack).toBe(5);
+      const extrato = await extratoDaLoja(lojaCanceladaId);
+      const expiracao = extrato.find((m) => m.tipo === "expiracao" && m.origem === "boas_vindas");
+      expect(expiracao?.quantidade).toBe(-7);
     });
   });
 
-  describe("6. Expirar packs", () => {
-    it("zera packs vencidos no banco atraves da rotina expirarPacksVencidos", async () => {
-      // Credita 8 creditos de pack ja com expira_em no passado (1 dia atras)
+  describe("6. Creditos comprados vencem por lote, os mais antigos primeiro", () => {
+    it("expira so o que restou do lote vencido e preserva o lote mais novo", async () => {
       const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      await creditarLoja(
-        lojaExpiradaId,
-        "pack",
-        8,
-        "compra_pack",
-        "pack_antigo",
-        `pack:${prefixo}:expirado`,
-        ontem,
-      );
+      const daquiUmAno = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+      await creditarLoja(lojaExpiradaId, "pack", 8, "compra_pack", "pack_antigo", `pack:${prefixo}:antigo`, ontem);
+      await creditarLoja(lojaExpiradaId, "pack", 5, "compra_pack", "pack_novo", `pack:${prefixo}:novo`, daquiUmAno);
+      // Gastou 3: saem do lote antigo, que vence primeiro
+      await debitarCreditos(lojaExpiradaId, 3, "geracao_3d", `debito:${prefixo}:exp`);
 
       let saldo = await saldoDaLoja(lojaExpiradaId);
-      expect(saldo.pack).toBe(8);
+      expect(saldo.pack).toBe(10);
 
-      const expirados = await expirarPacksVencidos(new Date());
-      expect(expirados).toBeGreaterThanOrEqual(8);
+      await expirarCreditosVencidos(new Date());
 
       saldo = await saldoDaLoja(lojaExpiradaId);
-      expect(saldo.pack).toBe(0);
-      expect(saldo.total).toBe(0);
+      expect(saldo.pack).toBe(5);
 
-      // Extrato registra movimento do tipo expiracao_pack
       const extrato = await extratoDaLoja(lojaExpiradaId);
-      const movExpiracao = extrato.find((m) => m.tipo === "expiracao_pack");
-      expect(movExpiracao).toBeDefined();
-      expect(movExpiracao?.quantidade).toBe(-8);
+      const expiracao = extrato.find((m) => m.tipo === "expiracao" && m.origem === "pack");
+      expect(expiracao?.quantidade).toBe(-5);
 
-      // Executar novamente nao expira nada a mais
-      const expiradosSegundaVez = await expirarPacksVencidos(new Date());
-      expect(expiradosSegundaVez).toBe(0);
+      // Rodar de novo nao expira nada a mais
+      await expirarCreditosVencidos(new Date());
+      saldo = await saldoDaLoja(lojaExpiradaId);
+      expect(saldo.pack).toBe(5);
     });
   });
 
   describe("7. 25 debitos concorrentes nao passam do saldo", () => {
     it("serializa operacoes via lock garantindo que exatamente 10 tenham sucesso", async () => {
       // Credita exatamente 10 creditos de plano
-      await creditarLoja(lojaConcorrenteId, "plano", 10, "inclusao_plano", "inicial", `plano:${prefixo}:conc`);
+      await creditarLoja(lojaConcorrenteId, "boas_vindas", 10, "boas_vindas", "inicial", `plano:${prefixo}:conc`);
 
       const saldoInicial = await saldoDaLoja(lojaConcorrenteId);
       expect(saldoInicial.total).toBe(10);
@@ -367,7 +341,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
       expect(falhas.length).toBe(15);
 
       const saldoFinal = await saldoDaLoja(lojaConcorrenteId);
-      expect(saldoFinal.plano).toBe(0);
+      expect(saldoFinal.boasVindas).toBe(0);
       expect(saldoFinal.pack).toBe(0);
       expect(saldoFinal.total).toBe(0);
     });
@@ -378,11 +352,11 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
 
     beforeAll(async () => {
       // Prepara dados completos na Loja B
-      await creditarLoja(lojaBId, "plano", 50, "inclusao_plano", "ref_b", `plano:${prefixo}:b`);
+      await creditarLoja(lojaBId, "boas_vindas", 50, "boas_vindas", "ref_b", `plano:${prefixo}:b`);
 
       await salvarAssinatura({
         lojaId: lojaBId,
-        planoId: "profissional",
+        planoId: "vitrine",
         formaPagamento: "cartao",
         status: "ativa",
         periodoInicio: new Date(),
@@ -440,7 +414,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
     it("tentativa de INSERT pelo papel provotica_app falha (sem permissao de escrita)", async () => {
       await expect(
         withLoja(lojaAId, async (sql) => {
-          await sql`INSERT INTO assinaturas (loja_id, plano_id, forma_pagamento, status) VALUES (${lojaAId}::uuid, 'essencial', 'cartao', 'ativa')`;
+          await sql`INSERT INTO assinaturas (loja_id, plano_id, forma_pagamento, status) VALUES (${lojaAId}::uuid, 'vitrine', 'cartao', 'ativa')`;
         }),
       ).rejects.toThrow(/permission denied/i);
 
@@ -452,7 +426,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
 
       await expect(
         withLoja(lojaAId, async (sql) => {
-          await sql`INSERT INTO creditos_movimentos (loja_id, origem, tipo, quantidade) VALUES (${lojaAId}::uuid, 'plano', 'inclusao_plano', 10)`;
+          await sql`INSERT INTO creditos_movimentos (loja_id, origem, tipo, quantidade) VALUES (${lojaAId}::uuid, 'boas_vindas', 'boas_vindas', 10)`;
         }),
       ).rejects.toThrow(/permission denied/i);
     });
@@ -462,7 +436,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
     it("revogacoes de EXECUTE bloqueiam provotica_app", async () => {
       await expect(
         withLoja(lojaAId, async (sql) => {
-          await sql`SELECT creditos_creditar(${lojaAId}::uuid, 'plano', 10, 'inclusao_plano', 'ref', 'chk', null)`;
+          await sql`SELECT creditos_creditar(${lojaAId}::uuid, 'boas_vindas', 10, 'boas_vindas', 'ref', 'chk', null)`;
         }),
       ).rejects.toThrow(/permission denied/i);
 
@@ -480,13 +454,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
 
       await expect(
         withLoja(lojaAId, async (sql) => {
-          await sql`SELECT creditos_encerrar_plano(${lojaAId}::uuid, 'chk')`;
-        }),
-      ).rejects.toThrow(/permission denied/i);
-
-      await expect(
-        withLoja(lojaAId, async (sql) => {
-          await sql`SELECT creditos_expirar_packs(now())`;
+          await sql`SELECT creditos_expirar(now())`;
         }),
       ).rejects.toThrow(/permission denied/i);
 
@@ -503,7 +471,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
       // Salva assinatura da Loja A
       const ass = await salvarAssinatura({
         lojaId: lojaAId,
-        planoId: "essencial",
+        planoId: "vitrine",
         formaPagamento: "pix",
         status: "aguardando_pagamento",
       });
@@ -569,7 +537,7 @@ describe("Cobranca, Assinaturas e Creditos (@provotica/db)", () => {
       expect(minhaLoja).toBeDefined();
 
       // Contar creditos consumidos
-      const consumidos = await contarCreditosConsumidos(lojaPrincipalId);
+      const consumidos = await contarCreditosCompradosConsumidos(lojaPrincipalId);
       expect(consumidos).toBeGreaterThan(0);
     });
   });

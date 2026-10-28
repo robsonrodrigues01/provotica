@@ -124,12 +124,6 @@ export async function aplicarCancelamentosVencidos(
       cancelarNoFimDoCiclo: false,
     });
 
-    // Encerra creditos do plano (perdidos) e define expiracao de 12 meses nos packs
-    await deps.repo.encerrarCreditosDoPlano(
-      assinatura.lojaId,
-      `cancelamento:${assinatura.id}`
-    );
-
     canceladas++;
   }
 
