@@ -217,6 +217,19 @@ describe('Páginas Legais e Links (Legal)', () => {
     expect(html).toMatch(/href="[^"]*\/reembolso"/);
   });
 
+  it('telas de entrar, esqueci a senha e verificar e-mail abrem no painel', async () => {
+    const casos: [string, string][] = [
+      ['/entrar', 'Esqueci a senha'],
+      ['/esqueci-senha', 'Enviar código'],
+      ['/verificar-email', 'Verifique seu e-mail'],
+    ];
+    for (const [caminho, texto] of casos) {
+      const res = await requisitar(caminho, { host: `app.localhost:${PORT}` });
+      expect(res.status, caminho).toBe(200);
+      expect(await res.text(), caminho).toContain(texto);
+    }
+  });
+
   it('catálogo público da loja deve conter links para /termos, /privacidade e /reembolso no rodapé', async () => {
     const res = await requisitar('/', { host: `${slugLoja}.localhost:${PORT}` });
     expect(res.status).toBe(200);
