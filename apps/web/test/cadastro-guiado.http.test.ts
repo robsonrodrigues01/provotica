@@ -213,6 +213,23 @@ describe('Cadastro guiado de armacao (API)', () => {
     expect(depois).toContain('RB3025');
   }, 60000);
 
+  it('depois de publicada, nao troca foto (nao deixa o catalogo apontando para imagem apagada)', async () => {
+    const res = await requisitar(`/api/cadastro-guiado/${id}/captura?posicao=frente`, { method: 'POST', cookies: a.cookies, raw: PNG });
+    expect(res.status).toBe(409);
+    const atual = await (await requisitar(`/api/cadastro-guiado/${id}`, { cookies: a.cookies })).json();
+    expect(atual.capturas.find((c: any) => c.posicao === 'frente').urlTratada).toBeTruthy();
+  });
+
+  it('salvar e sair no meio da ficha guarda so o que foi digitado', async () => {
+    const novo = (await (await requisitar('/api/cadastro-guiado', { method: 'POST', cookies: a.cookies })).json()).id;
+    const parcial = await requisitar(`/api/cadastro-guiado/${novo}/ficha`, { method: 'PUT', cookies: a.cookies, body: { parcial: true, marca: 'Oakley', modelo: 'Holbrook', frenteMm: 55 } });
+    expect(parcial.status).toBe(200);
+    expect(await parcial.json()).toMatchObject({ status: 'rascunho', marca: 'Oakley', modelo: 'Holbrook', frenteMm: 55, hasteMm: null });
+
+    const fora = await requisitar(`/api/cadastro-guiado/${novo}/ficha`, { method: 'PUT', cookies: a.cookies, body: { parcial: true, frenteMm: 5 } });
+    expect(fora.status).toBe(422);
+  });
+
   it('as telas da fila e do assistente abrem para o dono e dao 404 para outra loja', async () => {
     const fila = await requisitar('/painel/armacoes', { cookies: a.cookies });
     expect(fila.status).toBe(200);

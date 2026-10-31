@@ -43,6 +43,8 @@ export interface PortasGeracao {
   armazenar(finalidade: 'tratadas' | 'glb', conteudo: Buffer, extensao: string): Promise<string>;
   debitar(chave: string): Promise<boolean>;
   devolver(chave: string): Promise<void>;
+  /** Reserva a tentativa de forma atomica: so uma chamada vira dona dela. Devolve false para as outras. */
+  reservarTentativa(tentativa: number): Promise<boolean>;
   definirEstado(estado: { status: 'gerando' | 'refazer_foto' | 'fotos_ok'; tentativa?: number; erro?: string | null }): Promise<void>;
   salvarResultado(resultado: ResultadoParaGravar): Promise<void>;
   salvarDescricao(descritor: DescritorIA): Promise<void>;
@@ -130,9 +132,14 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
   const chaveDebito = `gerar3d:${produtoId}:${tentativa}`;
 
   if (!(await portas.debitar(chaveDebito))) return { ok: false, erro: 'saldo_insuficiente' };
-  await portas.definirEstado({ status: 'gerando', tentativa });
 
+  // Tudo o que vem depois do debito fica dentro do try: qualquer falha devolve o credito.
+  let dona = false;
   try {
+    dona = await portas.reservarTentativa(tentativa);
+    // Outra chamada ja e dona desta tentativa e, com ela, do debito (a chave e a mesma): nao mexe em nada.
+    if (!dona) return { ok: false, erro: 'estado_invalido' };
+
     const saida = await motor.gerar(await montarEntrada(portas, c));
 
     const tratadas: Partial<Record<PosicaoFoto, string>> = {};
@@ -152,17 +159,21 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
     return { ok: true };
   } catch (err) {
     await portas.devolver(chaveDebito);
+    // Sem a reserva nao ha estado para desfazer (a falha foi do banco antes de comecar): so propaga.
+    if (!dona) throw err;
 
-    if (err instanceof ErroMotor && err.posicao) {
-      const motivo = err.motivo === 'foto_ausente' ? 'faltou' : 'ficou ruim';
-      await portas.definirEstado({
-        status: 'refazer_foto',
-        erro: `A foto "${ROTULO_POSICAO[err.posicao]}" ${motivo}. Tire essa foto de novo.`,
-      });
-      return { ok: false, erro: err.motivo as ErroGeracao, posicao: err.posicao };
-    }
+    const falha = err instanceof ErroMotor && err.posicao ? err : null;
+    const estado = falha
+      ? {
+          status: 'refazer_foto' as const,
+          erro: `A foto "${ROTULO_POSICAO[falha.posicao!]}" ${falha.motivo === 'foto_ausente' ? 'faltou' : 'ficou ruim'}. Tire essa foto de novo.`,
+        }
+      : { status: 'fotos_ok' as const, erro: 'O gerador de 3D está indisponível. Tente de novo em instantes.' };
+    // O credito ja voltou; se este registro tambem falhar, nao esconde o resultado da geracao.
+    await portas.definirEstado(estado).catch(() => {});
 
-    await portas.definirEstado({ status: 'fotos_ok', erro: 'O gerador de 3D está indisponível. Tente de novo em instantes.' });
-    return { ok: false, erro: 'motor_indisponivel' };
+    return falha
+      ? { ok: false, erro: falha.motivo as ErroGeracao, posicao: falha.posicao }
+      : { ok: false, erro: 'motor_indisponivel' };
   }
 }

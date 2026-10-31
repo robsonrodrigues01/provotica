@@ -17,6 +17,7 @@ export type CodigoErroLoja =
   | "limite_fotos"
   | "produto_nao_encontrado"
   | "cadastro_nao_pronto"
+  | "cadastro_fechado"
   | (string & {});
 
 export class ErroLoja extends Error {

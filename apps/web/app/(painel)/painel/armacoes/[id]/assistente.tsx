@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   INSTRUCAO_POSICAO,
   MATERIAIS,
@@ -53,6 +54,14 @@ function etapaInicial(c: CadastroApi): Etapa {
   }
 }
 
+/** Ao reabrir um rascunho, volta para o primeiro passo da ficha que ainda falta. */
+function subInicial(c: CadastroApi): SubDados {
+  if (!c.marca || !c.modelo) return 'marca';
+  if (!c.material) return 'material';
+  if (!c.frenteMm || !c.ponteMm || !c.hasteMm) return 'medidas';
+  return 'preco';
+}
+
 function reais(centavos: number | null): string {
   return centavos === null ? '' : (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 }
@@ -65,6 +74,8 @@ function paraCentavos(texto: string): number | null {
 }
 
 export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; saldo: number; urlLoja: string }) {
+  const router = useRouter();
+  const [saindo, setSaindo] = useState(false);
   const [cadastro, setCadastro] = useState(inicial);
   const [etapa, setEtapa] = useState<Etapa>(() => etapaInicial(inicial));
   const [saldoAtual, setSaldoAtual] = useState(saldo);
@@ -80,7 +91,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   const [enviando, setEnviando] = useState(false);
 
   // Ficha
-  const [sub, setSub] = useState<SubDados>('marca');
+  const [sub, setSub] = useState<SubDados>(() => subInicial(inicial));
   const [marca, setMarca] = useState(inicial.marca);
   const [modelo, setModelo] = useState(inicial.modelo);
   const [material, setMaterial] = useState(inicial.material ?? '');
@@ -321,6 +332,32 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
     setCadastro(res.dados);
   };
 
+  // "Salvar e sair" grava o que esta na tela (ficha em andamento ou descricao editada) antes de ir embora.
+  const salvarESair = async () => {
+    setSaindo(true);
+    setAviso(null);
+    let res: { ok: boolean; dados: { erro?: string } } | null = null;
+    if (etapa === 'dados') {
+      res = await api('/ficha', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...montarFicha(), parcial: true }),
+      });
+    } else if (etapa === 'descricao' && texto.trim() !== '') {
+      res = await api('/descricao', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ descricao: texto }),
+      });
+    }
+    if (res && !res.ok) {
+      setAviso({ tipo: 'erro', texto: res.dados.erro || 'Confira os dados antes de sair: algum campo está fora do permitido.' });
+      setSaindo(false);
+      return;
+    }
+    router.push('/painel/armacoes');
+  };
+
   const resumo = useMemo(
     () => [
       ['Marca e modelo', [cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')],
@@ -341,9 +378,9 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   return (
     <div className="ar">
       <div className="ar-passo">
-        <Link href="/painel/armacoes" className="ar-link">
-          Salvar e sair
-        </Link>
+        <button type="button" className="ar-link" onClick={salvarESair} disabled={saindo}>
+          {saindo ? 'Salvando...' : 'Salvar e sair'}
+        </button>
         <div className="ar-progresso" role="progressbar" aria-label="Andamento do cadastro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={PROGRESSO[etapa]}>
           <i style={{ width: `${PROGRESSO[etapa]}%` }} />
         </div>

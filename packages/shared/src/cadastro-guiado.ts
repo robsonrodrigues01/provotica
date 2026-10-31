@@ -101,6 +101,17 @@ export function validarFichaGuiada(ficha: FichaGuiada): { ok: boolean; erros: Er
   return { ok: Object.keys(erros).length === 0, erros };
 }
 
+/** Para salvar a ficha no meio do caminho: so confere os campos que ja vieram. */
+export function validarFichaParcial(ficha: FichaGuiada): { ok: boolean; erros: ErrosFicha } {
+  const { erros } = validarFichaGuiada(ficha);
+  const presentes = (Object.keys(ficha) as (keyof FichaGuiada)[]).filter((k) => {
+    const v = ficha[k];
+    return v !== undefined && v !== null && v !== '';
+  });
+  const filtrados = Object.fromEntries(Object.entries(erros).filter(([k]) => presentes.includes(k as keyof FichaGuiada)));
+  return { ok: Object.keys(filtrados).length === 0, erros: filtrados as ErrosFicha };
+}
+
 export interface EntradaStatus {
   fotos: readonly string[];
   fichaOk: boolean;

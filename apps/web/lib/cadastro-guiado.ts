@@ -7,6 +7,7 @@ import {
   ErroLoja,
   definirEstadoCadastro,
   obterCadastro,
+  reservarGeracao,
   salvarDescricao,
   salvarResultadoGeracao,
   type Cadastro,
@@ -64,6 +65,7 @@ export function portasDoCadastro(lojaId: string, produtoId: string): PortasGerac
     devolver: async (chaveDebito) => {
       await billing.repo.devolverCreditos({ lojaId, chaveDebito, chaveDevolucao: `${chaveDebito}:devolucao` });
     },
+    reservarTentativa: (tentativa) => reservarGeracao(lojaId, produtoId, tentativa),
     definirEstado: (estado) => definirEstadoCadastro(lojaId, produtoId, estado),
     salvarResultado: (r) => salvarResultadoGeracao(lojaId, produtoId, r),
     salvarDescricao: (d) => salvarDescricao(lojaId, produtoId, d),

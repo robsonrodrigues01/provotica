@@ -46,6 +46,9 @@ export async function POST(request: NextRequest, contexto: { params: Promise<{ i
     if (err instanceof ErroLoja && err.codigo === 'produto_nao_encontrado') {
       return NextResponse.json({ erro: 'Armação não encontrada' }, { status: 404 });
     }
+    if (err instanceof ErroLoja && err.codigo === 'cadastro_fechado') {
+      return NextResponse.json({ erro: 'Esta armação já está sendo gerada ou pronta: não dá para trocar as fotos.' }, { status: 409 });
+    }
     throw err;
   }
 

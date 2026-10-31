@@ -21,6 +21,8 @@ import {
   listarProdutos,
   contarProdutos,
   publicarCadastro,
+  reservarGeracao,
+  salvarFichaParcial,
   salvarCaptura,
   salvarDescricao,
   salvarFichaGuiada,
@@ -178,6 +180,47 @@ describe("Cadastro guiado (@provotica/db)", () => {
     const antes = await contarProdutos(lojaA);
     expect((await listarProdutos(lojaA)).map((p) => p.id)).not.toContain(id);
     expect(antes).toBe((await listarProdutos(lojaA)).length);
+  });
+
+  it("so uma chamada reserva a tentativa de geracao", async () => {
+    const id = await criarRascunho(lojaA);
+    await definirEstadoCadastro(lojaA, id, { status: "fotos_ok" });
+    const resultados = await Promise.all([reservarGeracao(lojaA, id, 1), reservarGeracao(lojaA, id, 1), reservarGeracao(lojaA, id, 1)]);
+    expect(resultados.filter(Boolean)).toHaveLength(1);
+    expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "gerando", geracaoTentativa: 1 });
+  });
+
+  it("nao reserva tentativa velha nem cadastro que ja esta gerando, pronto ou publicado", async () => {
+    const id = await criarRascunho(lojaA);
+    await definirEstadoCadastro(lojaA, id, { status: "refazer_foto", tentativa: 2, erro: "x" });
+    expect(await reservarGeracao(lojaA, id, 2)).toBe(false); // a proxima e a 3
+    expect(await reservarGeracao(lojaA, id, 3)).toBe(true);
+    expect(await reservarGeracao(lojaA, id, 4)).toBe(false); // ja esta gerando
+    await definirEstadoCadastro(lojaA, id, { status: "pronta" });
+    expect(await reservarGeracao(lojaA, id, 4)).toBe(false);
+  });
+
+  it("nao troca foto de cadastro que ja esta gerando, pronto ou publicado", async () => {
+    for (const status of ["gerando", "pronta", "publicada"] as const) {
+      const id = await criarRascunho(lojaA);
+      await definirEstadoCadastro(lojaA, id, { status });
+      await expect(salvarCaptura(lojaA, id, "frente", `lojas/${lojaA}/captura/${status}.jpg`)).rejects.toMatchObject({
+        codigo: "cadastro_fechado",
+      });
+    }
+  });
+
+  it("a ficha parcial grava so o que veio e nao apaga o resto", async () => {
+    const id = await criarRascunho(lojaA);
+    await salvarFichaParcial(lojaA, id, { marca: "Oakley", modelo: "Holbrook" });
+    await salvarFichaParcial(lojaA, id, { material: "nylon", frenteMm: 55 });
+    expect(await obterCadastro(lojaA, id)).toMatchObject({
+      marca: "Oakley",
+      nome: "Holbrook",
+      material: "nylon",
+      medidaFrenteMm: 55,
+      medidaPonteMm: null,
+    });
   });
 
   it("uma loja nao enxerga nem mexe no cadastro da outra", async () => {

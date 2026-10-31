@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { lojaDaSessao } from '@/lib/loja-da-sessao';
-import { validarFichaGuiada } from '@provotica/shared';
-import { ErroLoja, salvarFichaGuiada } from '@provotica/db';
+import { validarFichaGuiada, validarFichaParcial } from '@provotica/shared';
+import { ErroLoja, salvarFichaGuiada, salvarFichaParcial } from '@provotica/db';
 import { cadastroParaApi, recalcularStatus } from '@/lib/cadastro-guiado';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +30,30 @@ export async function PUT(request: NextRequest, contexto: { params: Promise<{ id
     hasteMm: numero(corpo.hasteMm),
     precoCentavos: numero(corpo.precoCentavos),
   };
+
+  // "Salvar e sair" no meio da ficha: grava so o que ja foi preenchido.
+  if (corpo.parcial === true) {
+    const parcial = validarFichaParcial(ficha);
+    if (!parcial.ok) return NextResponse.json({ erros: parcial.erros }, { status: 422 });
+    try {
+      await salvarFichaParcial(loja.id, id, {
+        marca: ficha.marca || undefined,
+        modelo: ficha.modelo || undefined,
+        material: ficha.material || undefined,
+        frenteMm: ficha.frenteMm,
+        ponteMm: ficha.ponteMm,
+        hasteMm: ficha.hasteMm,
+        precoCentavos: ficha.precoCentavos,
+      });
+    } catch (err) {
+      if (err instanceof ErroLoja && err.codigo === 'produto_nao_encontrado') {
+        return NextResponse.json({ erro: 'Armação não encontrada' }, { status: 404 });
+      }
+      throw err;
+    }
+    const cadastro = await recalcularStatus(loja.id, id, { aoTrocarFoto: false });
+    return NextResponse.json(cadastroParaApi(cadastro!));
+  }
 
   const validacao = validarFichaGuiada(ficha);
   if (!validacao.ok) return NextResponse.json({ erros: validacao.erros }, { status: 422 });

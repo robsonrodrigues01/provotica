@@ -173,8 +173,14 @@ export async function salvarCaptura(
 ): Promise<{ chaveAnterior: string | null; chaveTratadaAnterior: string | null }> {
   return withLoja(lojaId, async (sql) => {
     try {
-      const produto = await sql`SELECT id FROM produtos WHERE id = ${produtoId}`;
+      // FOR UPDATE: a geracao e a troca de foto nao andam juntas.
+      const produto = await sql<{ cadastro_status: StatusCadastroDb }[]>`
+        SELECT cadastro_status FROM produtos WHERE id = ${produtoId} FOR UPDATE
+      `;
       if (produto.length === 0) throw new ErroLoja("produto_nao_encontrado");
+      if (!["rascunho", "fotos_ok", "refazer_foto"].includes(produto[0].cadastro_status)) {
+        throw new ErroLoja("cadastro_fechado");
+      }
 
       const anterior = await sql<{ chave: string; chave_tratada: string | null }[]>`
         SELECT chave, chave_tratada FROM produto_capturas
@@ -315,6 +321,60 @@ export async function salvarDescricao(
           descricao = ${dados.descricao},
           cor_armacao = COALESCE(${dados.corArmacao ?? null}, cor_armacao),
           cor_lente = COALESCE(${dados.corLente ?? null}, cor_lente),
+          atualizado_em = now()
+        WHERE id = ${produtoId}
+        RETURNING id
+      `;
+      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/**
+ * Reserva a proxima tentativa de geracao de forma atomica. So uma chamada recebe true;
+ * as outras (duplo clique, duas abas) recebem false e nao devem rodar o motor.
+ */
+export async function reservarGeracao(lojaId: string, produtoId: string, tentativa: number): Promise<boolean> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET
+          cadastro_status = 'gerando',
+          geracao_tentativa = ${tentativa},
+          geracao_erro = NULL,
+          atualizado_em = now()
+        WHERE id = ${produtoId}
+          AND cadastro_status IN ('rascunho', 'fotos_ok', 'refazer_foto')
+          AND geracao_tentativa = ${tentativa - 1}
+        RETURNING id
+      `;
+      return rows.length > 0;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/** Salva so os campos que vieram, para o lojista poder sair no meio da ficha sem perder o que digitou. */
+export async function salvarFichaParcial(
+  lojaId: string,
+  produtoId: string,
+  ficha: Partial<Omit<FichaGuiadaDados, "tipo">>,
+): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET
+          marca = COALESCE(${ficha.marca ?? null}::text, marca),
+          nome = COALESCE(${ficha.modelo ?? null}::text, nome),
+          material = COALESCE(${ficha.material ?? null}::text, material),
+          medida_frente_mm = COALESCE(${ficha.frenteMm ?? null}::numeric, medida_frente_mm),
+          medida_ponte_mm = COALESCE(${ficha.ponteMm ?? null}::numeric, medida_ponte_mm),
+          medida_haste_mm = COALESCE(${ficha.hasteMm ?? null}::numeric, medida_haste_mm),
+          preco_centavos = COALESCE(${ficha.precoCentavos ?? null}::int, preco_centavos),
           atualizado_em = now()
         WHERE id = ${produtoId}
         RETURNING id

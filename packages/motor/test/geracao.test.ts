@@ -24,7 +24,7 @@ function cadastroCompleto(extra: Partial<CadastroParaMotor> = {}): CadastroParaM
 
 function portasFalsas(cadastro: CadastroParaMotor, saldo = 5) {
   const chamadas: string[] = [];
-  const estado = { cadastro, saldo, resultado: null as any, estadoFinal: null as any, descricaoIA: null as any };
+  const estado = { cadastro, saldo, resultado: null as any, estadoFinal: null as any, descricaoIA: null as any, reservadas: new Set<number>(), debitos: new Set<string>(), falhaEm: null as null | 'reservar' };
   const portas: PortasGeracao = {
     obterCadastro: async () => estado.cadastro,
     lerArquivo: async () => png,
@@ -34,8 +34,17 @@ function portasFalsas(cadastro: CadastroParaMotor, saldo = 5) {
     },
     debitar: async (chave) => {
       chamadas.push(`debitar:${chave}`);
+      if (estado.debitos.has(chave)) return true; // mesma chave: nao cobra de novo
       if (estado.saldo < 1) return false;
       estado.saldo -= 1;
+      estado.debitos.add(chave);
+      return true;
+    },
+    reservarTentativa: async (tentativa) => {
+      chamadas.push(`reservar:${tentativa}`);
+      if (estado.falhaEm === 'reservar') throw new Error('banco fora do ar');
+      if (estado.reservadas.has(tentativa)) return false;
+      estado.reservadas.add(tentativa);
       return true;
     },
     devolver: async (chave) => {
@@ -65,7 +74,7 @@ describe('gerarArmacao', () => {
     expect(r).toEqual({ ok: true });
     expect(estado.saldo).toBe(4);
     expect(chamadas[0]).toBe('debitar:gerar3d:prod-1:1');
-    expect(chamadas).toContain('estado:gerando');
+    expect(chamadas).toContain('reservar:1');
     expect(chamadas.filter((c) => c === 'armazenar:tratadas')).toHaveLength(5);
     expect(chamadas).toContain('armazenar:glb');
     expect(chamadas.at(-1)).toBe('resultado');
@@ -105,6 +114,7 @@ describe('gerarArmacao', () => {
     const { portas, chamadas } = portasFalsas(cadastroCompleto(), 0);
     expect(await gerarArmacao(portas, new MotorFalso(), 'prod-1')).toMatchObject({ ok: false, erro: 'saldo_insuficiente' });
     expect(chamadas).toEqual(['debitar:gerar3d:prod-1:1']);
+    expect(chamadas).not.toContain('reservar:1');
   });
 
   it('foto ruim devolve o credito e pede para refazer aquela foto', async () => {
@@ -130,6 +140,44 @@ describe('gerarArmacao', () => {
     const { portas, chamadas } = portasFalsas(cadastroCompleto({ status: 'refazer_foto', geracaoTentativa: 1 }));
     await gerarArmacao(portas, new MotorFalso(), 'prod-1');
     expect(chamadas[0]).toBe('debitar:gerar3d:prod-1:2');
+  });
+});
+
+describe('gerarArmacao: falhas e concorrencia', () => {
+  it('se o banco falha logo depois do debito, devolve o credito', async () => {
+    const { portas, estado, chamadas } = portasFalsas(cadastroCompleto());
+    estado.falhaEm = 'reservar';
+    await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).rejects.toThrow('banco fora do ar');
+    expect(estado.saldo).toBe(5);
+    expect(chamadas).toContain('devolver:gerar3d:prod-1:1');
+  });
+
+  it('duas chamadas ao mesmo tempo: so uma roda o motor e o credito e cobrado uma vez', async () => {
+    const { portas, estado } = portasFalsas(cadastroCompleto());
+    let execucoes = 0;
+    const contador = {
+      descrever: new MotorFalso().descrever.bind(new MotorFalso()),
+      gerar: async (e: any) => {
+        execucoes++;
+        await new Promise((r) => setTimeout(r, 20));
+        return new MotorFalso().gerar(e);
+      },
+    };
+    const [a, b] = await Promise.all([gerarArmacao(portas, contador, 'prod-1'), gerarArmacao(portas, contador, 'prod-1')]);
+    expect([a.ok, b.ok].sort()).toEqual([false, true]);
+    expect([a, b].find((r) => !r.ok)).toMatchObject({ erro: 'estado_invalido' });
+    expect(execucoes).toBe(1);
+    expect(estado.saldo).toBe(4);
+    expect(estado.resultado).toBeTruthy();
+  });
+
+  it('quem perde a corrida nao devolve o credito de quem ganhou nem mexe no estado', async () => {
+    const { portas, estado, chamadas } = portasFalsas(cadastroCompleto());
+    estado.reservadas.add(1); // outra chamada ja reservou a tentativa 1
+    const r = await gerarArmacao(portas, new MotorFalso(), 'prod-1');
+    expect(r).toMatchObject({ ok: false, erro: 'estado_invalido' });
+    expect(chamadas.some((c) => c.startsWith('devolver'))).toBe(false);
+    expect(estado.estadoFinal).toBeNull();
   });
 });
 

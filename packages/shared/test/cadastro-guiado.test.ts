@@ -7,6 +7,7 @@ import {
   proximaPosicao,
   statusDoCadastro,
   validarFichaGuiada,
+  validarFichaParcial,
 } from '../src/cadastro-guiado';
 
 describe('posicoes das fotos', () => {
@@ -98,5 +99,18 @@ describe('statusDoCadastro', () => {
 
   it('publicado vence quando o 3D esta pronto', () => {
     expect(statusDoCadastro({ fotos: todas, fichaOk, geracao: 'pronta', publicado: true })).toBe('publicada');
+  });
+});
+
+describe('validarFichaParcial', () => {
+  it('nao cobra o que ainda nao foi preenchido', () => {
+    expect(validarFichaParcial({ marca: 'Ray-Ban' })).toEqual({ ok: true, erros: {} });
+    expect(validarFichaParcial({})).toEqual({ ok: true, erros: {} });
+  });
+
+  it('mas recusa o que veio fora do permitido', () => {
+    const r = validarFichaParcial({ marca: 'Ray-Ban', frenteMm: 5, material: 'madeira velha' });
+    expect(r.ok).toBe(false);
+    expect(Object.keys(r.erros).sort()).toEqual(['frenteMm', 'material']);
   });
 });
