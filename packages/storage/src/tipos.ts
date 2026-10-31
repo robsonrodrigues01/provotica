@@ -23,6 +23,10 @@ export interface ResultadoInspecao {
 export interface Armazenamento {
   gerarUrlUpload(params: ParametrosGerarUrlUpload): Promise<ResultadoUrlUpload>;
   inspecionar(chave: string): Promise<ResultadoInspecao | null>;
+  /** Grava um arquivo gerado no servidor (fotos tratadas, GLB). */
+  salvar(chave: string, conteudo: Buffer, contentType: string): Promise<void>;
+  /** Le o arquivo inteiro; null se nao existir. */
+  ler(chave: string): Promise<Buffer | null>;
   remover(chaves: string[]): Promise<void>;
   urlPublica(chave: string): string;
 }

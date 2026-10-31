@@ -229,6 +229,7 @@ export async function obterCatalogoPorSlug(
           preco_centavos,
           desconto_percentual
         FROM produtos
+        WHERE cadastro_status = 'publicada'
         ORDER BY criado_em DESC
       `;
 
@@ -357,7 +358,7 @@ export async function obterProdutoPublicoPorSlug(
           preco_centavos,
           desconto_percentual
         FROM produtos
-        WHERE id = ${produtoId}
+        WHERE id = ${produtoId} AND cadastro_status = 'publicada'
       `;
 
       if (produtosRows.length === 0) {

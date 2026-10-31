@@ -6,6 +6,13 @@ import { usePathname } from 'next/navigation';
 
 const ICONES: Record<string, React.ReactNode> = {
   inicio: <path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
+  armacoes: (
+    <>
+      <circle cx="6.5" cy="14" r="3.5" />
+      <circle cx="17.5" cy="14" r="3.5" />
+      <path d="M10 14h4M3 14l2-7M21 14l-2-7" />
+    </>
+  ),
   creditos: <path d="M12 2l9 5v10l-9 5-9-5V7zM12 22V12M3 7l9 5 9-5" />,
   indicadores: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
   plano: (
@@ -32,7 +39,8 @@ interface ItemNav {
 }
 
 const LOJA: ItemNav[] = [
-  { chave: 'inicio', rotulo: 'Produtos', curto: 'Produtos', href: '/painel', ativo: (p) => p === '/painel' || p.startsWith('/painel/produtos') },
+  { chave: 'inicio', rotulo: 'Início', curto: 'Início', href: '/painel', ativo: (p) => p === '/painel' },
+  { chave: 'armacoes', rotulo: 'Armações', curto: 'Armações', href: '/painel/armacoes', ativo: (p) => p.startsWith('/painel/armacoes') || p.startsWith('/painel/produtos') },
   { chave: 'creditos', rotulo: 'Créditos de 3D', curto: 'Créditos', href: '/painel/creditos', ativo: (p) => p.startsWith('/painel/creditos') },
   { chave: 'indicadores', rotulo: 'Indicadores', curto: 'Indicadores', href: '/painel/indicadores', ativo: (p) => p.startsWith('/painel/indicadores') },
 ];

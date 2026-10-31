@@ -120,6 +120,7 @@ export async function contarProdutos(lojaId: string): Promise<number> {
     try {
       const rows = await sql<{ count: string | number }[]>`
         SELECT count(*) AS count FROM produtos
+        WHERE cadastro_status = 'publicada'
       `;
       return Number(rows[0]?.count ?? 0);
     } catch (err) {
@@ -158,6 +159,7 @@ export async function listarProdutos(lojaId: string): Promise<ProdutoResumo[]> {
           glb_chave,
           criado_em
         FROM produtos
+        WHERE cadastro_status = 'publicada'
         ORDER BY criado_em DESC
       `;
 

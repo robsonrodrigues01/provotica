@@ -32,6 +32,7 @@ jobs:
       - run: npm test -w @provotica/themes
       - run: npm test -w @provotica/tryon
       - run: npm test -w @provotica/storage
+      - run: npm test -w @provotica/motor
 
   # Testes de banco numa branch temporaria do Neon, criada a partir da dev e apagada sozinha em 2 h.
   # Liga quando o repositorio tem a variavel NEON_PROJECT_ID e os segredos NEON_API_KEY e DB_APP_PASSWORD
