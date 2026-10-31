@@ -1,0 +1,38 @@
+/* Casca do painel com a identidade da Provotica: barra lateral azul-escura e abas no celular. */
+.pn-casca{display:flex;min-height:100vh;background:#FBFAF4}
+.pn-lado{flex:0 0 260px;background:#06113D;color:#FBFAF4;padding:24px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.pn-lado .pn-logo{display:block;margin:0 0 20px 10px}
+.pn-lado .pn-logo img{height:26px;width:auto;display:block}
+.pn-loja{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.06)}
+.pn-loja b{display:block;font-size:15px;line-height:20px;color:#FBFAF4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-loja span{display:block;font-size:12px;line-height:18px;color:#C9D0F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-grupo{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8E9AD6;margin:18px 0 6px 14px;font-weight:700}
+.pn-item{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:15px;color:#C9D0F5;text-decoration:none}
+.pn-item:hover{background:rgba(255,255,255,.06);color:#fff;opacity:1}
+.pn-item.on{background:#0028FD;color:#fff}
+.pn-item svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pn-pe{margin-top:auto;padding-top:16px;border-top:1px solid #22338C;display:flex;flex-direction:column;gap:8px}
+.pn-pe .btn{width:100%}
+.pn-corpo{flex:1;min-width:0;display:flex;flex-direction:column}
+.pn-topo-m{display:none}
+.pn-main{flex:1;padding:32px 24px 64px}
+.pn-abas{display:none}
+@media (max-width:900px){
+.pn-lado{display:none}
+.pn-topo-m{display:flex;align-items:center;gap:12px;background:#06113D;color:#FBFAF4;padding:10px 16px;position:sticky;top:0;z-index:30}
+.pn-topo-m img{height:22px;width:auto;display:block}
+.pn-topo-m .pn-nome{flex:1;min-width:0;text-align:right;font-size:13px;color:#C9D0F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-main{padding:20px 16px 96px}
+.pn-abas{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#06113D;border-top:1px solid #22338C;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.pn-abas a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;font-size:11px;font-weight:600;color:#C9D0F5;text-decoration:none;border-radius:10px}
+.pn-abas a.on{color:#D8FB26}
+.pn-abas svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
+.pn-pe .btn-secondary,.pn-menu-m .btn-secondary{background:transparent;color:#FBFAF4;border:1.5px solid #3A4A8C}
+.pn-menu-m{position:relative}
+.pn-menu-m summary{list-style:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid #FBFAF4;font-weight:700;cursor:pointer}
+.pn-menu-m summary::-webkit-details-marker{display:none}
+.pn-menu-m nav{position:absolute;right:0;top:52px;background:#06113D;border-radius:14px;padding:8px;min-width:230px;box-shadow:0 12px 30px rgba(6,17,61,.35);z-index:40}
+/* O painel segue a identidade clara da Provotica, inclusive com o celular em modo escuro. */
+.pn-casca{color-scheme:light;color:#06113D;--background:#FBFAF4;--surface:#FFFFFF;--surface-subtle:#EEF1FF;--text:#06113D;--muted:#566087;--border:#D5DAF2;--control-border:#7480BA;--action:#0028FD;--on-action:#FBFAF4;--focus:#0028FD}
+.pn-casca .btn-cancelar{color:#B42338!important;border-color:#B42338!important}

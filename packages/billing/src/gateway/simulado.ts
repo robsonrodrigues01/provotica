@@ -75,7 +75,8 @@ export class GatewaySimulado implements GatewayPagamento {
   readonly chavePublicaWebhook: string;
   private readonly baseUrl: string;
 
-  private contador = 1;
+  // Comeca pelo relogio: o banco guarda os ids entre reinicios do servidor e eles sao unicos.
+  private contador = Date.now();
   private clientes = new Map<string, ClienteSimulado>();
   private assinaturas = new Map<string, AssinaturaSimulada>();
   private cobrancas = new Map<string, CobrancaSimulada>();

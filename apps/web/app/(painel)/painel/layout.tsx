@@ -8,7 +8,10 @@ import { obterDependenciasBilling } from '@/lib/billing';
 import { acessoDaAssinatura } from '@provotica/billing';
 import { BotaoSair } from './botao-sair';
 import { BotaoCopiarUrl } from './botao-copiar-url';
-import { PainelNav } from './painel-nav';
+import { PainelAbas, PainelMenuMovel, PainelNav } from './painel-nav';
+import { urlCatalogo } from '@provotica/shared';
+import './painel.css';
+import { varsFontes } from '../../_identidade/fontes';
 
 function formatarDataHoraSP(data: Date | string | null): string {
   if (!data) return '';
@@ -23,11 +26,7 @@ function formatarDataHoraSP(data: Date | string | null): string {
   }).format(d);
 }
 
-export default async function PainelLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const sessao = await exigirSessao();
   const loja = await lojaDoUsuario(sessao.usuario.id);
 
@@ -66,146 +65,93 @@ export default async function PainelLayout({
     }
   }
 
+  const enderecoLoja = urlCatalogo(loja.slug).replace(/^https?:\/\//, '');
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Faixa vermelha de aviso de pagamento em atraso com painel bloqueado */}
-      {acesso === 'painel_bloqueado' && (
-        <aside
-          role="alert"
-          style={{
-            backgroundColor: '#FEF2F2',
-            borderBottom: '1px solid #FCA5A5',
-            color: '#991B1B',
-            padding: '12px 16px',
-            fontSize: '0.9375rem',
-            fontWeight: 600,
-            textAlign: 'center',
-          }}
-        >
-          Pagamento em atraso: o painel está bloqueado. Seu catálogo continua no ar até{' '}
-          {assinatura?.foraDoArEm ? formatarDataHoraSP(assinatura.foraDoArEm) : 'breve'}.
-        </aside>
-      )}
+    <div className="pn-casca" style={varsFontes}>
+      <aside className="pn-lado" aria-label="Menu do painel">
+        <Link href="/painel" className="pn-logo" aria-label="Provótica, início do painel">
+          <img src="/logo-provotica.png" alt="Provótica" width={152} height={26} />
+        </Link>
+        <div className="pn-loja">
+          <b>{loja.nome}</b>
+          <span>{enderecoLoja}</span>
+        </div>
+        <PainelNav />
+        <div className="pn-pe">
+          <BotaoCopiarUrl slug={loja.slug} />
+          <BotaoSair />
+        </div>
+      </aside>
 
-      {/* Faixa vermelha de aviso quando ja passou o prazo de tolerancia e a loja saiu do ar */}
-      {acesso === 'fora_do_ar' && assinatura?.status === 'em_atraso' && (
-        <aside
-          role="alert"
-          style={{
-            backgroundColor: '#FEF2F2',
-            borderBottom: '1px solid #FCA5A5',
-            color: '#991B1B',
-            padding: '12px 16px',
-            fontSize: '0.9375rem',
-            fontWeight: 600,
-            textAlign: 'center',
-          }}
-        >
-          Pagamento em atraso: o painel está bloqueado e seu catálogo está fora do ar.
-        </aside>
-      )}
-
-      {/* Faixa amarela de aviso de cancelamento agendado */}
-      {assinatura?.status === 'cancelamento_agendado' && assinatura.periodoFim && (
-        <aside
-          role="status"
-          style={{
-            backgroundColor: '#FEFCE8',
-            borderBottom: '1px solid #FDE047',
-            color: '#854D0E',
-            padding: '12px 16px',
-            fontSize: '0.9375rem',
-            fontWeight: 600,
-            textAlign: 'center',
-          }}
-        >
-          Seu plano termina em {formatarDataHoraSP(assinatura.periodoFim)}.
-        </aside>
-      )}
-
-      <header
-        style={{
-          borderBottom: '1px solid var(--border)',
-          backgroundColor: 'var(--surface)',
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1040,
-            margin: '0 auto',
-            padding: '12px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-          }}
-        >
-          {/* Linha principal: Nome da loja e Ações */}
-          <div
+      <div className="pn-corpo">
+        <header className="pn-topo-m">
+          <Link href="/painel" aria-label="Provótica, início do painel">
+            <img src="/logo-provotica.png" alt="Provótica" width={129} height={22} />
+          </Link>
+          <span className="pn-nome">{loja.nome}</span>
+          <PainelMenuMovel>
+            <BotaoSair />
+          </PainelMenuMovel>
+        </header>
+        {/* Faixa vermelha de aviso de pagamento em atraso com painel bloqueado */}
+        {acesso === 'painel_bloqueado' && (
+          <aside
+            role="alert"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              flexWrap: 'wrap',
+              backgroundColor: '#FEF2F2',
+              borderBottom: '1px solid #FCA5A5',
+              color: '#991B1B',
+              padding: '12px 16px',
+              fontSize: '0.9375rem',
+              fontWeight: 600,
+              textAlign: 'center',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-              <Link
-                href="/painel"
-                style={{
-                  textDecoration: 'none',
-                  color: 'var(--text)',
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  gap: 8,
-                  minWidth: 0,
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: 'Outfit, sans-serif',
-                    fontWeight: 700,
-                    fontSize: '1.25rem',
-                    letterSpacing: '-0.025em',
-                    color: 'var(--text)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {loja ? loja.nome : 'Painel'}
-                </span>
-              </Link>
-            </div>
+            Pagamento em atraso: o painel está bloqueado. Seu catálogo continua no ar até{' '}
+            {assinatura?.foraDoArEm ? formatarDataHoraSP(assinatura.foraDoArEm) : 'breve'}.
+          </aside>
+        )}
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                flexWrap: 'wrap',
-              }}
-            >
-              {loja && <BotaoCopiarUrl slug={loja.slug} />}
-              <BotaoSair />
-            </div>
-          </div>
+        {/* Faixa vermelha de aviso quando ja passou o prazo de tolerancia e a loja saiu do ar */}
+        {acesso === 'fora_do_ar' && assinatura?.status === 'em_atraso' && (
+          <aside
+            role="alert"
+            style={{
+              backgroundColor: '#FEF2F2',
+              borderBottom: '1px solid #FCA5A5',
+              color: '#991B1B',
+              padding: '12px 16px',
+              fontSize: '0.9375rem',
+              fontWeight: 600,
+              textAlign: 'center',
+            }}
+          >
+            Pagamento em atraso: o painel está bloqueado e seu catálogo está fora do ar.
+          </aside>
+        )}
 
-          {/* Linha secundária: Navegação */}
-          {loja && (
-            <div style={{ display: 'flex', alignItems: 'center', overflowX: 'auto', paddingBottom: 2 }}>
-              <PainelNav />
-            </div>
-          )}
-        </div>
-      </header>
+        {/* Faixa amarela de aviso de cancelamento agendado */}
+        {assinatura?.status === 'cancelamento_agendado' && assinatura.periodoFim && (
+          <aside
+            role="status"
+            style={{
+              backgroundColor: '#FEFCE8',
+              borderBottom: '1px solid #FDE047',
+              color: '#854D0E',
+              padding: '12px 16px',
+              fontSize: '0.9375rem',
+              fontWeight: 600,
+              textAlign: 'center',
+            }}
+          >
+            Seu plano termina em {formatarDataHoraSP(assinatura.periodoFim)}.
+          </aside>
+        )}
 
-      <main style={{ flex: 1, padding: '24px 16px' }}>
-        {children}
-      </main>
+        <main className="pn-main">{children}</main>
+      </div>
+      <PainelAbas />
     </div>
   );
 }
