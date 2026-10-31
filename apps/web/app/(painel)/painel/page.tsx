@@ -1,7 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { obterSessao } from '@/lib/sessao';
-import { lojaDoUsuario, contarProdutos, listarProdutos } from '@provotica/db';
+import { lojaDoUsuario, contarProdutos, listarProdutos, listarCadastros } from '@provotica/db';
+import { primeirosPassos, type ResultadoPrimeirosPassos } from '@provotica/shared';
+import { obterAcessoDaLoja } from '@/lib/billing';
+import { PrimeirosPassos } from './primeiros-passos';
 import { limiteArmacoes } from '@provotica/billing';
 import { obterArmazenamento, formatarProdutoResumo } from '@/lib/produtos-api';
 import { ProdutosLista, ProdutoItem } from './produtos-lista';
@@ -16,16 +19,20 @@ export default async function PainelPage() {
   let produtosFormatados: ProdutoItem[] = [];
   let limite: number | null = 20;
   let totalProdutos = 0;
+  let passos: ResultadoPrimeirosPassos | null = null;
 
   if (loja) {
     const planoId = loja.plano || 'vitrine';
     limite = limiteArmacoes(planoId);
 
-    const [total, lista] = await Promise.all([
+    const [total, lista, cadastros, { acesso }] = await Promise.all([
       contarProdutos(loja.id),
       listarProdutos(loja.id),
+      listarCadastros(loja.id),
+      obterAcessoDaLoja(loja.id),
     ]);
     totalProdutos = total;
+    passos = primeirosPassos({ planoAtivo: acesso === 'liberado', cadastros });
 
     const armazenamento = obterArmazenamento();
     produtosFormatados = lista.map((p) => {
@@ -59,6 +66,7 @@ export default async function PainelPage() {
         </section>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          {passos && !passos.completo ? <PrimeirosPassos resultado={passos} /> : null}
           {/* Card com Informacoes da Loja (mantido do original) */}
           <section className="card form-stack">
             <div>

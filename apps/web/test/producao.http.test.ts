@@ -160,7 +160,7 @@ describe('Testes de Produção HTTP (Producao)', () => {
       });
       expect(res.status).toBe(404);
       const texto = await res.text();
-      expect(texto).toContain('Página não encontrada');
+      expect(texto).toContain('Não achamos essa página');
       // Nao deve vazar detalhes internos ou stack trace
       expect(texto).not.toContain('webpack-internal');
       expect(texto).not.toContain('Error:');
