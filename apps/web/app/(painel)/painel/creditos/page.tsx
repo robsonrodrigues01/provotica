@@ -34,6 +34,17 @@ function diasAte(d: Date | string | null | undefined, agora: Date): number | nul
   return Math.ceil((alvo - agora.getTime()) / 86400000);
 }
 
+// Os lotes dependem de todos os movimentos; o extrato vem em paginas de ate 100.
+async function movimentosCompletos(repo: ReturnType<typeof obterDependenciasBilling>['repo'], lojaId: string) {
+  const todos: Awaited<ReturnType<typeof repo.extratoDaLoja>> = [];
+  for (;;) {
+    const antesDeId = todos[todos.length - 1]?.id;
+    const pagina = await repo.extratoDaLoja(lojaId, { limite: 100, ...(antesDeId ? { antesDeId } : {}) });
+    todos.push(...pagina);
+    if (pagina.length < 100) return todos;
+  }
+}
+
 export default async function CreditosPage() {
   const sessao = await exigirSessao();
   const loja = await lojaDoUsuario(sessao.usuario.id);
@@ -41,11 +52,9 @@ export default async function CreditosPage() {
 
   const deps = obterDependenciasBilling();
   const agora = deps.agora();
-  const [saldo, extrato] = await Promise.all([
-    deps.repo.saldoDaLoja(loja.id),
-    deps.repo.extratoDaLoja(loja.id, { limite: 100 }),
-  ]);
-  const lotes = lotesDeCreditos(extrato, { maisNovoPrimeiro: true }).filter(
+  const [saldo, movimentos] = await Promise.all([deps.repo.saldoDaLoja(loja.id), movimentosCompletos(deps.repo, loja.id)]);
+  const extrato = movimentos.slice(0, 100);
+  const lotes = lotesDeCreditos(movimentos, { maisNovoPrimeiro: true }).filter(
     (l) => l.restam > 0 || (diasAte(l.expiraEm, agora) ?? 1) > -30,
   );
 

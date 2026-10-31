@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface Pacote {
@@ -23,6 +23,27 @@ export function ComprarPacote({ pacotes, ehModoTeste }: { pacotes: Pacote[]; ehM
   const [cobranca, setCobranca] = useState<(Cobranca & { quantidade: number }) | null>(null);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
+
+  // Pix real: o webhook credita a loja; aqui so acompanhamos ate a cobranca ficar paga.
+  const cobrancaId = cobranca?.id;
+  useEffect(() => {
+    if (!cobrancaId) return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/billing/cobranca/${cobrancaId}`);
+        if (!res.ok) return;
+        const dados = await res.json();
+        if ((dados.cobranca || dados).status === 'paga') {
+          setCobranca(null);
+          setAviso('Pagamento aprovado. Os créditos já estão no seu saldo.');
+          router.refresh();
+        }
+      } catch {
+        // Tenta de novo no proximo ciclo.
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [cobrancaId, router]);
 
   const comprar = async (quantidade: number) => {
     setErro('');
