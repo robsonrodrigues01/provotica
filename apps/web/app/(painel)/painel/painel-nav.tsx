@@ -4,57 +4,105 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+const ICONES: Record<string, React.ReactNode> = {
+  inicio: <path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" />,
+  creditos: <path d="M12 2l9 5v10l-9 5-9-5V7zM12 22V12M3 7l9 5 9-5" />,
+  indicadores: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
+  plano: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10h20" />
+    </>
+  ),
+  endereco: <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />,
+  configuracoes: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+    </>
+  ),
+};
+
+interface ItemNav {
+  chave: string;
+  rotulo: string;
+  curto: string;
+  href: string;
+  ativo: (p: string) => boolean;
+}
+
+const LOJA: ItemNav[] = [
+  { chave: 'inicio', rotulo: 'Produtos', curto: 'Produtos', href: '/painel', ativo: (p) => p === '/painel' || p.startsWith('/painel/produtos') },
+  { chave: 'creditos', rotulo: 'Créditos de 3D', curto: 'Créditos', href: '/painel/creditos', ativo: (p) => p.startsWith('/painel/creditos') },
+  { chave: 'indicadores', rotulo: 'Indicadores', curto: 'Indicadores', href: '/painel/indicadores', ativo: (p) => p.startsWith('/painel/indicadores') },
+];
+
+const CONTA: ItemNav[] = [
+  { chave: 'plano', rotulo: 'Plano e cobrança', curto: 'Conta', href: '/painel/plano-e-cobranca', ativo: (p) => p.startsWith('/painel/plano-e-cobranca') || p.startsWith('/painel/contratar') },
+  { chave: 'endereco', rotulo: 'Endereço da loja', curto: 'Endereço', href: '/painel/endereco', ativo: (p) => p.startsWith('/painel/endereco') },
+  { chave: 'configuracoes', rotulo: 'Configurações', curto: 'Ajustes', href: '/painel/configuracoes', ativo: (p) => p.startsWith('/painel/configuracoes') },
+];
+
+function Icone({ chave }: { chave: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {ICONES[chave]}
+    </svg>
+  );
+}
+
 export function PainelNav() {
-  const pathname = usePathname();
-
-  const isProdutos = pathname === '/painel' || pathname.startsWith('/painel/produtos');
-  const isIndicadores = pathname.startsWith('/painel/indicadores');
-  const isConfiguracoes = pathname.startsWith('/painel/configuracoes');
-  const isEndereco = pathname.startsWith('/painel/endereco');
-  const isPlanoECobranca = pathname.startsWith('/painel/plano-e-cobranca');
-
-  const links = [
-    { label: 'Produtos', href: '/painel', ativo: isProdutos },
-    { label: 'Indicadores', href: '/painel/indicadores', ativo: isIndicadores },
-    { label: 'Configurações', href: '/painel/configuracoes', ativo: isConfiguracoes },
-    { label: 'Endereço', href: '/painel/endereco', ativo: isEndereco },
-    { label: 'Plano e cobrança', href: '/painel/plano-e-cobranca', ativo: isPlanoECobranca },
-  ];
+  const pathname = usePathname() || '';
+  const item = (i: ItemNav) => {
+    const ativo = i.ativo(pathname);
+    return (
+      <Link key={i.href} href={i.href} className={`pn-item${ativo ? ' on' : ''}`} aria-current={ativo ? 'page' : undefined}>
+        <Icone chave={i.chave} />
+        {i.rotulo}
+      </Link>
+    );
+  };
 
   return (
-    <nav
-      aria-label="Navegação do Painel"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: 6,
-        maxWidth: '100%',
-      }}
-    >
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: 38,
-            padding: '6px 12px',
-            fontSize: '0.9375rem',
-            fontWeight: link.ativo ? 700 : 500,
-            textDecoration: 'none',
-            color: link.ativo ? 'var(--action)' : 'var(--muted)',
-            backgroundColor: link.ativo ? 'var(--surface-subtle)' : 'transparent',
-            borderRadius: 'var(--radius-control)',
-            border: link.ativo ? '1px solid var(--border)' : '1px solid transparent',
-            transition: 'all var(--duration-micro, 120ms) ease',
-          }}
-        >
-          {link.label}
-        </Link>
-      ))}
+    <nav aria-label="Navegação do Painel">
+      {LOJA.map(item)}
+      <div className="pn-grupo">Conta</div>
+      {CONTA.map(item)}
     </nav>
+  );
+}
+
+export function PainelAbas() {
+  const pathname = usePathname() || '';
+  return (
+    <nav className="pn-abas" aria-label="Navegação do Painel no celular">
+      {[...LOJA, CONTA[0]].map((i) => {
+        const ativo = i.ativo(pathname);
+        return (
+          <Link key={i.href} href={i.href} className={ativo ? 'on' : undefined} aria-current={ativo ? 'page' : undefined}>
+            <Icone chave={i.chave} />
+            {i.curto}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function PainelMenuMovel({ children }: { children?: React.ReactNode }) {
+  const pathname = usePathname() || '';
+  return (
+    <details className="pn-menu-m">
+      <summary aria-label="Abrir menu da conta">Menu</summary>
+      <nav aria-label="Conta">
+        {CONTA.map((i) => (
+          <Link key={i.href} href={i.href} className={`pn-item${i.ativo(pathname) ? ' on' : ''}`}>
+            <Icone chave={i.chave} />
+            {i.rotulo}
+          </Link>
+        ))}
+        {children ? <div style={{ padding: 8 }}>{children}</div> : null}
+      </nav>
+    </details>
   );
 }

@@ -1,0 +1,44 @@
+/* Tela de creditos de 3D, com as cores da identidade da Provotica. */
+.pc{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:24px;color:#06113D}
+.pc-topo h1{font-family:var(--ff-d);font-weight:800;font-style:italic;font-size:clamp(28px,4vw,36px);line-height:1.1;margin:0 0 6px;color:#06113D}
+.pc-muted{color:#566087;margin:0;font-size:15px;line-height:22px}
+.pc-saldo{background:#0028FD;color:#FBFAF4;border-radius:14px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between}
+.pc-saldo>div{display:flex;flex-direction:column;gap:4px}
+.pc-rotulo{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#D8FB26}
+.pc-numero{font-family:var(--ff-d);font-weight:900;font-style:italic;font-size:56px;line-height:56px}
+.pc-claro{color:#E4E8FF}
+.pc-partes{display:flex;gap:16px;margin:0}
+.pc-partes div{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 16px;min-width:120px}
+.pc-partes dt{font-size:13px;color:#E4E8FF}
+.pc-partes dd{margin:0;font-size:24px;font-weight:800}
+.pc-card{background:#fff;border:1px solid #D5DAF2;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.pc-h2{font-size:22px;line-height:28px;font-weight:700;margin:0;color:#06113D}
+.pc-h3{font-size:18px;line-height:24px;font-weight:700;margin:0;color:#06113D}
+.pc-rolar{overflow-x:auto}
+.pc-tabela{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
+.pc-tabela th{text-align:left;font-size:13px;color:#566087;font-weight:600;padding:10px 12px;border-bottom:1px solid #D5DAF2}
+.pc-tabela td{padding:12px;border-bottom:1px solid #D5DAF2;vertical-align:middle;color:#06113D}
+.pc-sub{display:block;font-size:13px;color:#566087}
+.pc-nota{font-size:13px}
+.pc-pill{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:#EEF1FF;color:#06113D;white-space:nowrap}
+.pc-pill-ok{background:#DDF3E6;color:#0B5B2E}
+.pc-pill-alerta{background:#FFF0C7;color:#6B4A00}
+.pc-pill-ruim{background:#FBE1E1;color:#8E1B1B}
+.pc-mais{color:#0B5B2E;font-weight:700}
+.pc-menos{color:#8E1B1B;font-weight:700}
+.pc-pacotes{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+.pc-pacote{position:relative;border:1px solid #D5DAF2;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;background:#FBFAF4}
+.pc-pacote b{font-size:16px}
+.pc-quente{border:2px solid #0028FD;background:#fff}
+.pc-selo{position:absolute;top:-12px;left:14px;background:#D8FB26;color:#06113D;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+.pc-preco{font-family:var(--ff-d);font-weight:900;font-style:italic;font-size:28px;line-height:32px}
+.pc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;border:2px solid transparent;margin-top:6px}
+.pc-btn:disabled{opacity:.55;cursor:not-allowed}
+.pc-btn-p{background:#0028FD;color:#FBFAF4}
+.pc-btn-o{background:transparent;color:#06113D;border-color:#06113D}
+.pc-link{background:none;border:0;padding:0;color:#0028FD;font-weight:700;cursor:pointer;min-height:44px;font-size:15px}
+.pc-pix{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.pc-alerta{border-radius:10px;padding:12px 16px;font-weight:600;font-size:15px}
+.pc-erro{background:#FBE1E1;color:#8E1B1B}
+.pc-ok{background:#DDF3E6;color:#0B5B2E}
+.pc button:focus-visible,.pc a:focus-visible{outline:3px solid #0028FD;outline-offset:2px}
