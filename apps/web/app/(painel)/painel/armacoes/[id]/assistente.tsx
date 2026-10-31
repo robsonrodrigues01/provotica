@@ -1,0 +1,738 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  INSTRUCAO_POSICAO,
+  MATERIAIS,
+  POSICOES_FOTO,
+  ROTULO_POSICAO,
+  fotosCompletas,
+  interpretarMedidas,
+  proximaPosicao,
+  validarFichaGuiada,
+  type PosicaoFoto,
+} from '@provotica/shared';
+import type { cadastroParaApi } from '@/lib/cadastro-guiado';
+import { NovaArmacao } from '../nova-armacao';
+import { Camera, arquivoParaJpeg } from './camera';
+
+type CadastroApi = ReturnType<typeof cadastroParaApi>;
+type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'revisao' | 'gerando' | 'pronta';
+type SubDados = 'marca' | 'material' | 'medidas' | 'preco';
+
+const NOME_MATERIAL: Record<string, string> = { acetato: 'Acetato', metal: 'Metal', titanio: 'Titânio', nylon: 'Nylon', misto: 'Misto' };
+const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, revisao: 85, gerando: 95, pronta: 100 };
+const ETAPAS_GERANDO = ['Fotos recebidas', 'Tratando as fotos', 'Montando o 3D', 'Conferindo'];
+
+function fichaPreenchida(c: CadastroApi): boolean {
+  return validarFichaGuiada({
+    marca: c.marca,
+    modelo: c.modelo,
+    material: c.material ?? undefined,
+    frenteMm: c.frenteMm ?? undefined,
+    ponteMm: c.ponteMm ?? undefined,
+    hasteMm: c.hasteMm ?? undefined,
+  }).ok;
+}
+
+function etapaInicial(c: CadastroApi): Etapa {
+  const tiradas = c.capturas.map((x) => x.posicao);
+  switch (c.status) {
+    case 'gerando':
+      return 'gerando';
+    case 'pronta':
+    case 'publicada':
+      return 'pronta';
+    case 'refazer_foto':
+      return 'fotos';
+    default:
+      if (!fotosCompletas(tiradas)) return tiradas.length === 0 ? 'preparar' : 'fotos';
+      if (!fichaPreenchida(c)) return 'dados';
+      return c.descricao ? 'revisao' : 'descricao';
+  }
+}
+
+function reais(centavos: number | null): string {
+  return centavos === null ? '' : (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+}
+
+function paraCentavos(texto: string): number | null {
+  const limpo = texto.replace(/[^\d,]/g, '').replace(',', '.');
+  if (!limpo) return null;
+  const n = Number(limpo);
+  return Number.isFinite(n) ? Math.round(n * 100) : null;
+}
+
+export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; saldo: number; urlLoja: string }) {
+  const [cadastro, setCadastro] = useState(inicial);
+  const [etapa, setEtapa] = useState<Etapa>(() => etapaInicial(inicial));
+  const [saldoAtual, setSaldoAtual] = useState(saldo);
+  const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(
+    inicial.status === 'refazer_foto' && inicial.geracaoErro ? { tipo: 'erro', texto: inicial.geracaoErro } : null,
+  );
+
+  // Fotos
+  const [cameraAberta, setCameraAberta] = useState(false);
+  const [semCamera, setSemCamera] = useState(false);
+  const [foco, setFoco] = useState<PosicaoFoto | null>(null);
+  const [previa, setPrevia] = useState<{ blob: Blob; url: string; nitida: boolean; posicao: PosicaoFoto } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  // Ficha
+  const [sub, setSub] = useState<SubDados>('marca');
+  const [marca, setMarca] = useState(inicial.marca);
+  const [modelo, setModelo] = useState(inicial.modelo);
+  const [material, setMaterial] = useState(inicial.material ?? '');
+  const [frente, setFrente] = useState(inicial.frenteMm?.toString() ?? '');
+  const [ponte, setPonte] = useState(inicial.ponteMm?.toString() ?? '');
+  const [haste, setHaste] = useState(inicial.hasteMm?.toString() ?? '');
+  const [preco, setPreco] = useState(reais(inicial.precoCentavos));
+  const [errosFicha, setErrosFicha] = useState<Record<string, string>>({});
+  const [salvando, setSalvando] = useState(false);
+
+  // Descricao e geracao
+  const [texto, setTexto] = useState(inicial.descricao ?? '');
+  const [escrevendo, setEscrevendo] = useState(false);
+  const [semCreditos, setSemCreditos] = useState(false);
+  const [passoGeracao, setPassoGeracao] = useState(0);
+
+  const tiradas = cadastro.capturas.map((c) => c.posicao);
+  const posicaoAtual: PosicaoFoto | null = foco ?? proximaPosicao(tiradas);
+  const fotoDe = (p: PosicaoFoto) => cadastro.capturas.find((c) => c.posicao === p);
+
+  const api = useCallback(
+    async (caminho: string, init?: RequestInit) => {
+      const res = await fetch(`/api/cadastro-guiado/${cadastro.id}${caminho}`, init);
+      const dados = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, dados };
+    },
+    [cadastro.id],
+  );
+
+  // ---------- Fotos ----------
+  const receberFoto = useCallback(
+    (foto: { blob: Blob; nitida: boolean }) => {
+      if (!posicaoAtual) return;
+      setCameraAberta(false);
+      setPrevia({ ...foto, url: URL.createObjectURL(foto.blob), posicao: posicaoAtual });
+    },
+    [posicaoAtual],
+  );
+
+  const descartarPrevia = () => {
+    if (previa) URL.revokeObjectURL(previa.url);
+    setPrevia(null);
+  };
+
+  const refazerFoto = () => {
+    descartarPrevia();
+    if (!semCamera) setCameraAberta(true);
+  };
+
+  const confirmarFoto = async () => {
+    if (!previa) return;
+    setEnviando(true);
+    setAviso(null);
+    const res = await api(`/captura?posicao=${previa.posicao}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: previa.blob,
+    });
+    setEnviando(false);
+    if (!res.ok) {
+      setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto. Tente de novo.' });
+      return;
+    }
+    descartarPrevia();
+    setCadastro(res.dados);
+    setFoco(null);
+    const faltam = proximaPosicao(res.dados.capturas.map((c: { posicao: string }) => c.posicao));
+    if (faltam && !semCamera) setCameraAberta(true);
+  };
+
+  const aoEscolherArquivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo || !posicaoAtual) return;
+    try {
+      receberFoto(await arquivoParaJpeg(arquivo));
+    } catch {
+      setAviso({ tipo: 'erro', texto: 'Não consegui ler essa imagem. Escolha outra foto.' });
+    }
+  };
+
+  // ---------- Ficha ----------
+  const preencherMedidasDoTexto = (valor: string) => {
+    const lidas = interpretarMedidas(valor);
+    if (!lidas) return;
+    setFrente(String(lidas.frenteMm));
+    setPonte(String(lidas.ponteMm));
+    setHaste(String(lidas.hasteMm));
+  };
+
+  const montarFicha = () => ({
+    marca: marca.trim(),
+    modelo: modelo.trim(),
+    material,
+    frenteMm: frente === '' ? undefined : Number(frente),
+    ponteMm: ponte === '' ? undefined : Number(ponte),
+    hasteMm: haste === '' ? undefined : Number(haste),
+    precoCentavos: paraCentavos(preco),
+  });
+
+  const avancarDados = async () => {
+    const ficha = montarFicha();
+    const { erros } = validarFichaGuiada(ficha);
+    const doPasso: Record<SubDados, string[]> = {
+      marca: ['marca', 'modelo'],
+      material: ['material'],
+      medidas: ['frenteMm', 'ponteMm', 'hasteMm'],
+      preco: ['precoCentavos'],
+    };
+    const dosCampos = Object.fromEntries(Object.entries(erros).filter(([k]) => doPasso[sub].includes(k))) as Record<string, string>;
+    setErrosFicha(dosCampos);
+    if (Object.keys(dosCampos).length > 0) return;
+
+    if (sub === 'marca') return setSub('material');
+    if (sub === 'material') return setSub('medidas');
+    if (sub === 'medidas') return setSub('preco');
+
+    setSalvando(true);
+    const res = await api('/ficha', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(ficha),
+    });
+    setSalvando(false);
+    if (!res.ok) {
+      setErrosFicha(res.dados.erros ?? {});
+      setAviso({ tipo: 'erro', texto: res.dados.erro || 'Confira os dados e tente de novo.' });
+      return;
+    }
+    setAviso(null);
+    setCadastro(res.dados);
+    setEtapa('descricao');
+  };
+
+  const voltarDados = () => {
+    const anterior: Partial<Record<SubDados, SubDados>> = { material: 'marca', medidas: 'material', preco: 'medidas' };
+    if (anterior[sub]) setSub(anterior[sub]!);
+    else setEtapa('fotos');
+  };
+
+  // ---------- Descricao ----------
+  const escrever = useCallback(async () => {
+    setEscrevendo(true);
+    setAviso(null);
+    const res = await api('/descrever', { method: 'POST' });
+    setEscrevendo(false);
+    if (!res.ok) {
+      setAviso({ tipo: 'erro', texto: 'A IA não conseguiu escrever agora. Você pode escrever a descrição.' });
+      return;
+    }
+    setCadastro(res.dados);
+    setTexto(res.dados.descricao ?? '');
+  }, [api]);
+
+  const jaEscreveu = useRef(false);
+  useEffect(() => {
+    if (etapa === 'descricao' && !cadastro.descricao && !jaEscreveu.current) {
+      jaEscreveu.current = true;
+      void escrever();
+    }
+  }, [etapa, cadastro.descricao, escrever]);
+
+  const salvarDescricao = async () => {
+    setSalvando(true);
+    const res = await api('/descricao', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ descricao: texto }),
+    });
+    setSalvando(false);
+    if (!res.ok) {
+      setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível salvar a descrição.' });
+      return;
+    }
+    setAviso(null);
+    setCadastro(res.dados);
+    setEtapa('revisao');
+  };
+
+  // ---------- Geracao ----------
+  const gerar = async () => {
+    setAviso(null);
+    setSemCreditos(false);
+    setPassoGeracao(0);
+    setEtapa('gerando');
+    const res = await api('/gerar', { method: 'POST' });
+    if (res.dados.cadastro) setCadastro(res.dados.cadastro);
+
+    if (res.ok) {
+      setSaldoAtual((s) => Math.max(0, s - 1));
+      setEtapa('pronta');
+      return;
+    }
+    if (res.status === 402) {
+      setSemCreditos(true);
+      setEtapa('revisao');
+      return;
+    }
+    if (res.dados.erro === 'foto_ruim' || res.dados.erro === 'foto_ausente') {
+      setFoco(res.dados.posicao ?? null);
+      setAviso({ tipo: 'erro', texto: res.dados.cadastro?.geracaoErro ?? 'Uma das fotos precisa ser refeita.' });
+      setEtapa('fotos');
+      return;
+    }
+    setAviso({ tipo: 'erro', texto: res.dados.cadastro?.geracaoErro ?? 'Não foi possível gerar o 3D agora. Seu crédito não foi cobrado.' });
+    setEtapa('revisao');
+  };
+
+  // Animacao das etapas enquanto o motor trabalha.
+  useEffect(() => {
+    if (etapa !== 'gerando') return;
+    const t = setInterval(() => setPassoGeracao((p) => Math.min(p + 1, ETAPAS_GERANDO.length - 1)), 1200);
+    return () => clearInterval(t);
+  }, [etapa]);
+
+  // Se a tela abriu com o 3D ainda sendo gerado, espera terminar.
+  useEffect(() => {
+    if (etapa !== 'gerando' || cadastro.status !== 'gerando') return;
+    const t = setInterval(async () => {
+      const res = await api('');
+      if (res.ok && res.dados.status !== 'gerando') {
+        setCadastro(res.dados);
+        setEtapa(etapaInicial(res.dados));
+      }
+    }, 3000);
+    return () => clearInterval(t);
+  }, [etapa, cadastro.status, api]);
+
+  const publicar = async () => {
+    setSalvando(true);
+    const res = await api('/publicar', { method: 'POST' });
+    setSalvando(false);
+    if (!res.ok) {
+      setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível publicar.' });
+      return;
+    }
+    setAviso({ tipo: 'ok', texto: 'Publicada! A armação já aparece na sua loja.' });
+    setCadastro(res.dados);
+  };
+
+  const resumo = useMemo(
+    () => [
+      ['Marca e modelo', [cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')],
+      ['Material', NOME_MATERIAL[cadastro.material ?? ''] ?? '—'],
+      ['Medidas', cadastro.frenteMm ? `${cadastro.frenteMm}□${cadastro.ponteMm} ${cadastro.hasteMm}` : '—'],
+      ['Preço', cadastro.precoCentavos !== null ? `R$ ${reais(cadastro.precoCentavos)}` : 'Não informado'],
+    ],
+    [cadastro],
+  );
+
+  const tituloSub: Record<SubDados, string> = {
+    marca: 'Qual a marca e o modelo?',
+    material: 'De que material é a armação?',
+    medidas: 'Quais as medidas?',
+    preco: 'Quanto custa?',
+  };
+
+  return (
+    <div className="ar">
+      <div className="ar-passo">
+        <Link href="/painel/armacoes" className="ar-link">
+          Salvar e sair
+        </Link>
+        <div className="ar-progresso" role="progressbar" aria-label="Andamento do cadastro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={PROGRESSO[etapa]}>
+          <i style={{ width: `${PROGRESSO[etapa]}%` }} />
+        </div>
+      </div>
+
+      {aviso ? (
+        <div role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={`ar-alerta ${aviso.tipo === 'erro' ? 'ar-alerta-erro' : 'ar-alerta-ok'}`}>
+          {aviso.texto}
+        </div>
+      ) : null}
+
+      {/* ---------- Preparar ---------- */}
+      {etapa === 'preparar' && (
+        <section className="ar-card" aria-labelledby="t-preparar">
+          <h1 id="t-preparar">Prepare a armação</h1>
+          <p className="ar-muted">Quatro cuidados que deixam o 3D bem melhor.</p>
+          <ul className="ar-lista">
+            {[
+              ['Celular deitado (horizontal)', 'As fotos são tiradas com o celular na horizontal.'],
+              ['Fundo liso e claro', 'Uma folha branca ou uma mesa clara.'],
+              ['Boa luz', 'Perto de uma janela, sem sombra forte.'],
+              ['Armação limpa e sem etiqueta', 'Tire adesivos e limpe as marcas. Deixe as lentes de demonstração.'],
+            ].map(([t, d]) => (
+              <li key={t} className="ar-item">
+                <span>
+                  <b>{t}</b>
+                  <span className="ar-sub">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="ar-btn ar-btn-p ar-btn-bloco" onClick={() => setEtapa('fotos')}>
+            Começar as fotos
+          </button>
+        </section>
+      )}
+
+      {/* ---------- Fotos ---------- */}
+      {etapa === 'fotos' && (
+        <section className="ar-card" aria-labelledby="t-fotos">
+          <h1 id="t-fotos">{posicaoAtual ? `Foto: ${ROTULO_POSICAO[posicaoAtual]}` : 'As 5 fotos estão prontas'}</h1>
+          {posicaoAtual ? (
+            <p className="ar-muted">
+              {INSTRUCAO_POSICAO[posicaoAtual]}. {tiradas.length} de 5 fotos tiradas.
+            </p>
+          ) : (
+            <p className="ar-muted">Toque numa foto para tirar de novo, ou continue.</p>
+          )}
+
+          <ol className="ar-fila-posicoes" aria-label="Posições das fotos" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {POSICOES_FOTO.map((p) => {
+              const foto = fotoDe(p);
+              return (
+                <li key={p}>
+                  <button
+                    type="button"
+                    className={`ar-posicao${foto ? ' feita' : ''}`}
+                    aria-current={p === posicaoAtual ? 'step' : undefined}
+                    onClick={() => setFoco(p)}
+                  >
+                    {foto ? <img src={foto.url} alt="" width={36} height={27} style={{ borderRadius: 4, objectFit: 'cover' }} /> : null}
+                    {ROTULO_POSICAO[p]}
+                    {foto ? ' ✓' : ''}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          {posicaoAtual ? (
+            <>
+              {!semCamera ? (
+                <button type="button" className="ar-btn ar-btn-p ar-btn-bloco" onClick={() => setCameraAberta(true)}>
+                  Abrir a câmera
+                </button>
+              ) : (
+                <p className="ar-alerta ar-alerta-erro" role="status">
+                  A câmera não abriu. Use o botão abaixo para tirar a foto com o aplicativo de câmera do celular.
+                </p>
+              )}
+              <label className={`ar-btn ${semCamera ? 'ar-btn-p' : 'ar-btn-o'} ar-btn-bloco`}>
+                {semCamera ? 'Tirar ou escolher a foto' : 'Escolher uma foto da galeria'}
+                <input type="file" accept="image/*" capture={semCamera ? 'environment' : undefined} hidden onChange={aoEscolherArquivo} />
+              </label>
+            </>
+          ) : null}
+
+          {fotosCompletas(tiradas) ? (
+            <button
+              type="button"
+              className="ar-btn ar-btn-l ar-btn-bloco"
+              onClick={() => setEtapa(!fichaPreenchida(cadastro) ? 'dados' : cadastro.descricao ? 'revisao' : 'descricao')}
+            >
+              Continuar
+            </button>
+          ) : null}
+        </section>
+      )}
+
+      {cameraAberta && posicaoAtual && !previa ? (
+        <Camera
+          posicao={posicaoAtual}
+          numero={POSICOES_FOTO.indexOf(posicaoAtual) + 1}
+          total={5}
+          onFoto={receberFoto}
+          onFechar={() => setCameraAberta(false)}
+          onSemCamera={() => {
+            setCameraAberta(false);
+            setSemCamera(true);
+          }}
+        />
+      ) : null}
+
+      {previa ? (
+        <div className="ar-cam" role="dialog" aria-modal="true" aria-label="Conferir a foto">
+          <div className="ar-cam-prev">
+            <img src={previa.url} alt={`Foto tirada: ${ROTULO_POSICAO[previa.posicao]}`} />
+          </div>
+          <div className="ar-cam-acoes" style={{ flexDirection: 'column' }}>
+            {!previa.nitida ? (
+              <p role="alert" className="ar-alerta ar-alerta-erro">
+                Foto desfocada. Apoie o celular e espere o foco antes do disparo.
+              </p>
+            ) : (
+              <p className="ar-muted">
+                {ROTULO_POSICAO[previa.posicao]}: {tiradas.length + (fotoDe(previa.posicao) ? 0 : 1)} de 5
+              </p>
+            )}
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <button type="button" className="ar-btn ar-btn-o" onClick={refazerFoto} disabled={enviando}>
+                Tirar de novo
+              </button>
+              <button type="button" className={`ar-btn ${previa.nitida ? 'ar-btn-p' : 'ar-btn-o'}`} onClick={confirmarFoto} disabled={enviando}>
+                {enviando ? 'Enviando...' : previa.nitida ? 'Ficou boa' : 'Usar mesmo assim'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ---------- Dados ---------- */}
+      {etapa === 'dados' && (
+        <section className="ar-card" aria-labelledby="t-dados">
+          <p className="ar-muted">Dados da armação, {['marca', 'material', 'medidas', 'preco'].indexOf(sub) + 1} de 4</p>
+          <h1 id="t-dados">{tituloSub[sub]}</h1>
+
+          {sub === 'marca' && (
+            <>
+              <div className="ar-campo">
+                <label htmlFor="f-marca">Marca</label>
+                <input id="f-marca" value={marca} onChange={(e) => setMarca(e.target.value)} autoComplete="off" aria-invalid={Boolean(errosFicha.marca)} />
+                {errosFicha.marca ? <span className="ar-erro">{errosFicha.marca}</span> : null}
+              </div>
+              <div className="ar-campo">
+                <label htmlFor="f-modelo">Modelo ou referência</label>
+                <input id="f-modelo" value={modelo} onChange={(e) => setModelo(e.target.value)} autoComplete="off" aria-describedby="f-modelo-dica" aria-invalid={Boolean(errosFicha.modelo)} />
+                <span id="f-modelo-dica" className="ar-dica">
+                  Aviador, Clubmaster ou a referência do fabricante.
+                </span>
+                {errosFicha.modelo ? <span className="ar-erro">{errosFicha.modelo}</span> : null}
+              </div>
+            </>
+          )}
+
+          {sub === 'material' && (
+            <div className="ar-campo">
+              <span id="f-material-rotulo" style={{ fontSize: 14, fontWeight: 600 }}>
+                Material
+              </span>
+              <div className="ar-chips" role="group" aria-labelledby="f-material-rotulo">
+                {MATERIAIS.map((m) => (
+                  <button key={m} type="button" className="ar-chip" aria-pressed={material === m} onClick={() => setMaterial(m)}>
+                    {NOME_MATERIAL[m]}
+                  </button>
+                ))}
+              </div>
+              {errosFicha.material ? <span className="ar-erro">{errosFicha.material}</span> : null}
+            </div>
+          )}
+
+          {sub === 'medidas' && (
+            <>
+              <p className="ar-muted">
+                Com as medidas, a armação aparece no tamanho real no rosto do cliente. Elas ficam gravadas na parte de dentro da haste: lente, ponte e haste, em milímetros.
+              </p>
+              <div className="ar-campo">
+                <label htmlFor="f-gravado">Digite como está gravado (opcional)</label>
+                <input id="f-gravado" placeholder="52□18 140" onChange={(e) => preencherMedidasDoTexto(e.target.value)} autoComplete="off" />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                {(
+                  [
+                    ['f-frente', 'Lente', frente, setFrente, 'frenteMm'],
+                    ['f-ponte', 'Ponte', ponte, setPonte, 'ponteMm'],
+                    ['f-haste', 'Haste', haste, setHaste, 'hasteMm'],
+                  ] as const
+                ).map(([id, rotulo, valor, set, chave]) => (
+                  <div className="ar-campo" key={id}>
+                    <label htmlFor={id}>{rotulo} (mm)</label>
+                    <input id={id} inputMode="numeric" value={valor} onChange={(e) => set(e.target.value.replace(/\D/g, ''))} aria-invalid={Boolean(errosFicha[chave])} />
+                  </div>
+                ))}
+              </div>
+              {['frenteMm', 'ponteMm', 'hasteMm'].map((c) => (errosFicha[c] ? <span key={c} className="ar-erro">{errosFicha[c]}</span> : null))}
+            </>
+          )}
+
+          {sub === 'preco' && (
+            <div className="ar-campo">
+              <label htmlFor="f-preco">Preço em reais (opcional)</label>
+              <input id="f-preco" inputMode="decimal" placeholder="289,00" value={preco} onChange={(e) => setPreco(e.target.value)} />
+              {errosFicha.precoCentavos ? <span className="ar-erro">{errosFicha.precoCentavos}</span> : null}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button type="button" className="ar-btn ar-btn-o" onClick={voltarDados}>
+              Voltar
+            </button>
+            <button type="button" className="ar-btn ar-btn-p" style={{ flex: 1 }} onClick={avancarDados} disabled={salvando}>
+              {salvando ? 'Salvando...' : sub === 'preco' ? 'Salvar e continuar' : 'Continuar'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- Descricao ---------- */}
+      {etapa === 'descricao' && (
+        <section className="ar-card" aria-labelledby="t-desc">
+          <h1 id="t-desc">Descrição da armação</h1>
+          {escrevendo ? (
+            <p role="status" className="ar-alerta ar-alerta-ia">
+              A IA está olhando as fotos e escrevendo…
+            </p>
+          ) : (
+            <>
+              <div className="ar-campo">
+                <label htmlFor="f-desc">Toque no texto para editar</label>
+                <textarea id="f-desc" value={texto} maxLength={1000} onChange={(e) => setTexto(e.target.value)} />
+              </div>
+              <p className="ar-dica">Texto gerado por IA a partir das suas fotos. Revise antes de publicar.</p>
+              <button type="button" className="ar-link" onClick={() => void escrever()}>
+                Refazer com a IA
+              </button>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <button type="button" className="ar-btn ar-btn-o" onClick={() => { setSub('preco'); setEtapa('dados'); }}>
+                  Voltar
+                </button>
+                <button type="button" className="ar-btn ar-btn-p" style={{ flex: 1 }} onClick={salvarDescricao} disabled={salvando || texto.trim() === ''}>
+                  {salvando ? 'Salvando...' : 'Salvar descrição'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* ---------- Revisao ---------- */}
+      {etapa === 'revisao' && (
+        <section className="ar-card" aria-labelledby="t-rev">
+          <h1 id="t-rev">Revisão e envio</h1>
+          <div className="ar-grade">
+            {POSICOES_FOTO.map((p) => {
+              const foto = fotoDe(p);
+              return (
+                <figure key={p} className="ar-foto" style={{ margin: 0 }}>
+                  {foto ? <img src={foto.url} alt={`Foto: ${ROTULO_POSICAO[p]}`} /> : null}
+                  <figcaption>{ROTULO_POSICAO[p]}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+          <dl className="ar-linhas">
+            {resumo.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+            <div>
+              <dt>Descrição</dt>
+              <dd style={{ maxWidth: '60%' }}>{cadastro.descricao ? `${cadastro.descricao.slice(0, 80)}…` : '—'}</dd>
+            </div>
+            <div>
+              <dt>Seu saldo</dt>
+              <dd>{saldoAtual === 1 ? '1 crédito' : `${saldoAtual} créditos`}</dd>
+            </div>
+          </dl>
+
+          {semCreditos || saldoAtual < 1 ? (
+            <div className="ar-alerta ar-alerta-erro" role="alert">
+              Você não tem créditos para gerar o 3D. Compre um pacote e volte: o cadastro fica salvo.
+              <div style={{ marginTop: 10 }}>
+                <Link href="/painel/creditos" className="ar-btn ar-btn-p">
+                  Comprar créditos
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="ar-btn ar-btn-p ar-btn-bloco" onClick={gerar}>
+              Gerar 3D (1 crédito)
+            </button>
+          )}
+          <button type="button" className="ar-btn ar-btn-o ar-btn-bloco" onClick={() => setEtapa('dados')}>
+            Corrigir dados
+          </button>
+          <Link href="/painel/armacoes" className="ar-link" style={{ textAlign: 'center' }}>
+            Salvar sem 3D por enquanto
+          </Link>
+        </section>
+      )}
+
+      {/* ---------- Gerando ---------- */}
+      {etapa === 'gerando' && (
+        <section className="ar-card" aria-labelledby="t-ger" aria-live="polite">
+          <h1 id="t-ger">Montando o 3D</h1>
+          <p className="ar-muted">Leva alguns minutos. Pode sair: o cadastro continua e fica na sua lista de armações.</p>
+          <ol className="ar-etapas">
+            {[...ETAPAS_GERANDO, 'Pronto'].map((t, i) => (
+              <li key={t} className={i < passoGeracao ? 'feita' : i === passoGeracao ? 'atual' : ''}>
+                <i />
+                {t}
+              </li>
+            ))}
+          </ol>
+          <NovaArmacao rotulo="Cadastrar a próxima armação" />
+          <Link href="/painel/armacoes" className="ar-link">
+            Ver a lista
+          </Link>
+        </section>
+      )}
+
+      {/* ---------- Pronta ---------- */}
+      {etapa === 'pronta' && (
+        <section className="ar-card" aria-labelledby="t-pronta">
+          <span className="ar-pill ar-pill-ok" style={{ alignSelf: 'flex-start', marginLeft: 0 }}>
+            3D pronto
+          </span>
+          <h1 id="t-pronta">{[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ') || 'Armação pronta'}</h1>
+          <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>
+          <div className="ar-grade">
+            {POSICOES_FOTO.map((p) => {
+              const foto = fotoDe(p);
+              const url = foto?.urlTratada ?? foto?.url;
+              return (
+                <figure key={p} className="ar-foto" style={{ margin: 0 }}>
+                  {url ? <img src={url} alt={`Foto tratada: ${ROTULO_POSICAO[p]}`} /> : null}
+                  <figcaption>{p === 'frente' ? 'Frente (capa)' : ROTULO_POSICAO[p]}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+          <dl className="ar-linhas">
+            {resumo.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+            {cadastro.corArmacao ? (
+              <div>
+                <dt>Cor (vista pela IA)</dt>
+                <dd>{cadastro.corArmacao}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          {cadastro.status === 'publicada' ? (
+            <>
+              <a className="ar-btn ar-btn-p ar-btn-bloco" href={`${urlLoja}/p/${cadastro.id}`} target="_blank" rel="noreferrer">
+                Ver na loja
+              </a>
+            </>
+          ) : (
+            <button type="button" className="ar-btn ar-btn-p ar-btn-bloco" onClick={publicar} disabled={salvando}>
+              {salvando ? 'Publicando...' : 'Publicar na loja'}
+            </button>
+          )}
+          {cadastro.glbUrl ? (
+            <a className="ar-btn ar-btn-o ar-btn-bloco" href={cadastro.glbUrl} download>
+              Baixar o 3D (.glb)
+            </a>
+          ) : null}
+          <NovaArmacao rotulo="Cadastrar a próxima armação" />
+          <Link href="/painel/armacoes" className="ar-link" style={{ textAlign: 'center' }}>
+            Ver a lista
+          </Link>
+        </section>
+      )}
+    </div>
+  );
+}

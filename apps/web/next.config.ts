@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
     '@provotica/billing',
     '@provotica/tryon',
     '@provotica/storage',
+    '@provotica/motor',
   ],
   turbopack: {},
   webpack: (config) => {

@@ -110,7 +110,7 @@ export function ProdutosLista({
                 style={{ opacity: 0.6, cursor: 'not-allowed' }}
                 title="Limite do plano atingido"
               >
-                Adicionar óculos
+                Cadastrar armação
               </button>
               <span
                 className="text-warning"
@@ -120,8 +120,8 @@ export function ProdutosLista({
               </span>
             </div>
           ) : (
-            <Link href="/painel/produtos/novo" className="btn btn-primary">
-              Adicionar óculos
+            <Link href="/painel/armacoes" className="btn btn-primary">
+              Cadastrar armação
             </Link>
           )}
         </div>
@@ -172,8 +172,8 @@ export function ProdutosLista({
           </p>
           {!limiteAtingido && (
             <div style={{ marginTop: 8 }}>
-              <Link href="/painel/produtos/novo" className="btn btn-primary">
-                Adicionar óculos
+              <Link href="/painel/armacoes" className="btn btn-primary">
+                Cadastrar armação
               </Link>
             </div>
           )}

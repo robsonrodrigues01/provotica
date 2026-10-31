@@ -1,0 +1,95 @@
+/* Cadastro guiado de armacao: fila, assistente e camera. Cores da identidade da Provotica. */
+.ar{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:20px;color:#06113D}
+.ar h1{font-family:var(--ff-d);font-weight:800;font-style:italic;font-size:clamp(28px,4vw,36px);line-height:1.1;margin:0;color:#06113D}
+.ar h2{font-size:22px;line-height:28px;font-weight:700;margin:0;color:#06113D}
+.ar h3{font-size:18px;line-height:24px;font-weight:700;margin:0;color:#06113D}
+.ar p{margin:0;color:inherit}
+.ar-muted{color:#566087;font-size:15px;line-height:22px}
+.ar-topo{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.ar-card{background:#fff;border:1px solid #D5DAF2;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.ar-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font:700 16px var(--ff);cursor:pointer;border:2px solid transparent;text-decoration:none}
+.ar-btn:disabled{opacity:.55;cursor:not-allowed}
+.ar-btn-p{background:#0028FD;color:#FBFAF4}
+.ar-btn-l{background:#D8FB26;color:#06113D}
+.ar-btn-o{background:transparent;color:#06113D;border-color:#06113D}
+.ar-btn-bloco{width:100%}
+.ar-link{background:none;border:0;padding:0;color:#0028FD;font:700 15px var(--ff);cursor:pointer;min-height:44px;text-decoration:underline}
+.ar a:focus-visible,.ar button:focus-visible,.ar input:focus-visible,.ar select:focus-visible,.ar textarea:focus-visible,.ar-cam button:focus-visible{outline:3px solid #0028FD;outline-offset:2px}
+.ar-cam button:focus-visible{outline-color:#D8FB26}
+.ar-campo{display:flex;flex-direction:column;gap:6px}
+.ar-campo label{font-size:14px;font-weight:600;color:#06113D}
+.ar-campo input,.ar-campo select,.ar-campo textarea{min-height:52px;padding:10px 14px;border:1.5px solid #7480BA;border-radius:8px;font:16px var(--ff);color:#06113D;background:#fff;width:100%}
+.ar-campo textarea{min-height:150px;resize:vertical;line-height:24px}
+.ar-dica{font-size:13px;line-height:18px;color:#566087}
+.ar-erro{font-size:13px;line-height:18px;color:#8E1B1B;font-weight:600}
+.ar-alerta{border-radius:10px;padding:12px 16px;font-weight:600;font-size:15px;line-height:22px}
+.ar-alerta-erro{background:#FBE1E1;color:#8E1B1B}
+.ar-alerta-ok{background:#DDF3E6;color:#0B5B2E}
+.ar-alerta-ia{background:#D8FB26;color:#06113D}
+.ar-progresso{height:8px;border-radius:999px;background:#D5DAF2;overflow:hidden}
+.ar-progresso i{display:block;height:100%;background:#0028FD;border-radius:999px;transition:width .2s}
+.ar-passo{display:flex;align-items:center;gap:12px}
+.ar-passo .ar-progresso{flex:1}
+.ar-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ar-chip{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #D5DAF2;background:#fff;color:#06113D;font:600 15px var(--ff);cursor:pointer}
+.ar-chip[aria-pressed="true"]{background:#0028FD;border-color:#0028FD;color:#fff}
+.ar-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ar-item{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #D5DAF2;border-radius:14px;background:#fff;text-decoration:none;color:#06113D}
+.ar-item:hover{border-color:#0028FD}
+.ar-item img,.ar-item .ar-sem-foto{width:72px;height:54px;border-radius:8px;object-fit:cover;background:#EEF1FF;flex:none;display:flex;align-items:center;justify-content:center;color:#566087;font-size:12px}
+.ar-item b{display:block;font-size:16px}
+.ar-item span.ar-sub{display:block;font-size:13px;color:#566087}
+.ar-pill{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:#EEF1FF;color:#06113D;white-space:nowrap;margin-left:auto}
+.ar-pill-ok{background:#DDF3E6;color:#0B5B2E}
+.ar-pill-alerta{background:#FFF0C7;color:#6B4A00}
+.ar-pill-ruim{background:#FBE1E1;color:#8E1B1B}
+.ar-pill-azul{background:#E4E8FF;color:#0028FD}
+.ar-abas{display:flex;flex-wrap:wrap;gap:8px}
+.ar-aba{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #D5DAF2;background:#fff;font-weight:600;font-size:15px;color:#06113D;text-decoration:none}
+.ar-aba[aria-current="page"]{background:#06113D;border-color:#06113D;color:#FBFAF4}
+.ar-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.ar-foto{position:relative;border-radius:12px;overflow:hidden;background:#EEF1FF;aspect-ratio:4/3;border:2px solid transparent}
+.ar-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.ar-foto figcaption{position:absolute;left:6px;bottom:6px;background:#fff;color:#06113D;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}
+.ar-foto-btn{padding:0;cursor:pointer;display:block;width:100%;text-align:left;background:none;border:0}
+.ar-fila-posicoes{display:flex;gap:8px;flex-wrap:wrap}
+.ar-posicao{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid #D5DAF2;background:#fff;font:600 13px var(--ff);color:#06113D;cursor:pointer}
+.ar-posicao[aria-current="step"]{border-color:#0028FD}
+.ar-posicao.feita{border-color:#2BB24C}
+.ar-linhas{margin:0;display:flex;flex-direction:column}
+.ar-linhas div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #D5DAF2;font-size:15px}
+.ar-linhas dt{color:#566087}
+.ar-linhas dd{margin:0;font-weight:600;text-align:right}
+.ar-etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ar-etapas li{display:flex;align-items:center;gap:12px;font-weight:600;color:#566087}
+.ar-etapas li i{width:22px;height:22px;border-radius:50%;border:2px solid #D5DAF2;flex:none}
+.ar-etapas li.feita{color:#0B5B2E}
+.ar-etapas li.feita i{background:#2BB24C;border-color:#2BB24C}
+.ar-etapas li.atual{color:#0028FD}
+.ar-etapas li.atual i{border-color:#0028FD;animation:ar-gira 1s linear infinite;border-top-color:transparent}
+@keyframes ar-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ar-etapas li.atual i{animation:none}}
+.ar-vazio{text-align:center;padding:36px 20px}
+/* Camera em tela cheia */
+.ar-cam{position:fixed;inset:0;z-index:80;background:#06113D;color:#fff;display:flex;flex-direction:column}
+.ar-cam-palco{position:relative;flex:1;min-height:0;background:radial-gradient(circle at 50% 50%,#2A3A7A,#0B1230);overflow:hidden}
+.ar-cam-palco video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ar-cam-silhueta{position:absolute;left:14%;right:14%;top:50%;transform:translateY(-50%);width:72%;height:auto;color:rgba(255,255,255,.75);pointer-events:none}
+.ar-cam-silhueta.ok{color:#D8FB26;filter:drop-shadow(0 0 12px rgba(216,251,38,.6))}
+.ar-cam-topo{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px;z-index:2}
+.ar-cam-bolha{background:rgba(6,17,61,.78);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:600}
+.ar-cam-fechar{width:44px;height:44px;border-radius:12px;background:rgba(6,17,61,.7);color:#fff;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.ar-cam-fechar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ar-cam-selos{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;z-index:2}
+.ar-cam-selo{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:999px;background:rgba(6,17,61,.78);color:#fff;font-size:12px;font-weight:600}
+.ar-cam-selo i{width:8px;height:8px;border-radius:50%;background:#E0A100}
+.ar-cam-selo.ok i{background:#2BB24C}
+.ar-cam-rodape{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#06113D;flex-wrap:wrap}
+.ar-cam-disparo{width:68px;height:68px;border-radius:50%;border:5px solid #fff;background:#D8FB26;cursor:pointer;padding:0}
+.ar-cam-disparo:disabled{opacity:.5}
+.ar-cam-girar{background:#FFF0C7;color:#6B4A00;text-align:center;font-weight:700;padding:8px 12px;font-size:14px}
+.ar-cam-prev{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#fff;padding:12px}
+.ar-cam-prev img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.ar-cam-acoes{display:flex;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#fff;flex-wrap:wrap}
+.ar-cam-acoes .ar-btn{flex:1 1 160px}
+@media (max-width:900px){.ar{gap:16px}}

@@ -133,6 +133,32 @@ export class ArmazenamentoS3 implements Armazenamento {
     }
   }
 
+  async salvar(chave: string, conteudo: Buffer, contentType: string): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: chave,
+        Body: conteudo,
+        ContentType: contentType,
+        ContentLength: conteudo.length,
+      }),
+    );
+  }
+
+  async ler(chave: string): Promise<Buffer | null> {
+    try {
+      const obj = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: chave }));
+      if (!obj.Body) return null;
+      return Buffer.from(await obj.Body.transformToByteArray());
+    } catch (erro: unknown) {
+      const err = erro as { name?: string; $metadata?: { httpStatusCode?: number } };
+      if (err.name === "NoSuchKey" || err.name === "NotFound" || err.$metadata?.httpStatusCode === 404) {
+        return null;
+      }
+      throw erro;
+    }
+  }
+
   async remover(chaves: string[]): Promise<void> {
     if (chaves.length === 0) return;
 

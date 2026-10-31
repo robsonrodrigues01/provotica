@@ -1,0 +1,27 @@
+import React from 'react';
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+import { exigirSessao } from '@/lib/sessao';
+import { lojaDoUsuario, obterCadastro } from '@provotica/db';
+import { urlCatalogo } from '@provotica/shared';
+import { obterDependenciasBilling } from '@/lib/billing';
+import { cadastroParaApi } from '@/lib/cadastro-guiado';
+import { Assistente } from './assistente';
+import '../armacoes.css';
+
+export const metadata: Metadata = { title: 'Cadastrar armação' };
+export const dynamic = 'force-dynamic';
+
+export default async function CadastrarArmacaoPage({ params }: { params: Promise<{ id: string }> }) {
+  const sessao = await exigirSessao();
+  const loja = await lojaDoUsuario(sessao.usuario.id);
+  if (!loja) redirect('/cadastro');
+
+  const { id } = await params;
+  const cadastro = await obterCadastro(loja.id, id).catch(() => null);
+  if (!cadastro) notFound();
+
+  const saldo = await obterDependenciasBilling().repo.saldoDaLoja(loja.id);
+
+  return <Assistente inicial={cadastroParaApi(cadastro)} saldo={saldo.total} urlLoja={urlCatalogo(loja.slug)} />;
+}

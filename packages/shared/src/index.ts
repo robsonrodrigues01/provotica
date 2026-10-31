@@ -6,3 +6,5 @@ export * from './mensagem';
 export * from './urls';
 export * from './catalogo';
 export * from './calendario';
+export * from './cadastro-guiado';
+export * from './qualidade-foto';

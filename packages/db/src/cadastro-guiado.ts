@@ -1,0 +1,328 @@
+// Cadastro guiado de armacao: rascunho, 5 fotos da camera, ficha, geracao do 3D e publicacao.
+// Todas as funcoes rodam sob withLoja (RLS). O estado do cadastro e calculado em apps/web
+// (statusDoCadastro, em @provotica/shared); aqui so se grava o que ja foi decidido.
+
+import { withLoja } from "./connection";
+import { ErroLoja, tratarErroPostgres } from "./lojas";
+
+export type PosicaoCaptura = "frente" | "lateral_esquerda" | "lateral_direita" | "tras" | "cima";
+
+export type StatusCadastroDb = "rascunho" | "fotos_ok" | "gerando" | "refazer_foto" | "pronta" | "publicada";
+
+const ORDEM_POSICOES: PosicaoCaptura[] = ["frente", "lateral_esquerda", "lateral_direita", "tras", "cima"];
+
+export interface Captura {
+  posicao: PosicaoCaptura;
+  chave: string;
+  chaveTratada: string | null;
+}
+
+export interface Cadastro {
+  id: string;
+  lojaId: string;
+  status: StatusCadastroDb;
+  marca: string;
+  nome: string;
+  descricao: string | null;
+  tipo: string | null;
+  precoCentavos: number | null;
+  corArmacao: string | null;
+  corLente: string | null;
+  material: string | null;
+  medidaFrenteMm: number | null;
+  medidaPonteMm: number | null;
+  medidaHasteMm: number | null;
+  glbChave: string | null;
+  glbTamanhoBytes: number | null;
+  fotoFrenteChave: string | null;
+  fotoLadoChave: string | null;
+  geracaoTentativa: number;
+  geracaoErro: string | null;
+  criadoEm: Date;
+  capturas: Captura[];
+}
+
+export interface CadastroResumo {
+  id: string;
+  marca: string;
+  nome: string;
+  status: StatusCadastroDb;
+  fotosCapturadas: number;
+  temGlb: boolean;
+  fotoFrenteChave: string | null;
+  criadoEm: Date;
+}
+
+export interface FichaGuiadaDados {
+  marca: string;
+  modelo: string;
+  material: string;
+  frenteMm: number;
+  ponteMm: number;
+  hasteMm: number;
+  precoCentavos?: number | null;
+  tipo?: string | null;
+}
+
+export interface ResultadoGeracaoDados {
+  glbChave: string;
+  glbTamanhoBytes: number;
+  fotoFrenteChave: string | null;
+  fotoLadoChave: string | null;
+  tratadas: Partial<Record<PosicaoCaptura, string>>;
+  corArmacao?: string | null;
+  corLente?: string | null;
+  descricao?: string | null;
+}
+
+const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+function mapearCadastro(row: Record<string, any>, capturas: Captura[]): Cadastro {
+  return {
+    id: row.id,
+    lojaId: row.loja_id,
+    status: row.cadastro_status,
+    marca: row.marca ?? "",
+    nome: row.nome ?? "",
+    descricao: row.descricao ?? null,
+    tipo: row.tipo ?? null,
+    precoCentavos: num(row.preco_centavos),
+    corArmacao: row.cor_armacao ?? null,
+    corLente: row.cor_lente ?? null,
+    material: row.material ?? null,
+    medidaFrenteMm: num(row.medida_frente_mm),
+    medidaPonteMm: num(row.medida_ponte_mm),
+    medidaHasteMm: num(row.medida_haste_mm),
+    glbChave: row.glb_chave ?? null,
+    glbTamanhoBytes: num(row.glb_tamanho_bytes),
+    fotoFrenteChave: row.foto_frente_chave ?? null,
+    fotoLadoChave: row.foto_lado_chave ?? null,
+    geracaoTentativa: Number(row.geracao_tentativa ?? 0),
+    geracaoErro: row.geracao_erro ?? null,
+    criadoEm: row.criado_em,
+    capturas,
+  };
+}
+
+export async function criarRascunho(lojaId: string): Promise<string> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        INSERT INTO produtos (loja_id, nome, marca, cadastro_status)
+        VALUES (${lojaId}, '', '', 'rascunho')
+        RETURNING id
+      `;
+      return rows[0].id;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export async function obterCadastro(lojaId: string, id: string): Promise<Cadastro | null> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<Record<string, any>[]>`SELECT * FROM produtos WHERE id = ${id}`;
+      if (rows.length === 0) return null;
+
+      const capturas = await sql<{ posicao: PosicaoCaptura; chave: string; chave_tratada: string | null }[]>`
+        SELECT posicao, chave, chave_tratada FROM produto_capturas WHERE produto_id = ${id}
+      `;
+      const ordenadas = capturas
+        .map((c) => ({ posicao: c.posicao, chave: c.chave, chaveTratada: c.chave_tratada }))
+        .sort((a, b) => ORDEM_POSICOES.indexOf(a.posicao) - ORDEM_POSICOES.indexOf(b.posicao));
+
+      return mapearCadastro(rows[0], ordenadas);
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export async function listarCadastros(lojaId: string): Promise<CadastroResumo[]> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<Record<string, any>[]>`
+        SELECT p.id, p.marca, p.nome, p.cadastro_status, p.glb_chave, p.foto_frente_chave, p.criado_em,
+               (SELECT count(*) FROM produto_capturas c WHERE c.produto_id = p.id) AS fotos
+        FROM produtos p
+        ORDER BY p.criado_em DESC, p.id DESC
+      `;
+      return rows.map((r) => ({
+        id: r.id,
+        marca: r.marca ?? "",
+        nome: r.nome ?? "",
+        status: r.cadastro_status,
+        fotosCapturadas: Number(r.fotos),
+        temGlb: Boolean(r.glb_chave),
+        fotoFrenteChave: r.foto_frente_chave ?? null,
+        criadoEm: r.criado_em,
+      }));
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/** Guarda a foto de uma posicao. Devolve as chaves de arquivo que deixaram de ser usadas. */
+export async function salvarCaptura(
+  lojaId: string,
+  produtoId: string,
+  posicao: PosicaoCaptura,
+  chave: string,
+): Promise<{ chaveAnterior: string | null; chaveTratadaAnterior: string | null }> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const produto = await sql`SELECT id FROM produtos WHERE id = ${produtoId}`;
+      if (produto.length === 0) throw new ErroLoja("produto_nao_encontrado");
+
+      const anterior = await sql<{ chave: string; chave_tratada: string | null }[]>`
+        SELECT chave, chave_tratada FROM produto_capturas
+        WHERE produto_id = ${produtoId} AND posicao = ${posicao}
+      `;
+
+      await sql`
+        INSERT INTO produto_capturas (loja_id, produto_id, posicao, chave)
+        VALUES (${lojaId}, ${produtoId}, ${posicao}, ${chave})
+        ON CONFLICT (produto_id, posicao)
+        DO UPDATE SET chave = EXCLUDED.chave, chave_tratada = NULL, criado_em = now()
+      `;
+
+      return {
+        chaveAnterior: anterior[0]?.chave ?? null,
+        chaveTratadaAnterior: anterior[0]?.chave_tratada ?? null,
+      };
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export async function salvarFichaGuiada(lojaId: string, produtoId: string, ficha: FichaGuiadaDados): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET
+          marca = ${ficha.marca},
+          nome = ${ficha.modelo},
+          material = ${ficha.material},
+          medida_frente_mm = ${ficha.frenteMm},
+          medida_ponte_mm = ${ficha.ponteMm},
+          medida_haste_mm = ${ficha.hasteMm},
+          preco_centavos = ${ficha.precoCentavos ?? null},
+          tipo = ${ficha.tipo ?? null},
+          atualizado_em = now()
+        WHERE id = ${produtoId}
+        RETURNING id
+      `;
+      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export async function definirEstadoCadastro(
+  lojaId: string,
+  produtoId: string,
+  estado: { status: StatusCadastroDb; tentativa?: number; erro?: string | null },
+): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET
+          cadastro_status = ${estado.status},
+          geracao_tentativa = COALESCE(${estado.tentativa ?? null}::int, geracao_tentativa),
+          geracao_erro = ${estado.erro ?? null},
+          atualizado_em = now()
+        WHERE id = ${produtoId}
+        RETURNING id
+      `;
+      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/** O motor terminou: grava o GLB, as fotos tratadas e o que a IA descreveu, e marca como pronta. */
+export async function salvarResultadoGeracao(
+  lojaId: string,
+  produtoId: string,
+  r: ResultadoGeracaoDados,
+): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET
+          glb_chave = ${r.glbChave},
+          glb_tamanho_bytes = ${r.glbTamanhoBytes},
+          foto_frente_chave = ${r.fotoFrenteChave},
+          foto_lado_chave = ${r.fotoLadoChave},
+          cor_armacao = COALESCE(${r.corArmacao ?? null}, cor_armacao),
+          cor_lente = COALESCE(${r.corLente ?? null}, cor_lente),
+          descricao = COALESCE(${r.descricao ?? null}, descricao),
+          cadastro_status = 'pronta',
+          geracao_erro = NULL,
+          atualizado_em = now()
+        WHERE id = ${produtoId}
+        RETURNING id
+      `;
+      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
+
+      for (const [posicao, chaveTratada] of Object.entries(r.tratadas)) {
+        await sql`
+          UPDATE produto_capturas SET chave_tratada = ${chaveTratada}
+          WHERE produto_id = ${produtoId} AND posicao = ${posicao}
+        `;
+      }
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export async function publicarCadastro(lojaId: string, produtoId: string): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET cadastro_status = 'publicada', atualizado_em = now()
+        WHERE id = ${produtoId} AND cadastro_status IN ('pronta', 'publicada')
+        RETURNING id
+      `;
+      if (rows.length === 0) throw new ErroLoja("cadastro_nao_pronto");
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/** Descricao (da IA ou editada pelo lojista). Cores so mudam quando vierem no argumento. */
+export async function salvarDescricao(
+  lojaId: string,
+  produtoId: string,
+  dados: { descricao: string; corArmacao?: string | null; corLente?: string | null },
+): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ id: string }[]>`
+        UPDATE produtos SET
+          descricao = ${dados.descricao},
+          cor_armacao = COALESCE(${dados.corArmacao ?? null}, cor_armacao),
+          cor_lente = COALESCE(${dados.corLente ?? null}, cor_lente),
+          atualizado_em = now()
+        WHERE id = ${produtoId}
+        RETURNING id
+      `;
+      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}

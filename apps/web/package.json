@@ -17,6 +17,7 @@
     "@neondatabase/auth": "^0.6.0-beta",
     "@provotica/billing": "*",
     "@provotica/db": "*",
+    "@provotica/motor": "*",
     "@provotica/shared": "*",
     "@provotica/storage": "*",
     "@provotica/themes": "*",

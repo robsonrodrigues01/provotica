@@ -105,3 +105,4 @@ export {
 } from "./billing";
 export * from "./eventos";
 export { garantirBancoDeTeste, ENDPOINTS_PRODUCAO } from "./ambiente-teste";
+export * from "./cadastro-guiado";

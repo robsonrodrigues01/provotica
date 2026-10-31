@@ -195,6 +195,21 @@ describe("driver local", () => {
     expect(await lerArquivoLocal(chave)).toBeNull();
   });
 
+  it("salvar grava no servidor e ler devolve o mesmo conteudo", async () => {
+    const chave = `lojas/${lojaId}/tratadas/servidor.png`;
+    const conteudo = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+    await arm.salvar(chave, conteudo, "image/png");
+
+    expect(await arm.ler(chave)).toEqual(conteudo);
+    expect((await arm.inspecionar(chave))?.contentType).toBe("image/png");
+  });
+
+  it("ler de chave inexistente devolve null e salvar recusa caminho fora da pasta", async () => {
+    expect(await arm.ler(`lojas/${lojaId}/tratadas/nao-existe.png`)).toBeNull();
+    await expect(arm.salvar(`lojas/${lojaId}/../fora.png`, Buffer.from("x"), "image/png")).rejects.toThrow();
+  });
+
   it("urlPublica monta endereco com a base configurada", () => {
     const chave = `lojas/${lojaId}/foto_frente/exemplo.jpg`;
     expect(arm.urlPublica(chave)).toBe(

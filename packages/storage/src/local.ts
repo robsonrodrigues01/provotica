@@ -511,6 +511,23 @@ export class ArmazenamentoLocal implements Armazenamento {
     return inspecionarLocal(chave);
   }
 
+  async salvar(chave: string, conteudo: Buffer, contentType: string): Promise<void> {
+    const destino = caminhoParaChave(chave);
+    await mkdir(dirname(destino), { recursive: true });
+    await writeFile(destino, conteudo);
+    await writeFile(
+      `${destino}.meta.json`,
+      JSON.stringify({ contentType, tamanho: conteudo.length, salvoEm: new Date().toISOString() }),
+      "utf8",
+    );
+  }
+
+  async ler(chave: string): Promise<Buffer | null> {
+    const arquivo = await lerArquivoLocal(chave);
+    // lerArquivoLocal devolve um Buffer com propriedades extras que apontam para ele mesmo: copia limpa.
+    return arquivo ? Buffer.from(arquivo) : null;
+  }
+
   async remover(chaves: string[]): Promise<void> {
     return removerLocal(chaves);
   }

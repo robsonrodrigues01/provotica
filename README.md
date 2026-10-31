@@ -26,6 +26,7 @@ packages/db       banco: migrations, isolamento por loja (RLS), consultas
 packages/billing  planos e cobrança
 packages/shared   tipos e regras comuns
 packages/storage  armazenamento de arquivos (S3 ou pasta local)
+packages/motor    motor 3D: interface, motor falso e a regra de gerar o 3D de uma armação
 packages/themes   cores e layouts do catálogo
 tools, scripts    utilitários (seed da loja demo, capturas, verificações)
 docs              guias (PRODUCAO.md, TESTAR-NO-IPHONE.md, abacatepay.md); docs/decisoes guarda decisões de produto; docs/historico os relatórios das fases
