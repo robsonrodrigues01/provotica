@@ -8,3 +8,4 @@ export * from './catalogo';
 export * from './calendario';
 export * from './cadastro-guiado';
 export * from './qualidade-foto';
+export * from './primeiros-passos';

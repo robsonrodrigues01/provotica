@@ -2,102 +2,50 @@
 
 import React from 'react';
 
-export default function GlobalError({
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+// Ultimo recurso: substitui o layout inteiro, entao leva os estilos da marca inline.
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="pt-BR">
-      <body
-        style={{
-          margin: 0,
-          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-          background: '#FAFAF6',
-          color: '#11131B',
-        }}
-      >
-        <div
+      <body style={{ margin: 0, fontFamily: 'Inter, system-ui, sans-serif', background: '#0028FD', color: '#FBFAF4' }}>
+        <main
           style={{
             minHeight: '100vh',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '24px 16px',
+            gap: 20,
+            padding: '32px 24px',
+            textAlign: 'center',
             boxSizing: 'border-box',
           }}
         >
-          <main
+          <img src="/logo-provotica.png" alt="Provótica" width={175} height={30} style={{ height: 30, width: 'auto' }} />
+          <h1 style={{ margin: 0, fontSize: 'clamp(1.75rem, 5vw, 2.5rem)', lineHeight: 1.1, fontStyle: 'italic', fontWeight: 800 }}>
+            Algo deu errado do nosso lado
+          </h1>
+          <p style={{ margin: 0, maxWidth: 480, lineHeight: 1.5, color: '#E4E8FF' }}>
+            Já fomos avisados. Tente de novo em instantes. Se continuar, fale com a gente e informe o código abaixo.
+          </p>
+          {error.digest ? <p style={{ margin: 0, fontSize: 13, color: '#C9D0F5' }}>Código do erro: {error.digest}</p> : null}
+          <button
+            type="button"
+            onClick={reset}
             style={{
-              width: '100%',
-              maxWidth: 480,
-              textAlign: 'center',
-              padding: '48px 24px',
-              background: '#FFFFFF',
-              borderRadius: 16,
-              border: '1px solid #D8DCE6',
-              boxShadow: '0 4px 16px rgba(17, 19, 27, 0.04)',
-              boxSizing: 'border-box',
+              minHeight: 48,
+              padding: '0 28px',
+              borderRadius: 14,
+              border: 0,
+              background: '#D8FB26',
+              color: '#06113D',
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: 'pointer',
             }}
           >
-            <p
-              style={{
-                fontSize: '0.875rem',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: '#B42338',
-                margin: '0 0 12px 0',
-              }}
-            >
-              Erro inesperado
-            </p>
-            <h1
-              style={{
-                fontSize: 'clamp(1.5rem, 4vw, 2rem)',
-                fontWeight: 700,
-                margin: '0 0 16px 0',
-                lineHeight: 1.25,
-                color: '#11131B',
-              }}
-            >
-              Algo deu errado do nosso lado
-            </h1>
-            <p
-              style={{
-                fontSize: '1rem',
-                lineHeight: 1.5,
-                color: '#595F70',
-                maxWidth: 360,
-                margin: '0 auto 32px auto',
-              }}
-            >
-              Tivemos uma instabilidade no carregamento da aplicação. Por favor, tente novamente.
-            </p>
-            <button
-              type="button"
-              onClick={() => reset()}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: 44,
-                padding: '10px 24px',
-                borderRadius: 8,
-                border: 'none',
-                cursor: 'pointer',
-                backgroundColor: '#002BFD',
-                color: '#FAFAF6',
-                fontSize: '0.9375rem',
-                fontWeight: 600,
-                outline: 'none',
-              }}
-            >
-              Tentar de novo
-            </button>
-          </main>
-        </div>
+            Tentar de novo
+          </button>
+        </main>
       </body>
     </html>
   );
