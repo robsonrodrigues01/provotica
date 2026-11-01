@@ -36,3 +36,21 @@
 /* O painel segue a identidade clara da Provotica, inclusive com o celular em modo escuro. */
 .pn-casca{color-scheme:light;color:#06113D;--background:#FBFAF4;--surface:#FFFFFF;--surface-subtle:#EEF1FF;--text:#06113D;--muted:#566087;--border:#D5DAF2;--control-border:#7480BA;--action:#0028FD;--on-action:#FBFAF4;--focus:#0028FD}
 .pn-casca .btn-cancelar{color:#B42338!important;border-color:#B42338!important}
+/* Primeiros passos do painel */
+.pp{background:#fff;border:1px solid #D5DAF2;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:20px;color:#06113D}
+.pp h2{font-family:var(--ff-d);font-weight:800;font-style:italic;font-size:clamp(24px,3.5vw,30px);line-height:1.1;margin:4px 0 0;color:#06113D}
+.pp-eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0028FD}
+.pp-muted{margin:6px 0 0;color:#566087;font-size:15px;line-height:22px}
+.pp-barra{height:10px;border-radius:999px;background:#D5DAF2;overflow:hidden;margin-top:14px}
+.pp-barra i{display:block;height:100%;background:#0028FD;border-radius:999px}
+.pp-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.pp-passo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px;border:1px solid #D5DAF2;border-radius:14px;background:#FBFAF4}
+.pp-passo.atual{border:2px solid #0028FD;background:#fff}
+.pp-num{width:40px;height:40px;border-radius:999px;background:#D8FB26;color:#06113D;display:flex;align-items:center;justify-content:center;font:800 18px var(--ff-d);flex:none}
+.pp-passo.feito .pp-num{background:#0028FD;color:#FBFAF4}
+.pp-num svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.pp-texto{display:flex;flex-direction:column;gap:2px;flex:1 1 140px;min-width:0}
+.pp-texto b{font-size:16px}
+.pp-texto span{font-size:13px;line-height:18px;color:#566087}
+.pp-acao{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:#0028FD;color:#FBFAF4;font-weight:700;font-size:15px;text-decoration:none}
+.pp-acao:focus-visible{outline:3px solid #0028FD;outline-offset:2px}

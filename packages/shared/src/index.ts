@@ -9,3 +9,4 @@ export * from './calendario';
 export * from './cadastro-guiado';
 export * from './qualidade-foto';
 export * from './redirecionamento';
+export * from './primeiros-passos';
