@@ -25,9 +25,15 @@ A interface fica em `packages/motor` (`descrever` e `gerar`). Hoje só existe o 
 
 O motor falso responde na hora; o real será assíncrono. O estado `gerando` e a consulta de status da tela já existem para isso.
 
+## Fotos extras, QR e visualizador
+
+- **Fotos extras** (em uso, na caixa, detalhe, ambiente): passo opcional depois da descrição. Ficam em `produto_fotos` com o tipo, no máximo 8, aparecem na loja depois das fotos tratadas e não entram no 3D.
+- **QR code**: no computador, o primeiro passo mostra um QR para continuar no celular. O celular precisa entrar com a mesma conta.
+- **Visualizador 3D** na armação pronta, o mesmo da página do produto na loja.
+
 ## Fora desta etapa
 
-- Visualizador 3D na tela da armação pronta (hoje há o download do GLB e a página do produto na loja).
 - Ler as medidas a partir de uma foto da haste.
 - Folha de captura impressa com marcadores, e o botão "Catálogo no seu rosto".
-- QR code para continuar no celular quando o cadastro começa no computador.
+- Escolher qual foto tratada é a capa do catálogo, e o antes e depois.
+- Reordenar as fotos extras.

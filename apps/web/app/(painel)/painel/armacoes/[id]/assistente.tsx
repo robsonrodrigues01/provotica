@@ -16,14 +16,22 @@ import {
 } from '@provotica/shared';
 import type { cadastroParaApi } from '@/lib/cadastro-guiado';
 import { NovaArmacao } from '../nova-armacao';
+import { Visualizador3D } from '@/app/(loja)/loja-site/[slug]/p/[id]/visualizador-3d';
 import { Camera, arquivoParaJpeg } from './camera';
 
 type CadastroApi = ReturnType<typeof cadastroParaApi>;
-type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'revisao' | 'gerando' | 'pronta';
+type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'extras' | 'revisao' | 'gerando' | 'pronta';
+type TipoExtra = 'em_uso' | 'na_caixa' | 'detalhe' | 'ambiente';
+const TIPOS_EXTRA: [TipoExtra, string][] = [
+  ['em_uso', 'Em uso'],
+  ['na_caixa', 'Na caixa'],
+  ['detalhe', 'Detalhe'],
+  ['ambiente', 'Ambiente'],
+];
 type SubDados = 'marca' | 'material' | 'medidas' | 'preco';
 
 const NOME_MATERIAL: Record<string, string> = { acetato: 'Acetato', metal: 'Metal', titanio: 'Titânio', nylon: 'Nylon', misto: 'Misto' };
-const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, revisao: 85, gerando: 95, pronta: 100 };
+const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, extras: 78, revisao: 85, gerando: 95, pronta: 100 };
 const ETAPAS_GERANDO = ['Fotos recebidas', 'Tratando as fotos', 'Montando o 3D', 'Conferindo'];
 
 function fichaPreenchida(c: CadastroApi): boolean {
@@ -73,6 +81,37 @@ function paraCentavos(texto: string): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 }
 
+/** No computador, mostra um QR para continuar o cadastro no celular (a câmera do celular é o caminho certo). */
+function ContinuarNoCelular() {
+  const [qr, setQr] = useState<string | null>(null);
+  const [endereco, setEndereco] = useState('');
+  const [computador, setComputador] = useState(false);
+
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    setComputador(true);
+    setEndereco(window.location.href);
+    import('qrcode')
+      .then((m) => m.toDataURL(window.location.href, { margin: 1, width: 180 }))
+      .then(setQr)
+      .catch(() => setQr(null));
+  }, []);
+
+  if (!computador) return null;
+  return (
+    <section className="ar-card" aria-labelledby="t-celular" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+      {qr ? <img src={qr} alt="QR code para abrir este cadastro no celular" width={140} height={140} /> : null}
+      <div style={{ flex: '1 1 220px' }}>
+        <h2 id="t-celular">Continue no celular</h2>
+        <p className="ar-muted">
+          As fotos ficam melhores com a câmera do celular. Aponte a câmera para o código e entre com a mesma conta.
+        </p>
+        <p className="ar-dica" style={{ wordBreak: 'break-all' }}>{endereco}</p>
+      </div>
+    </section>
+  );
+}
+
 export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; saldo: number; urlLoja: string }) {
   const router = useRouter();
   const [saindo, setSaindo] = useState(false);
@@ -107,6 +146,8 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   const [escrevendo, setEscrevendo] = useState(false);
   const [semCreditos, setSemCreditos] = useState(false);
   const [passoGeracao, setPassoGeracao] = useState(0);
+  const [tipoExtra, setTipoExtra] = useState<TipoExtra>('em_uso');
+  const [enviandoExtra, setEnviandoExtra] = useState(false);
 
   const tiradas = cadastro.capturas.map((c) => c.posicao);
   const posicaoAtual: PosicaoFoto | null = foco ?? proximaPosicao(tiradas);
@@ -268,7 +309,31 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
     }
     setAviso(null);
     setCadastro(res.dados);
-    setEtapa('revisao');
+    setEtapa('extras');
+  };
+
+  // ---------- Fotos extras ----------
+  const aoEscolherExtra = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+    setEnviandoExtra(true);
+    setAviso(null);
+    try {
+      const { blob } = await arquivoParaJpeg(arquivo);
+      const res = await api(`/extras?tipo=${tipoExtra}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      if (!res.ok) setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto.' });
+      else setCadastro(res.dados);
+    } catch {
+      setAviso({ tipo: 'erro', texto: 'Não consegui ler essa imagem. Escolha outra foto.' });
+    } finally {
+      setEnviandoExtra(false);
+    }
+  };
+
+  const removerExtra = async (fotoId: string) => {
+    const res = await api(`/extras/${fotoId}`, { method: 'DELETE' });
+    if (res.ok) setCadastro(res.dados);
   };
 
   // ---------- Geracao ----------
@@ -391,6 +456,8 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
           {aviso.texto}
         </div>
       ) : null}
+
+      {etapa === 'preparar' ? <ContinuarNoCelular /> : null}
 
       {/* ---------- Preparar ---------- */}
       {etapa === 'preparar' && (
@@ -638,6 +705,63 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
         </section>
       )}
 
+      {/* ---------- Fotos extras ---------- */}
+      {etapa === 'extras' && (
+        <section className="ar-card" aria-labelledby="t-extras">
+          <h1 id="t-extras">Quer mostrar mais fotos?</h1>
+          <p className="ar-muted">
+            Opcional. Mostre a armação em uma modelo, em uso, na caixa ou em detalhe. Elas aparecem na loja depois das fotos tratadas e não entram na geração do 3D.
+          </p>
+          <div className="ar-campo">
+            <span id="f-tipo-extra" style={{ fontSize: 14, fontWeight: 600 }}>
+              Tipo da foto
+            </span>
+            <div className="ar-chips" role="group" aria-labelledby="f-tipo-extra">
+              {TIPOS_EXTRA.map(([chave, rotulo]) => (
+                <button key={chave} type="button" className="ar-chip" aria-pressed={tipoExtra === chave} onClick={() => setTipoExtra(chave)}>
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <label className="ar-btn ar-btn-p" style={{ flex: '1 1 160px' }}>
+              {enviandoExtra ? 'Enviando...' : 'Tirar foto'}
+              <input type="file" accept="image/*" capture="environment" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
+            </label>
+            <label className="ar-btn ar-btn-o" style={{ flex: '1 1 160px' }}>
+              Da galeria
+              <input type="file" accept="image/*" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
+            </label>
+          </div>
+
+          {cadastro.extras.length > 0 ? (
+            <ul className="ar-grade" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {cadastro.extras.map((x) => (
+                <li key={x.id}>
+                  <figure className="ar-foto" style={{ margin: 0 }}>
+                    <img src={x.url} alt={`Foto extra: ${TIPOS_EXTRA.find(([c]) => c === x.tipo)?.[1] ?? 'sem tipo'}`} />
+                    <figcaption>{TIPOS_EXTRA.find(([c]) => c === x.tipo)?.[1] ?? 'Extra'}</figcaption>
+                  </figure>
+                  <button type="button" className="ar-link" onClick={() => removerExtra(x.id)}>
+                    Remover
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button type="button" className="ar-btn ar-btn-o" onClick={() => setEtapa('descricao')}>
+              Voltar
+            </button>
+            <button type="button" className="ar-btn ar-btn-p" style={{ flex: 1 }} onClick={() => setEtapa('revisao')}>
+              {cadastro.extras.length > 0 ? 'Continuar' : 'Pular'}
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* ---------- Revisao ---------- */}
       {etapa === 'revisao' && (
         <section className="ar-card" aria-labelledby="t-rev">
@@ -721,6 +845,11 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
           </span>
           <h1 id="t-pronta">{[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ') || 'Armação pronta'}</h1>
           <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>
+          {cadastro.glbUrl ? (
+            <div className="ar-viewer">
+              <Visualizador3D src={cadastro.glbUrl} alt={`Modelo 3D de ${[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')}`} className="ar-viewer-int" />
+            </div>
+          ) : null}
           <div className="ar-grade">
             {POSICOES_FOTO.map((p) => {
               const foto = fotoDe(p);
@@ -733,6 +862,18 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
               );
             })}
           </div>
+          {cadastro.extras.length > 0 ? (
+            <>
+              <h2>Fotos extras</h2>
+              <div className="ar-grade">
+                {cadastro.extras.map((x) => (
+                  <figure key={x.id} className="ar-foto" style={{ margin: 0 }}>
+                    <img src={x.url} alt={`Foto extra: ${TIPOS_EXTRA.find(([c]) => c === x.tipo)?.[1] ?? 'sem tipo'}`} />
+                  </figure>
+                ))}
+              </div>
+            </>
+          ) : null}
           <dl className="ar-linhas">
             {resumo.map(([k, v]) => (
               <div key={k}>
