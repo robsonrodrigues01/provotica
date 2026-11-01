@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { urlSite } from '@provotica/shared';
 import { PaginaErro } from './_identidade/pagina-erro';
 
 export default function ErrorBoundary({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -13,7 +14,7 @@ export default function ErrorBoundary({ error, reset }: { error: Error & { diges
       <button type="button" className="btn btn-l btn-lg" onClick={reset}>
         Tentar de novo
       </button>
-      <a className="btn btn-ow btn-lg" href="/contato">
+      <a className="btn btn-ow btn-lg" href={urlSite('/contato')}>
         Falar com a gente
       </a>
     </PaginaErro>
