@@ -117,6 +117,7 @@ export function cadastroParaApi(c: Cadastro) {
     corLente: c.corLente,
     geracaoErro: c.geracaoErro,
     glbUrl: c.glbChave ? arm.urlPublica(c.glbChave) : null,
+    extras: c.extras.map((e) => ({ id: e.id, tipo: e.tipo, url: arm.urlPublica(e.chave) })),
     capturas: c.capturas.map((x) => ({
       posicao: x.posicao,
       url: arm.urlPublica(x.chave),

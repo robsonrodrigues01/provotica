@@ -21,6 +21,8 @@ import {
   listarProdutos,
   contarProdutos,
   publicarCadastro,
+  adicionarFotoExtra,
+  removerFotoExtra,
   reservarGeracao,
   salvarFichaParcial,
   salvarCaptura,
@@ -221,6 +223,34 @@ describe("Cadastro guiado (@provotica/db)", () => {
       medidaFrenteMm: 55,
       medidaPonteMm: null,
     });
+  });
+
+  it("fotos extras: guarda na ordem, com o tipo, e aparecem no cadastro", async () => {
+    const id = await criarRascunho(lojaA);
+    const a1 = await adicionarFotoExtra(lojaA, id, `lojas/${lojaA}/extra/1.jpg`, "em_uso");
+    await adicionarFotoExtra(lojaA, id, `lojas/${lojaA}/extra/2.jpg`, "detalhe");
+    expect(a1.id).toBeTruthy();
+    const cadastro = await obterCadastro(lojaA, id);
+    expect(cadastro?.extras.map((e) => [e.chave, e.tipo])).toEqual([
+      [`lojas/${lojaA}/extra/1.jpg`, "em_uso"],
+      [`lojas/${lojaA}/extra/2.jpg`, "detalhe"],
+    ]);
+  });
+
+  it("fotos extras: no maximo 8 e so os tipos do design", async () => {
+    const id = await criarRascunho(lojaA);
+    for (let i = 0; i < 8; i++) await adicionarFotoExtra(lojaA, id, `lojas/${lojaA}/extra/m${i}.jpg`, "ambiente");
+    await expect(adicionarFotoExtra(lojaA, id, `lojas/${lojaA}/extra/m9.jpg`, "ambiente")).rejects.toMatchObject({ codigo: "limite_fotos" });
+    const outro = await criarRascunho(lojaA);
+    await expect(adicionarFotoExtra(lojaA, outro, `lojas/${lojaA}/extra/x.jpg`, "selfie" as any)).rejects.toThrow();
+  });
+
+  it("fotos extras: remover devolve a chave do arquivo e nao mexe em foto de outra loja", async () => {
+    const id = await criarRascunho(lojaA);
+    const { id: fotoId } = await adicionarFotoExtra(lojaA, id, `lojas/${lojaA}/extra/r.jpg`, "na_caixa");
+    expect(await removerFotoExtra(lojaB, id, fotoId)).toBeNull();
+    expect(await removerFotoExtra(lojaA, id, fotoId)).toBe(`lojas/${lojaA}/extra/r.jpg`);
+    expect((await obterCadastro(lojaA, id))?.extras).toEqual([]);
   });
 
   it("uma loja nao enxerga nem mexe no cadastro da outra", async () => {

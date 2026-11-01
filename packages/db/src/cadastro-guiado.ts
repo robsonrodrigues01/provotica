@@ -17,6 +17,15 @@ export interface Captura {
   chaveTratada: string | null;
 }
 
+export type TipoFotoExtra = "em_uso" | "na_caixa" | "detalhe" | "ambiente";
+
+export interface FotoExtraCadastro {
+  id: string;
+  chave: string;
+  tipo: TipoFotoExtra | null;
+  ordem: number;
+}
+
 export interface Cadastro {
   id: string;
   lojaId: string;
@@ -40,6 +49,7 @@ export interface Cadastro {
   geracaoErro: string | null;
   criadoEm: Date;
   capturas: Captura[];
+  extras: FotoExtraCadastro[];
 }
 
 export interface CadastroResumo {
@@ -77,7 +87,7 @@ export interface ResultadoGeracaoDados {
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
-function mapearCadastro(row: Record<string, any>, capturas: Captura[]): Cadastro {
+function mapearCadastro(row: Record<string, any>, capturas: Captura[], extras: FotoExtraCadastro[]): Cadastro {
   return {
     id: row.id,
     lojaId: row.loja_id,
@@ -101,6 +111,7 @@ function mapearCadastro(row: Record<string, any>, capturas: Captura[]): Cadastro
     geracaoErro: row.geracao_erro ?? null,
     criadoEm: row.criado_em,
     capturas,
+    extras,
   };
 }
 
@@ -132,7 +143,15 @@ export async function obterCadastro(lojaId: string, id: string): Promise<Cadastr
         .map((c) => ({ posicao: c.posicao, chave: c.chave, chaveTratada: c.chave_tratada }))
         .sort((a, b) => ORDEM_POSICOES.indexOf(a.posicao) - ORDEM_POSICOES.indexOf(b.posicao));
 
-      return mapearCadastro(rows[0], ordenadas);
+      const extras = await sql<{ id: string; chave: string; tipo: TipoFotoExtra | null; ordem: number }[]>`
+        SELECT id, chave, tipo, ordem FROM produto_fotos WHERE produto_id = ${id} ORDER BY ordem, id
+      `;
+
+      return mapearCadastro(
+        rows[0],
+        ordenadas,
+        extras.map((e) => ({ id: e.id, chave: e.chave, tipo: e.tipo, ordem: Number(e.ordem) })),
+      );
     } catch (err) {
       tratarErroPostgres(err);
     }
@@ -382,6 +401,48 @@ export async function salvarFichaParcial(
       if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
     } catch (err) {
       if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/** Foto extra (em uso, na caixa, detalhe, ambiente): aparece no catalogo e nao entra no 3D. Maximo de 8 por armacao. */
+export async function adicionarFotoExtra(
+  lojaId: string,
+  produtoId: string,
+  chave: string,
+  tipo: TipoFotoExtra,
+): Promise<{ id: string }> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const produto = await sql`SELECT id FROM produtos WHERE id = ${produtoId} FOR UPDATE`;
+      if (produto.length === 0) throw new ErroLoja("produto_nao_encontrado");
+
+      const [{ proxima }] = await sql<{ proxima: number }[]>`
+        SELECT COALESCE(MAX(ordem), -1) + 1 AS proxima FROM produto_fotos WHERE produto_id = ${produtoId}
+      `;
+      const rows = await sql<{ id: string }[]>`
+        INSERT INTO produto_fotos (loja_id, produto_id, chave, ordem, tipo)
+        VALUES (${lojaId}, ${produtoId}, ${chave}, ${Number(proxima)}, ${tipo})
+        RETURNING id
+      `;
+      return { id: rows[0].id };
+    } catch (err) {
+      if (err instanceof ErroLoja) throw err;
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/** Remove uma foto extra e devolve a chave do arquivo, para quem chama apagar do armazenamento. */
+export async function removerFotoExtra(lojaId: string, produtoId: string, fotoId: string): Promise<string | null> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      const rows = await sql<{ chave: string }[]>`
+        DELETE FROM produto_fotos WHERE id = ${fotoId} AND produto_id = ${produtoId} RETURNING chave
+      `;
+      return rows[0]?.chave ?? null;
+    } catch (err) {
       tratarErroPostgres(err);
     }
   });

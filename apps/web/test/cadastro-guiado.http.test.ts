@@ -230,6 +230,31 @@ describe('Cadastro guiado de armacao (API)', () => {
     expect(fora.status).toBe(422);
   });
 
+  it('fotos extras: envia com o tipo, remove e respeita o limite de 8', async () => {
+    const enviar = (tipo: string, cookies = a.cookies, raw: Buffer = PNG) =>
+      requisitar(`/api/cadastro-guiado/${id}/extras?tipo=${tipo}`, { method: 'POST', cookies, raw });
+
+    expect((await enviar('selfie')).status).toBe(422);
+    expect((await requisitar(`/api/cadastro-guiado/${id}/extras?tipo=em_uso`, { method: 'POST', cookies: a.cookies, raw: Buffer.from('so texto, nao e foto') })).status).toBe(422);
+    expect((await enviar('em_uso', b.cookies)).status).toBe(404);
+
+    const primeira = await enviar('em_uso');
+    expect(primeira.status).toBe(201);
+    const { extras } = await primeira.json();
+    expect(extras).toHaveLength(1);
+    expect(extras[0]).toMatchObject({ tipo: 'em_uso' });
+
+    const apagada = await requisitar(`/api/cadastro-guiado/${id}/extras/${extras[0].id}`, { method: 'DELETE', cookies: a.cookies });
+    expect(apagada.status).toBe(200);
+    expect((await apagada.json()).extras).toEqual([]);
+    expect((await requisitar(`/api/cadastro-guiado/${id}/extras/${extras[0].id}`, { method: 'DELETE', cookies: a.cookies })).status).toBe(404);
+
+    for (let i = 0; i < 8; i++) expect((await enviar('detalhe')).status).toBe(201);
+    const nona = await enviar('detalhe');
+    expect(nona.status).toBe(422);
+    expect((await nona.json()).erro).toContain('8');
+  }, 120000);
+
   it('as telas da fila e do assistente abrem para o dono e dao 404 para outra loja', async () => {
     const fila = await requisitar('/painel/armacoes', { cookies: a.cookies });
     expect(fila.status).toBe(200);
