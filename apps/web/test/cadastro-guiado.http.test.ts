@@ -267,6 +267,7 @@ describe('Cadastro guiado de armacao (API)', () => {
     expect(alheio.status).toBe(404);
     const semSessao = await requisitar(`/painel/armacoes/${id}`);
     expect([302, 303, 307]).toContain(semSessao.status);
+    expect(semSessao.headers.get('location')).toContain(`/entrar?proximo=${encodeURIComponent(`/painel/armacoes/${id}`)}`);
   }, 60000);
 
   it('nao publica o que ainda nao esta pronto', async () => {

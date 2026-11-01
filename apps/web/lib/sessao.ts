@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth/server";
 import { getSqlOwner } from "@provotica/db";
+import { caminhoSeguroDoPainel } from "@provotica/shared";
 
 export interface UsuarioSessao {
   id: string;
@@ -68,7 +69,10 @@ export async function obterSessao(): Promise<SessaoResultado | null> {
 export async function exigirSessao(): Promise<SessaoResultado> {
   const sessao = await obterSessao();
   if (!sessao) {
-    redirect("/entrar");
+    // Guarda a pagina que a pessoa queria (ex.: o cadastro aberto pelo QR no celular) para voltar depois do login.
+    const cabecalhos = await headers();
+    const destino = caminhoSeguroDoPainel(cabecalhos.get("x-pathname"));
+    redirect(destino === "/painel" ? "/entrar" : `/entrar?proximo=${encodeURIComponent(destino)}`);
   }
   return sessao;
 }

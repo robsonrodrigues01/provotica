@@ -3,12 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { caminhoSeguroDoPainel } from '@provotica/shared';
 import { authClient } from '@/lib/auth/client';
 
 export function FormularioEntrar() {
   const router = useRouter();
   const params = useSearchParams();
   const senhaRedefinida = params.get('senha') === 'redefinida';
+  const proximo = caminhoSeguroDoPainel(params.get('proximo'));
 
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [senha, setSenha] = useState('');
@@ -34,7 +36,7 @@ export function FormularioEntrar() {
         return;
       }
 
-      router.push('/painel');
+      router.push(proximo);
     } catch {
       setErro('Falha na autenticação. Verifique suas credenciais.');
       setCarregando(false);
@@ -45,7 +47,7 @@ export function FormularioEntrar() {
     try {
       await authClient.signIn.social({
         provider: 'google',
-        callbackURL: '/painel',
+        callbackURL: proximo,
       });
     } catch {
       setErro('Falha ao iniciar autenticação com o Google.');
