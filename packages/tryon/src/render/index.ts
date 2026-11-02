@@ -10,6 +10,7 @@ export * from './tamanho-render';
 export * from './oclusor';
 export * from './hastes';
 export * from './lentes';
+export * from './luz-ambiente';
 export * from './glb';
 export * from './cena';
 export * from './renderizador';

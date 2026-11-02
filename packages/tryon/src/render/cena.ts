@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { criarOclusorCabeca, criarOclusorRosto } from './oclusor';
+import type { AjusteLuz } from './luz-ambiente';
 
 export interface CenaTryon {
   scene: THREE.Scene;
@@ -18,6 +19,7 @@ export interface CenaTryon {
   templeClip: THREE.Plane;
   definirFonteFundo: (fonte: CanvasImageSource | null, espelhado?: boolean) => void;
   atualizarFundo: () => void;
+  ajustarLuz: (ajuste: AjusteLuz) => void;
   redimensionarCena: (largura: number, altura: number) => void;
   destruirCena: () => void;
 }
@@ -154,6 +156,13 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     ajustarGeometriaFundo();
   }
 
+  function ajustarLuz(ajuste: AjusteLuz) {
+    ambientLight.intensity = ajuste.ambiente;
+    keyLight.intensity = ajuste.chave;
+    ambientLight.color.setRGB(ajuste.cor[0], ajuste.cor[1], ajuste.cor[2]);
+    keyLight.color.setRGB(ajuste.cor[0], ajuste.cor[1], ajuste.cor[2]);
+  }
+
   function atualizarFundo() {
     if (!fonteFundo) {
       if (bgMesh.visible) bgMesh.visible = false;
@@ -215,6 +224,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     templeClip,
     definirFonteFundo,
     atualizarFundo,
+    ajustarLuz,
     redimensionarCena,
     destruirCena,
   };

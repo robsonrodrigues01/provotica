@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { PoseCabeca, RenderizadorOculos as IRenderizadorOculos, ResultadoFace } from '../tipos';
 import { ErroProvador } from '../tipos';
 import { criarCenaTryon, type CenaTryon } from './cena';
+import { ajusteDeLuz, medirLuz, suavizarLuz, type MedidaLuz } from './luz-ambiente';
 import { carregarGlbUrl, normalizarModeloGlb, type ModeloGlbNormalizado } from './glb';
 import {
   calculateOccluderDimensions,
@@ -320,8 +321,44 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       }
     }
 
+    this.atualizarLuzAmbiente();
     this.cenaTryon.atualizarFundo();
     this.renderer.render(this.cenaTryon.scene, this.cenaTryon.camera);
+  }
+
+  private luzMedida: MedidaLuz | null = null;
+  private luzUltimaLeitura = 0;
+  private luzCanvas: HTMLCanvasElement | null = null;
+
+  /**
+   * Le uma miniatura do quadro a cada 400 ms e ajusta as luzes da cena.
+   * Qualquer falha (sem canvas, quadro ainda vazio) deixa a luz como esta.
+   */
+  private atualizarLuzAmbiente(): void {
+    if (!this.fonte || !this.cenaTryon || typeof document === 'undefined') return;
+    const agora = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (agora - this.luzUltimaLeitura < 400) return;
+    this.luzUltimaLeitura = agora;
+
+    try {
+      const fonte = this.fonte as any;
+      const largura = Number(fonte.videoWidth || fonte.naturalWidth || fonte.width || 0);
+      if (largura <= 0) return;
+      if (!this.luzCanvas) {
+        this.luzCanvas = document.createElement('canvas');
+        this.luzCanvas.width = 16;
+        this.luzCanvas.height = 16;
+      }
+      const ctx = this.luzCanvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(this.fonte, 0, 0, 16, 16);
+      const nova = medirLuz(ctx.getImageData(0, 0, 16, 16).data);
+      if (!nova) return;
+      this.luzMedida = suavizarLuz(this.luzMedida, nova);
+      this.cenaTryon.ajustarLuz(ajusteDeLuz(this.luzMedida));
+    } catch {
+      // Quadro indisponivel neste instante: mantem a luz anterior.
+    }
   }
 
   public redimensionar(largura: number, altura: number, dpr?: number): void {
