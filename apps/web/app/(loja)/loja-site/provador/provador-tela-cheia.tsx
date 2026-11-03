@@ -531,6 +531,13 @@ export function ProvadorTelaCheia({
               </div>
             )}
 
+            {/* Orientacao de luz, distancia e rosto nao encontrado */}
+            {estado.fase === 'camera' && estado.aviso && (
+              <div className="prv-dp-status" role="status" aria-live="polite">
+                {estado.aviso}
+              </div>
+            )}
+
             {/* Resultado da DP */}
             {mensagemDP && (
               <div className="prv-dp-status" role="status">

@@ -11,6 +11,7 @@ export * from './oclusor';
 export * from './hastes';
 export * from './lentes';
 export * from './luz-ambiente';
+export * from './avisos-qualidade';
 export * from './glb';
 export * from './cena';
 export * from './renderizador';

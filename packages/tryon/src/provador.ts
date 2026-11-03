@@ -19,6 +19,7 @@ import {
   ErroProvador,
 } from './tipos';
 import { MENSAGENS } from './mensagens';
+import { AVISOS_QUALIDADE, AvisadorQualidade, larguraDoRosto } from './render/avisos-qualidade';
 import { ColetorDiagnostico, diagnosticoAtivo, iniciarOverlayDiagnostico } from './diagnostico';
 import { CameraFramePump } from './motor/tracking';
 import { FiltroPose } from './motor/filtros';
@@ -117,6 +118,21 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
   if (isDiagAtivo && container) {
     removerOverlay = iniciarOverlayDiagnostico(container, () => coletorDiag.snapshot(agora()));
+  }
+
+  const avisador = new AvisadorQualidade();
+
+  /** Orienta sobre luz e distancia sem mexer em avisos de erro (sem rosto). */
+  function atualizarAvisoQualidade(pontos: ArrayLike<number>) {
+    const codigo = avisador.atualizar({
+      luminancia: renderizador?.luminanciaAtual?.() ?? null,
+      larguraRosto: larguraDoRosto(pontos),
+    });
+    const texto = codigo ? AVISOS_QUALIDADE[codigo] : undefined;
+    if (texto !== estadoAtual.aviso && estadoAtual.temRosto) {
+      estadoAtual.aviso = texto;
+      notificarMudanca();
+    }
   }
 
   function notificarMudanca() {
@@ -345,6 +361,8 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
           sessaoCalibracao.atualizar(qual, fimInferencia);
         }
 
+        atualizarAvisoQualidade(resultado.pontos);
+
         const poseBruta = montarPoseCabeca(resultado);
         if (poseBruta) {
           // Filtro temporal One Euro sem qualquer extrapolação
@@ -357,6 +375,7 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
           if (estadoAtual.temRosto) {
             estadoAtual.temRosto = false;
             estadoAtual.aviso = MENSAGENS.sem_rosto;
+            avisador.reiniciar();
             ultimoResultadoFace = null;
             presenter.reset();
             if (typeof renderizador?.ocultarOculos === 'function') {

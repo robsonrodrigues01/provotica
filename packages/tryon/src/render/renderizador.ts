@@ -327,6 +327,12 @@ export class RenderizadorOculos implements IRenderizadorOculos {
   }
 
   private luzMedida: MedidaLuz | null = null;
+
+  /** Luminancia suavizada do quadro, ou null enquanto nao houver leitura. */
+  public luminanciaAtual(): number | null {
+    return this.luzMedida ? this.luzMedida.luminancia : null;
+  }
+
   private luzUltimaLeitura = 0;
   private luzCanvas: HTMLCanvasElement | null = null;
 
