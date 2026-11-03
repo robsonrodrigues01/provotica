@@ -89,3 +89,19 @@ Ao concluir os testes ou se notar qualquer irregularidade, anote:
 3. Quais itens da lista acima funcionaram e quais apresentaram falha.
 4. Se o modo ?diag=1 foi usado, anote o FPS medio e o tempo de inferencia em milissegundos.
 5. Se possivel, tire uma captura de tela do problema e envie para a equipe.
+
+## 5. Roteiro de teste das melhorias do PR #24
+
+Depois de abrir o provador (passos acima), confira cada item. Se algo estiver ruim, a coluna "Onde ajustar" diz qual valor mudar.
+
+| O que olhar | Como testar | Bom | Ruim | Onde ajustar |
+|---|---|---|---|---|
+| Hastes no rosto | Gire a cabeça devagar para os dois lados | A haste some atrás da bochecha e da orelha | A haste aparece por cima do rosto | `render/ajuste-hastes.ts` (`FOLGA_HASTE_MM`, `ABERTURA_MAX_RAD`) e `render/layout.ts` (`calculateOccluderDimensions`) |
+| Espelhamento | Mova a cabeça para a esquerda e para a direita | A armação segue o rosto sem deslocar para o lado | Armação "escorrega" para o lado oposto | `render/rosto-na-cena.ts` |
+| Cabelo na frente | Teste com franja e sem franja | A franja cobre a parte de cima da armação; cabelo ao lado do rosto não cobre as hastes | Cabelo cobrindo a lente ou piscando | `render/oclusao-cabelo.ts` (`zonaDaFranja`: 0,6 da largura do rosto e linha dos olhos) |
+| Sombra | Olhe a ponte do nariz e as bochechas | Sombra suave embaixo da armação | Faixa escura na bochecha ou sombra dupla | `render/sombra-contato.ts` (`OPACIDADE_SOMBRA`, `DIRECAO_LUZ`) |
+| Luz | Teste perto de uma janela e num lugar escuro | A armação escurece e clareia junto com o ambiente | Armação muito apagada ou estourada | `render/luz-ambiente.ts` (`FATOR_MIN`, `FATOR_MAX`) |
+| Avisos | Fique longe, perto, no escuro | O aviso aparece depois de ~1 s e some quando melhora | Aviso piscando ou aparecendo sem motivo | `render/avisos-qualidade.ts` (limites de luz e de largura do rosto) |
+| Peso | Abra o provador em 4G | Abre em poucos segundos | Demora muito na primeira vez | O modelo de cabelo tem 16 MB (`opcoes.cabelo = false` desliga) |
+
+Anote o aparelho, o navegador e o que viu. Com isso eu ajusto os valores.
