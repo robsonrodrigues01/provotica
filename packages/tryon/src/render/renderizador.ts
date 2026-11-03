@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { PoseCabeca, RenderizadorOculos as IRenderizadorOculos, ResultadoFace } from '../tipos';
 import { ErroProvador } from '../tipos';
 import { criarCenaTryon, type CenaTryon } from './cena';
-import { ajusteDeLuz, medirLuz, suavizarLuz, type MedidaLuz } from './luz-ambiente';
+import { AJUSTE_NEUTRO, ajusteDeLuz, medirLuz, suavizarLuz, type MedidaLuz } from './luz-ambiente';
 import { carregarGlbUrl, normalizarModeloGlb, type ModeloGlbNormalizado } from './glb';
 import {
   calculateOccluderDimensions,
@@ -147,6 +147,12 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
   public definirFonte(fonte: CanvasImageSource | null, espelhado?: boolean): void {
     if (this.destruido) return;
+    if (fonte !== this.fonte) {
+      // Outra camera ou foto: a luz medida antes nao vale mais.
+      this.luzMedida = null;
+      this.luzUltimaLeitura = Number.NEGATIVE_INFINITY;
+      this.cenaTryon?.ajustarLuz(AJUSTE_NEUTRO);
+    }
     this.fonte = fonte;
     if (espelhado !== undefined) {
       this.espelhado = espelhado;
@@ -333,7 +339,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     return this.luzMedida ? this.luzMedida.luminancia : null;
   }
 
-  private luzUltimaLeitura = 0;
+  private luzUltimaLeitura = Number.NEGATIVE_INFINITY;
   private luzCanvas: HTMLCanvasElement | null = null;
 
   /**
