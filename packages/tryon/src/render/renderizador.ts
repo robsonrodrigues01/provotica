@@ -21,6 +21,8 @@ import {
   FRONT_PLANE_Z,
 } from './layout';
 import { BRIDGE_INDEX, posicionarOclusorRosto, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import { anguloAberturaHaste, type CabecaMm } from './ajuste-hastes';
+import type { DimensoesOclusor } from './layout';
 import { cabecaNaCena, pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
 
 export interface OpcoesRenderizador {
@@ -125,6 +127,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
     try {
       this.limparOculos();
+      this.aberturaHaste = { [-1]: 0, [1]: 0 } as Record<-1 | 1, number>;
       const gltfScene = await carregarGlbUrl(url);
 
       const clippingPlane = this.cenaTryon?.templeClip;
@@ -272,6 +275,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     }
     const occDims = cabecaNaCena(pxPorMmRosto, this.faceRel);
     occluderMesh.scale.set(occDims.radiusX, occDims.radiusY, occDims.radiusZ);
+    this.ajustarHastes(occDims, escalaFinal);
     occluderMesh.quaternion.copy(q);
 
     const localOffset = new THREE.Vector3(0, occDims.offsetY, occDims.offsetZ).applyQuaternion(q);
@@ -295,6 +299,30 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
     this.opacidadeAlvo = 1.0;
     glassesGroup.visible = true;
+  }
+
+  private aberturaHaste: Record<-1 | 1, number> = { [-1]: 0, [1]: 0 } as Record<-1 | 1, number>;
+
+  /**
+   * Gira cada haste na dobradica ate encostar na cabeca medida do rosto.
+   * A cabeca vem em pixels e a armacao em mm dela, por isso divide pela escala da armacao.
+   */
+  private ajustarHastes(cabecaPx: DimensoesOclusor, escalaArmacao: number): void {
+    if (!this.modeloAtivo || !(escalaArmacao > 0)) return;
+    const cabeca: CabecaMm = {
+      meiaLargura: cabecaPx.radiusX / escalaArmacao,
+      meiaProfundidade: cabecaPx.radiusZ / escalaArmacao,
+      centroZ: cabecaPx.offsetZ / escalaArmacao,
+    };
+    for (const { side, pivot } of this.modeloAtivo.pivots) {
+      const haste = this.modeloAtivo.hastesMm[side];
+      if (!haste) continue;
+      const alvo = anguloAberturaHaste(haste, cabeca);
+      // Suaviza para a haste nao tremer junto com o rastreio.
+      this.aberturaHaste[side] += (alvo - this.aberturaHaste[side]) * 0.3;
+      // Haste aponta para Z negativo: girar em Y por -lado abre para fora.
+      pivot.rotation.y = -side * this.aberturaHaste[side];
+    }
   }
 
   public desenhar(): void {

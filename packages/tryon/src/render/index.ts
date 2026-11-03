@@ -10,6 +10,7 @@ export * from './tamanho-render';
 export * from './oclusor';
 export * from './rosto-na-cena';
 export * from './hastes';
+export * from './ajuste-hastes';
 export * from './lentes';
 export * from './luz-ambiente';
 export * from './avisos-qualidade';

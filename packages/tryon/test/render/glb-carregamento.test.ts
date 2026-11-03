@@ -74,5 +74,30 @@ describe('carregamento e normalizacao de modelo GLB', () => {
       }
     });
     expect(encontrouLente).toBe(true);
+
+    // Medidas das hastes vistas de cima, em mm da armacao
+    for (const side of [-1, 1] as const) {
+      const h = normalizado.hastesMm[side]!;
+      expect(h.hingeX).toBeGreaterThan(55);
+      expect(h.hingeX).toBeLessThan(80);
+      expect(h.earX).toBeGreaterThan(h.hingeX);
+      expect(h.earZ).toBeLessThan(h.hingeZ);
+    }
+
+    // Girar o pivo por -lado * angulo abre a haste para fora
+    for (const { side, pivot } of normalizado.pivots) {
+      const pontaX = () => {
+        normalizado.root.updateMatrixWorld(true);
+        const b = new THREE.Box3();
+        pivot.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) b.expandByObject(o);
+        });
+        return side === 1 ? b.max.x : -b.min.x;
+      };
+      const antes = pontaX();
+      pivot.rotation.y = -side * 0.2;
+      expect(pontaX()).toBeGreaterThan(antes);
+      pivot.rotation.y = 0;
+    }
   });
 });

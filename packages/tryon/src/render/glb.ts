@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FRONT_PLANE_Z, EAR_REST_Y_MM, EAR_REST_Z_MM } from './layout';
 import { fitTemplesToEar, splitTemplesAtHinges, type TempleFitInfo } from './hastes';
 import { createGlassMaterial } from './lentes';
+import type { HasteMm } from './ajuste-hastes';
 
 export interface OpcoesModeloGlb {
   frontWidthMm?: number;
@@ -27,6 +28,8 @@ export interface ModeloGlbNormalizado {
   larguraMm: number;
   fitInfo: TempleFitInfo | null;
   pivots: { side: -1 | 1; pivot: THREE.Group }[];
+  /** Dobradica e ponta de cada haste vistas de cima, em mm da armacao */
+  hastesMm: Partial<Record<-1 | 1, HasteMm>>;
   sideTemples: { side: -1 | 1; mesh: THREE.Mesh }[];
   modelTemples: { side: -1 | 1; mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[];
   materiais: THREE.Material[];
@@ -97,8 +100,20 @@ export function normalizarModeloGlb(
   });
 
   let pivots: { side: -1 | 1; pivot: THREE.Group }[] = [];
+  const hastesMm: Partial<Record<-1 | 1, HasteMm>> = {};
   if (fitInfo) {
     pivots = splitTemplesAtHinges(gltfScene, fitInfo);
+    const centroX = (box.max.x + box.min.x) / 2;
+    const hingeZ = FRONT_PLANE_Z + (fitInfo.zStart - box.max.z) * kz;
+    for (const side of [-1, 1] as const) {
+      const lado = fitInfo.sides[side];
+      hastesMm[side] = {
+        hingeX: Math.abs(lado.hingeX - centroX) * k,
+        hingeZ,
+        earX: Math.abs(lado.earX - centroX) * k,
+        earZ: EAR_REST_Z_MM,
+      };
+    }
   }
 
   const wrapper = new THREE.Group();
@@ -183,6 +198,7 @@ export function normalizarModeloGlb(
     larguraMm: frontWidthMm,
     fitInfo,
     pivots,
+    hastesMm,
     sideTemples,
     modelTemples,
     materiais,
