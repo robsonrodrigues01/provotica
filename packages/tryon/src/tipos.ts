@@ -5,6 +5,7 @@
  */
 
 import { type CodigoErro, MENSAGENS } from './mensagens';
+import type { MascaraCabelo } from './deteccao/cabelo';
 
 export type { CodigoErro };
 
@@ -103,6 +104,7 @@ export interface ContratoRenderizadorOculos {
   capturarImagem(): Promise<Blob>;
   limparOculos(): void;
   ocultarOculos?(imediato?: boolean): void;
+  definirCabelo?(mascara: MascaraCabelo | null): void;
   luminanciaAtual?(): number | null;
   destruir(): void;
 }
@@ -134,6 +136,8 @@ export interface OpcoesProvador {
   };
   diagnostico?: boolean;
   idadeMaxPoseMs?: number;
+  /** Cabelo da franja na frente da armacao (padrao ligado; some sozinho se o modelo nao carregar) */
+  cabelo?: boolean;
   aoMudar?: (estado: EstadoProvador) => void;
   dependencias?: DependenciasProvador;
 }

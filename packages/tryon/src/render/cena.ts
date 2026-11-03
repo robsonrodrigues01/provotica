@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { criarOclusorCabeca, criarOclusorRosto } from './oclusor';
 import type { AjusteLuz } from './luz-ambiente';
+import { CamadaCabelo } from './camada-cabelo';
 
 export interface CenaTryon {
   scene: THREE.Scene;
@@ -20,6 +21,7 @@ export interface CenaTryon {
   definirFonteFundo: (fonte: CanvasImageSource | null, espelhado?: boolean) => void;
   atualizarFundo: () => void;
   ajustarLuz: (ajuste: AjusteLuz) => void;
+  camadaCabelo: CamadaCabelo;
   redimensionarCena: (largura: number, altura: number) => void;
   destruirCena: () => void;
 }
@@ -79,6 +81,10 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   bgMesh.visible = false;
   scene.add(bgMesh);
 
+  // Cabelo da franja por cima da armacao (usa o mesmo video e a mesma geometria do fundo)
+  const camadaCabelo = new CamadaCabelo(bgGeometry);
+  scene.add(camadaCabelo.mesh);
+
   let currentWidth = larguraInicial;
   let currentHeight = alturaInicial;
 
@@ -106,6 +112,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     bgMesh.scale.set(fundoEspelhado ? -gw : gw, gh, 1);
     bgMesh.position.set(currentWidth / 2, -currentHeight / 2, -500);
     bgMesh.visible = true;
+    camadaCabelo.sincronizarComFundo(bgMesh);
   }
 
   function definirFonteFundo(fonte: CanvasImageSource | null, espelhado = true) {
@@ -116,6 +123,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
 
     if (!fonte) {
       bgMesh.visible = false;
+      camadaCabelo.definirVideo(null);
       if (bgTexture) {
         bgTexture.dispose();
         bgTexture = null;
@@ -152,6 +160,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
       bgMaterial.map = bgTexture;
       bgMaterial.needsUpdate = true;
     }
+    camadaCabelo.definirVideo(bgTexture);
 
     ajustarGeometriaFundo();
   }
@@ -181,6 +190,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     if (bgTexture && bgMesh.visible) {
       bgTexture.needsUpdate = true;
     }
+    camadaCabelo.sincronizarComFundo(bgMesh);
   }
 
   function redimensionarCena(largura: number, altura: number) {
@@ -202,6 +212,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
       bgTexture.dispose();
       bgTexture = null;
     }
+    camadaCabelo.dispose();
     bgGeometry.dispose();
     bgMaterial.dispose();
 
@@ -225,6 +236,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     definirFonteFundo,
     atualizarFundo,
     ajustarLuz,
+    camadaCabelo,
     redimensionarCena,
     destruirCena,
   };

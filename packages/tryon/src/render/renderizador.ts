@@ -21,6 +21,8 @@ import {
   FRONT_PLANE_Z,
 } from './layout';
 import { BRIDGE_INDEX, posicionarOclusorRosto, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import type { MascaraCabelo } from '../deteccao/cabelo';
+import { zonaDaFranja } from './oclusao-cabelo';
 import { anguloAberturaHaste, type CabecaMm } from './ajuste-hastes';
 import type { DimensoesOclusor } from './layout';
 import { cabecaNaCena, pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
@@ -166,7 +168,17 @@ export class RenderizadorOculos implements IRenderizadorOculos {
   private opacidadeOculos = 1.0;
   private opacidadeAlvo = 1.0;
 
+  private mascaraCabelo: MascaraCabelo | null = null;
+
+  /** Mascara de cabelo mais recente; so sobe para a GPU quando e uma mascara nova. */
+  public definirCabelo(mascara: MascaraCabelo | null): void {
+    if (this.destruido || !this.cenaTryon || mascara === this.mascaraCabelo) return;
+    this.mascaraCabelo = mascara;
+    this.cenaTryon.camadaCabelo.definirMascara(mascara ? mascara.mascara : null, mascara ? mascara.caixa : null);
+  }
+
   public ocultarOculos(imediato = false): void {
+    this.cenaTryon?.camadaCabelo.definirZona(null);
     if (imediato) {
       this.opacidadeAlvo = 0;
       this.opacidadeOculos = 0;
@@ -272,6 +284,9 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
       // Mesma conversao (e mesmo espelhamento) da armacao e do video de fundo.
       this.faceRel = rostoRelativoNaCena(rosto.pontos, vista);
+    }
+    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
+      this.cenaTryon.camadaCabelo.definirZona(zonaDaFranja(rosto.pontos));
     }
     const occDims = cabecaNaCena(pxPorMmRosto, this.faceRel);
     occluderMesh.scale.set(occDims.radiusX, occDims.radiusY, occDims.radiusZ);

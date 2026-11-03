@@ -19,6 +19,7 @@ import {
   ErroProvador,
 } from './tipos';
 import { MENSAGENS } from './mensagens';
+import { criarSegmentadorCabelo, segmentarFoto, type SegmentadorCabelo } from './deteccao/cabelo';
 import { AVISOS_QUALIDADE, AvisadorQualidade, larguraDoRosto } from './render/avisos-qualidade';
 import { ColetorDiagnostico, diagnosticoAtivo, iniciarOverlayDiagnostico } from './diagnostico';
 import { CameraFramePump } from './motor/tracking';
@@ -121,6 +122,18 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
   }
 
   const avisador = new AvisadorQualidade();
+
+  // Cabelo da franja na frente da armacao: recurso opcional, desliga sozinho se falhar.
+  let segmentadorCabelo: SegmentadorCabelo | null = null;
+  function obterSegmentadorCabelo(): SegmentadorCabelo | null {
+    if (opcoes.cabelo === false || destruido) return null;
+    if (!segmentadorCabelo) {
+      segmentadorCabelo = criarSegmentadorCabelo({
+        aoFalhar: (m) => console.warn('Provador: cabelo desligado:', m),
+      });
+    }
+    return segmentadorCabelo;
+  }
 
   /** Orienta sobre luz e distancia sem mexer em avisos de erro (sem rosto). */
   function atualizarAvisoQualidade(pontos: ArrayLike<number>) {
@@ -282,6 +295,7 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
     if (poseAmostrada && ultimoResultadoFace) {
       renderizador.aplicarPose(poseAmostrada, ultimoResultadoFace, tamanhoAtual);
+      renderizador.definirCabelo?.(segmentadorCabelo ? segmentadorCabelo.ultima() : null);
     } else {
       if (typeof renderizador.ocultarOculos === 'function') {
         renderizador.ocultarOculos();
@@ -362,6 +376,7 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
         }
 
         atualizarAvisoQualidade(resultado.pontos);
+        if (videoElement) obterSegmentadorCabelo()?.atualizar(videoElement, resultado.pontos, fimInferencia);
 
         const poseBruta = montarPoseCabeca(resultado);
         if (poseBruta) {
@@ -437,6 +452,8 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
         // 3. Prepara renderizador e detector
         const rend = await obterRenderizador();
         rend.definirFonte(videoElement);
+        segmentadorCabelo?.reiniciar();
+        rend.definirCabelo?.(null);
         sincronizarTamanhoContainer();
 
         await obterDetector();
@@ -562,6 +579,8 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
       const rend = await obterRenderizador();
       rend.definirFonte(img);
+      segmentadorCabelo?.reiniciar();
+      rend.definirCabelo?.(null);
 
       if (resultado && resultado.pontos && resultado.pontos.length >= 478 * 3) {
         estadoAtual.temRosto = true;
@@ -571,6 +590,17 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
         if (pose) {
           rend.aplicarPose(pose, resultado, tamanhoAtual);
           rend.desenhar();
+
+          // Cabelo na frente: a foto aparece logo e o cabelo entra assim que a mascara chega.
+          const seg = obterSegmentadorCabelo();
+          if (seg) {
+            const fotoAtual = img;
+            void segmentarFoto(seg, fotoAtual, resultado.pontos).then((m) => {
+              if (destruido || !m || estadoAtual.fase !== 'foto') return;
+              rend.definirCabelo?.(m);
+              rend.desenhar();
+            });
+          }
         }
       } else {
         estadoAtual.temRosto = false;
@@ -722,6 +752,11 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
     }
 
     pararCamera();
+
+    if (segmentadorCabelo) {
+      segmentadorCabelo.fechar();
+      segmentadorCabelo = null;
+    }
 
     if (detector) {
       try {

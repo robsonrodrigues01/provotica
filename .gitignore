@@ -28,3 +28,7 @@ Modelos Gerados pelo codex/
 # Capturas que os testes do app web gravam
 apps/web/docs/
 apps/web/.test-server.log
+
+# Modelo de cabelo (16 MB) e worker gerados por tools/copiar-assets-tryon.mjs
+apps/web/public/tryon/worker-cabelo.js
+apps/web/public/tryon/selfie_multiclass_256x256.tflite
