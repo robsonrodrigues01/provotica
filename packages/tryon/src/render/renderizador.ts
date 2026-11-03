@@ -25,6 +25,7 @@ import type { MascaraCabelo } from '../deteccao/cabelo';
 import { zonaDaFranja } from './oclusao-cabelo';
 import { anguloAberturaHaste, type CabecaMm } from './ajuste-hastes';
 import type { DimensoesOclusor } from './layout';
+import { OPACIDADE_SOMBRA } from './sombra-contato';
 import { cabecaNaCena, pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
 
 export interface OpcoesRenderizador {
@@ -114,6 +115,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       this.renderer.setPixelRatio(this.dpr);
       this.renderer.localClippingEnabled = true;
       this.renderer.sortObjects = true;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.setSize(this.largura, this.altura, false);
 
       this.cenaTryon = criarCenaTryon(this.largura, this.altura);
@@ -141,6 +144,14 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       if (this.cenaTryon) {
         this.cenaTryon.glassesGroup.add(this.modeloAtivo.root);
       }
+      // So a armacao projeta sombra; as lentes (vidro) nao.
+      this.modeloAtivo.root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const mat = mesh.material as THREE.Material | undefined;
+        if (mesh.isMesh && mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !(mat as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
+          mesh.castShadow = true;
+        }
+      });
 
       this.desenhar();
       return { larguraMm: this.modeloAtivo.larguraMm };
@@ -186,6 +197,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
         this.cenaTryon.glassesGroup.visible = false;
         this.cenaTryon.occluderMesh.visible = false;
         this.cenaTryon.faceOccluderMesh.visible = false;
+        this.cenaTryon.receptorSombra.visible = false;
       }
       return;
     }
@@ -310,6 +322,15 @@ export class RenderizadorOculos implements IRenderizadorOculos {
         attr.needsUpdate = true;
         faceOccluderMesh.visible = true;
       }
+
+      // Receptor da sombra: a mesma malha, colada na pele (sem recuo).
+      const attrSombra = this.cenaTryon.receptorSombra.geometry.getAttribute('position') as THREE.BufferAttribute;
+      if (attrSombra) {
+        posicionarOclusorRosto(attrSombra.array as Float32Array, this.faceRel, { x: tx, y: ty, z: tz }, 0);
+        attrSombra.needsUpdate = true;
+        this.cenaTryon.receptorSombra.visible = true;
+      }
+      this.cenaTryon.ajustarSombra(glassesGroup.position, escalaFinal);
     }
 
     this.opacidadeAlvo = 1.0;
@@ -351,9 +372,11 @@ export class RenderizadorOculos implements IRenderizadorOculos {
           this.cenaTryon.glassesGroup.visible = false;
           this.cenaTryon.occluderMesh.visible = false;
           this.cenaTryon.faceOccluderMesh.visible = false;
+          this.cenaTryon.receptorSombra.visible = false;
         } else {
           this.cenaTryon.glassesGroup.visible = true;
         }
+        this.cenaTryon.receptorSombraMaterial.opacity = OPACIDADE_SOMBRA * this.opacidadeOculos;
         for (const mat of this.modeloAtivo.materiais) {
           if ('opacity' in mat) {
             (mat as any).transparent = true;

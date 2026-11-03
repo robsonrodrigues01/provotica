@@ -90,3 +90,23 @@ export function criarOclusorRosto(): { mesh: THREE.Mesh; material: THREE.MeshBas
   mesh.visible = false;
   return { mesh, material };
 }
+
+/**
+ * Cria a malha que recebe a sombra da armacao: mesma geometria do rosto, mas colada na
+ * pele (sem o recuo do oclusor). So desenha a sombra; o resto e transparente.
+ */
+export function criarReceptorSombra(opacidade: number): { mesh: THREE.Mesh; material: THREE.ShadowMaterial } {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(478 * 3), 3));
+  const triangles = faceTriangles();
+  if (triangles.length > 0) {
+    geo.setIndex(triangles);
+  }
+  const material = new THREE.ShadowMaterial({ opacity: opacidade, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 0.5;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  return { mesh, material };
+}

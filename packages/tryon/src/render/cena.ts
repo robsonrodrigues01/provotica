@@ -7,7 +7,8 @@
  */
 
 import * as THREE from 'three';
-import { criarOclusorCabeca, criarOclusorRosto } from './oclusor';
+import { criarOclusorCabeca, criarOclusorRosto, criarReceptorSombra } from './oclusor';
+import { OPACIDADE_SOMBRA, quadroDaSombra, type Vetor3 } from './sombra-contato';
 import type { AjusteLuz } from './luz-ambiente';
 import { CamadaCabelo } from './camada-cabelo';
 
@@ -22,6 +23,9 @@ export interface CenaTryon {
   atualizarFundo: () => void;
   ajustarLuz: (ajuste: AjusteLuz) => void;
   camadaCabelo: CamadaCabelo;
+  receptorSombra: THREE.Mesh;
+  receptorSombraMaterial: THREE.ShadowMaterial;
+  ajustarSombra: (centro: Vetor3, escala: number) => void;
   redimensionarCena: (largura: number, altura: number) => void;
   destruirCena: () => void;
 }
@@ -35,7 +39,13 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
 
   const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
   keyLight.position.set(-200, 400, 600);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.5;
+  keyLight.shadow.radius = 4;
   scene.add(keyLight);
+  scene.add(keyLight.target);
 
   // Camera ortografica pixel-perfect: X de 0 a width, Y de 0 a -height
   const camera = new THREE.OrthographicCamera(
@@ -56,6 +66,25 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   // Oclusor da malha facial
   const { mesh: faceOccluderMesh, material: faceMaterial } = criarOclusorRosto();
   scene.add(faceOccluderMesh);
+
+  // Sombra da armacao sobre a pele (colada na malha do rosto, sem recuo)
+  const { mesh: receptorSombra, material: receptorSombraMaterial } = criarReceptorSombra(OPACIDADE_SOMBRA);
+  scene.add(receptorSombra);
+
+  function ajustarSombra(centro: Vetor3, escala: number) {
+    const q = quadroDaSombra(centro, escala);
+    keyLight.position.set(q.luz.x, q.luz.y, q.luz.z);
+    keyLight.target.position.set(q.alvo.x, q.alvo.y, q.alvo.z);
+    const c = keyLight.shadow.camera;
+    c.left = q.esquerda;
+    c.right = q.direita;
+    c.top = q.topo;
+    c.bottom = q.base;
+    c.near = q.perto;
+    c.far = q.longe;
+    c.updateProjectionMatrix();
+    keyLight.target.updateMatrixWorld();
+  }
 
   // Plano de corte para as hastes
   const templeClip = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -222,6 +251,10 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     faceOccluderMesh.geometry.dispose();
     faceMaterial.dispose();
 
+    receptorSombra.geometry.dispose();
+    receptorSombraMaterial.dispose();
+    keyLight.shadow.dispose();
+
     ambientLight.dispose();
     keyLight.dispose();
   }
@@ -237,6 +270,9 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     atualizarFundo,
     ajustarLuz,
     camadaCabelo,
+    receptorSombra,
+    receptorSombraMaterial,
+    ajustarSombra,
     redimensionarCena,
     destruirCena,
   };
