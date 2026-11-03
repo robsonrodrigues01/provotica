@@ -37,6 +37,8 @@ export interface Armacao {
   glbUrl: string;
   marca?: string;
   fotoUrl?: string;
+  /** Largura total da frente em mm, do cadastro. Sem ela, o modelo usa 140 mm. */
+  larguraMm?: number;
 }
 
 export type ModoProvador = 'camera' | 'foto';
@@ -96,7 +98,7 @@ export interface EstadoProvador {
 }
 
 export interface ContratoRenderizadorOculos {
-  carregarGlb(url: string): Promise<{ larguraMm: number }>;
+  carregarGlb(url: string, opcoes?: { larguraMm?: number }): Promise<{ larguraMm: number }>;
   definirFonte(fonte: CanvasImageSource | null, espelhado?: boolean): void;
   aplicarPose(pose: PoseCabeca, rosto: ResultadoFace | null, tamanhoPercent: number): void;
   desenhar(): void;

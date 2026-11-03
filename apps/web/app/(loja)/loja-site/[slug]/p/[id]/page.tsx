@@ -6,6 +6,7 @@ import {
   rotuloPreco,
   urlProduto,
   TIPOS_PRODUTO,
+  larguraDaFrenteMm,
 } from '@provotica/shared';
 import { criarArmazenamento } from '@provotica/storage';
 import { BotaoFavorito } from '../../../components/botao-favorito';
@@ -133,6 +134,8 @@ export default async function ProdutoPage({ params }: PageProps) {
       nome: p.nome,
       glbUrl: p.urlGlb!,
       fotoUrl: p.urlFotoFrente || undefined,
+      larguraMm:
+        larguraDaFrenteMm({ frenteMm: p.medidaFrenteMm, ponteMm: p.medidaPonteMm }) ?? undefined,
     }));
   const temGlb = Boolean(produto.glbChave && urlGlb);
 

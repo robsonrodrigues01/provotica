@@ -54,6 +54,23 @@ export function interpretarMedidas(texto: string): Medidas | null {
   return { frenteMm, ponteMm, hasteMm };
 }
 
+/** Largura que o provador usava para toda armacao antes de ler a medida do cadastro */
+export const LARGURA_FRENTE_PADRAO_MM = 140;
+/** Estimativa do que os aros e as pontas somam alem de duas lentes e da ponte */
+export const FOLGA_ARO_MM = 10;
+
+/**
+ * Largura total da frente da armacao, em mm, a partir da gravura da haste
+ * (lente e ponte). E uma estimativa: duas lentes, a ponte e a folga dos aros.
+ * Devolve null se faltar medida ou ela for impossivel; quem chama usa o padrao.
+ */
+export function larguraDaFrenteMm(m: { frenteMm: number | null; ponteMm: number | null }): number | null {
+  const { frenteMm, ponteMm } = m;
+  if (frenteMm === null || ponteMm === null || !Number.isFinite(frenteMm) || !Number.isFinite(ponteMm)) return null;
+  if (frenteMm < 30 || frenteMm > 70 || ponteMm < 8 || ponteMm > 30) return null;
+  return frenteMm * 2 + ponteMm + FOLGA_ARO_MM;
+}
+
 export interface FichaGuiada {
   marca?: string;
   modelo?: string;

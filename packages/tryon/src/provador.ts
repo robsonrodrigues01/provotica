@@ -532,7 +532,7 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
     const rend = await obterRenderizador();
     try {
-      await rend.carregarGlb(armacao.glbUrl);
+      await rend.carregarGlb(armacao.glbUrl, { larguraMm: armacao.larguraMm });
       notificarMudanca();
     } catch (err) {
       throw new ErroProvador('glb_falhou');

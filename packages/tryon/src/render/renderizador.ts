@@ -125,7 +125,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     }
   }
 
-  public async carregarGlb(url: string): Promise<{ larguraMm: number }> {
+  public async carregarGlb(url: string, opcoes?: { larguraMm?: number }): Promise<{ larguraMm: number }> {
     if (this.destruido) {
       throw new ErroProvador('glb_falhou', 'Renderizador ja foi destruido.');
     }
@@ -137,7 +137,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
       const clippingPlane = this.cenaTryon?.templeClip;
       this.modeloAtivo = normalizarModeloGlb(gltfScene, {
-        frontWidthMm: 140,
+        frontWidthMm: opcoes?.larguraMm && opcoes.larguraMm > 0 ? opcoes.larguraMm : 140,
         clippingPlane,
       });
 

@@ -2,12 +2,12 @@
  * @provotica/tryon - motor/tamanho.ts
  *
  * Ajuste de tamanho da armacao em porcentagem com limites seguros.
- * Tamanho inicial padrao: 115% (proporcional ao rosto).
+ * Tamanho inicial padrao: 100%, a armacao no tamanho real do produto (os botoes sao ajuste fino).
  * Passo de ajuste: 5%.
  * Limites: 70% a 160%.
  */
 
-export const TAMANHO_INICIAL_PERCENT = 115;
+export const TAMANHO_INICIAL_PERCENT = 100;
 export const TAMANHO_MIN_PERCENT = 70;
 export const TAMANHO_MAX_PERCENT = 160;
 export const TAMANHO_PASSO_PERCENT = 5;
@@ -36,7 +36,7 @@ export function diminuirTamanho(percent: number): number {
 }
 
 /**
- * Restaura o percentual para o valor padrao inicial de 115%.
+ * Restaura o percentual para o valor padrao inicial de 100%.
  */
 export function restaurarTamanho(): number {
   return TAMANHO_INICIAL_PERCENT;

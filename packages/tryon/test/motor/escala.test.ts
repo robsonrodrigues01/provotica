@@ -39,10 +39,10 @@ describe('Calculos de escala (packages/tryon/src/motor/escala.ts)', () => {
     expect(mmRecalculado).toBeCloseTo(mmOriginal, 6);
   });
 
-  it('aplica 115 por cento do tamanho inicial padrao sobre a escala base', () => {
+  it('o tamanho inicial padrao e 100 por cento: a escala base nao muda', () => {
     const escalaBase = 1.0;
     const escalaComTamanho = calcularEscalaComTamanho(escalaBase, TAMANHO_INICIAL_PERCENT);
-    expect(escalaComTamanho).toBeCloseTo(1.15, 6);
+    expect(escalaComTamanho).toBeCloseTo(1.0, 6);
 
     const escalaCustom = calcularEscalaComTamanho(2.0, 115);
     expect(escalaCustom).toBeCloseTo(2.30, 6);

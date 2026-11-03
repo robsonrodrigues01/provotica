@@ -72,7 +72,7 @@ Marque cada item testado no aparelho:
 - [ ] 1. Camera abre: A permissao e solicitada e o video da camera frontal aparece fluido em tela cheia.
 - [ ] 2. Oculos acompanham: O oculos 3D aparece sobre o rosto e acompanha movimentos de virar a cabeca e aproximar ou afastar.
 - [ ] 3. Ausencia de tremor: Ao manter o rosto parado, os oculos ficam estaveis, sem vibracao ou saltos na tela.
-- [ ] 4. Ajuste de tamanho: Os botoes de menos (-) e mais (+) alteram o tamanho da armacao em passos de 5%, e o botao Restaurar volta para 115%.
+- [ ] 4. Ajuste de tamanho: Os botoes de menos (-) e mais (+) alteram o tamanho da armacao em passos de 5%, e o botao Restaurar volta para 100% (tamanho real do produto).
 - [ ] 5. Medicao de DP: Ao tocar em Medir DP, a contagem regressiva de 3 segundos aparece na tela e o resultado estimado em milimetros e exibido.
 - [ ] 6. Troca de armacao: A faixa de miniaturas permite trocar de modelo instantaneamente sem reiniciar a camera.
 - [ ] 7. Tirar foto: O botao Tirar foto congela a imagem do rosto com a armacao e muda para o modo foto.

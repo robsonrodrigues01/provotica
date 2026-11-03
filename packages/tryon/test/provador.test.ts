@@ -188,7 +188,7 @@ describe('Provador Virtual - Regente', () => {
     });
 
     expect(provador.estado().armacaoId).toBe('armacao-rayban-1');
-    expect(mockRenderer.carregarGlb).toHaveBeenCalledWith('https://cdn.provotica.com/rayban.glb');
+    expect(mockRenderer.carregarGlb).toHaveBeenCalledWith('https://cdn.provotica.com/rayban.glb', { larguraMm: undefined });
     expect(provador.estado().fase).toBe('camera');
     expect(mockTracks[0].stop).not.toHaveBeenCalled();
     expect(mockDetector.destruir).not.toHaveBeenCalled();
@@ -196,20 +196,20 @@ describe('Provador Virtual - Regente', () => {
     provador.destruir();
   });
 
-  it('4. tamanho começa em 115, varia de 5 em 5 com clamp [70, 160] e restaurar volta para 115', () => {
+  it('4. tamanho começa em 100, varia de 5 em 5 com clamp [70, 160] e restaurar volta para 100', () => {
     const provador = criarProvador({ container });
 
-    expect(provador.tamanhoPercent()).toBe(115);
-    expect(TAMANHO_INICIAL_PERCENT).toBe(115);
+    expect(provador.tamanhoPercent()).toBe(100);
+    expect(TAMANHO_INICIAL_PERCENT).toBe(100);
 
     provador.aumentar();
-    expect(provador.tamanhoPercent()).toBe(120);
+    expect(provador.tamanhoPercent()).toBe(105);
 
     provador.aumentar();
-    expect(provador.tamanhoPercent()).toBe(125);
+    expect(provador.tamanhoPercent()).toBe(110);
 
     provador.diminuir();
-    expect(provador.tamanhoPercent()).toBe(120);
+    expect(provador.tamanhoPercent()).toBe(105);
 
     // Teste de clamp superior em 160
     for (let i = 0; i < 20; i++) {
@@ -223,9 +223,9 @@ describe('Provador Virtual - Regente', () => {
     }
     expect(provador.tamanhoPercent()).toBe(70);
 
-    // Restaurar volta exatamente para 115
+    // Restaurar volta exatamente para 100
     provador.restaurarTamanho();
-    expect(provador.tamanhoPercent()).toBe(115);
+    expect(provador.tamanhoPercent()).toBe(100);
   });
 
   it('5. medirDP com timers falsos e contagem regressiva de 3 s', async () => {
