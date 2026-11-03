@@ -2,7 +2,9 @@ import type { NextConfig } from 'next';
 
 const cspDirectives = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https:",
+  // Scripts de fora so da gstatic (decodificadores Draco/Basis do visualizador 3D)
+  // e da barra de comentarios das previas da Vercel.
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://vercel.live",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data: https:",
   "font-src 'self' data:",

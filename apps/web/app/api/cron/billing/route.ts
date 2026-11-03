@@ -63,8 +63,10 @@ export async function GET(request: NextRequest) {
       { status: 200 }
     );
   } catch (err: any) {
+    // O detalhe fica no log do servidor; a resposta nao expoe o erro interno.
+    console.error('[CRON BILLING ERROR]:', err);
     return NextResponse.json(
-      { erro: 'erro_cron_billing', mensagem: err?.message || String(err) },
+      { erro: 'erro_cron_billing' },
       { status: 500 }
     );
   }
