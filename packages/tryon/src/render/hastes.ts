@@ -8,7 +8,6 @@
  */
 
 import * as THREE from 'three';
-import { templePoint } from './layout';
 
 const TEMPLE_START = 0.2;
 const TEMPLE_SPLAY_MM = 9;
@@ -237,46 +236,4 @@ export function splitTemplesAtHinges(
     scene.add(pivots[key]);
     return { side: (key === '1' ? 1 : -1) as -1 | 1, pivot: pivots[key] };
   });
-}
-
-/**
- * Cria geometria procedural de faixa de haste para armacoes com imagem ou simplificadas.
- */
-export function criarGeometriaHaste(
-  side: -1 | 1,
-  lengthMm: number,
-  heightMm: number,
-  yOffsetMm = 0,
-  dropMm = 0,
-  earDepthMm = lengthMm
-): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const steps = 24;
-  const endMm = Math.min(lengthMm, earDepthMm + 2);
-  const fadeMm = 8;
-
-  for (let i = 0; i <= steps; i++) {
-    const d = (i / steps) * endMm;
-    const t = d / lengthMm;
-    const p = templePoint(t, side, lengthMm, dropMm, earDepthMm);
-    positions.push(p.x, p.y + yOffsetMm - heightMm / 2, p.z, p.x, p.y + yOffsetMm + heightMm / 2, p.z);
-    uvs.push(t, 0, t, 1);
-    const a = Math.max(0, Math.min(1, (endMm - d) / fadeMm));
-    colors.push(1, 1, 1, a, 1, 1, 1, a);
-    if (i < steps) {
-      const k = i * 2;
-      indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
 }

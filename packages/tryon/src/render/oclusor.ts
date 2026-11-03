@@ -39,59 +39,6 @@ export function faceTriangles(): number[] {
 }
 
 /**
- * Converte marcos do rosto normalizados (0..1) para pixels do viewport.
- */
-export function landmarksParaPx(
-  landmarks: Array<{ x: number; y: number; z?: number }> | Float32Array,
-  width: number,
-  height: number
-): Float32Array {
-  if (landmarks instanceof Float32Array) {
-    const count = Math.floor(landmarks.length / 3);
-    const out = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      out[i * 3] = landmarks[i * 3] * width;
-      out[i * 3 + 1] = landmarks[i * 3 + 1] * height;
-      out[i * 3 + 2] = (landmarks[i * 3 + 2] ?? 0) * width;
-    }
-    return out;
-  }
-
-  const out = new Float32Array(landmarks.length * 3);
-  landmarks.forEach((lm, i) => {
-    out[i * 3] = lm.x * width;
-    out[i * 3 + 1] = lm.y * height;
-    out[i * 3 + 2] = (lm.z ?? 0) * width;
-  });
-  return out;
-}
-
-/**
- * Converte os pontos em pixels (com Y para baixo) em deslocamentos no espaco
- * da cena 3D (Y para cima, Z para a camera), relativos a ponte do nariz.
- */
-export function relativoAPonte(facePx: Float32Array): Float32Array | null {
-  const count = Math.floor(facePx.length / 3);
-  if (count <= BRIDGE_INDEX) return null;
-
-  const bx = facePx[BRIDGE_INDEX * 3];
-  const by = facePx[BRIDGE_INDEX * 3 + 1];
-  const bz = facePx[BRIDGE_INDEX * 3 + 2];
-
-  const rel = new Float32Array(facePx.length);
-  for (let i = 0; i < count; i++) {
-    const dx = facePx[i * 3] - bx;
-    const dy = -(facePx[i * 3 + 1] - by);
-    const dz = -(facePx[i * 3 + 2] - bz);
-    rel[i * 3] = dx === 0 ? 0 : dx;
-    rel[i * 3 + 1] = dy === 0 ? 0 : dy;
-    rel[i * 3 + 2] = dz === 0 ? 0 : dz;
-  }
-
-  return rel;
-}
-
-/**
  * Posiciona os vertices da malha do oclusor na ancoragem da ponte nasal.
  */
 export function posicionarOclusorRosto(
