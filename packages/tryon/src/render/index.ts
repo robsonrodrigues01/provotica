@@ -8,6 +8,7 @@
 export * from './layout';
 export * from './tamanho-render';
 export * from './oclusor';
+export * from './rosto-na-cena';
 export * from './hastes';
 export * from './lentes';
 export * from './luz-ambiente';

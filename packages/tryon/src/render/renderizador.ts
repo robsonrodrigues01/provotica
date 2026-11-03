@@ -21,7 +21,8 @@ import {
   FRAME_LOWER_MM,
   FRONT_PLANE_Z,
 } from './layout';
-import { landmarksParaPx, posicionarOclusorRosto, relativoAPonte, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import { BRIDGE_INDEX, posicionarOclusorRosto, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import { pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
 
 export interface OpcoesRenderizador {
   pixelRatioMax?: number;
@@ -197,6 +198,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     const escalaCover = Math.max(this.largura / sw, this.altura / sh);
     const gw = sw * escalaCover;
     const gh = sh * escalaCover;
+    const vista: VistaCena = { largura: this.largura, altura: this.altura, gw, gh, espelhado: this.espelhado };
 
     // 1. Escala (fator base ajustado pelo percentual e proporção da tela)
     const fatorTamanho = Math.max(0.5, Math.min(2.0, tamanhoPercent / 100));
@@ -209,18 +211,11 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     let tz = 0;
 
     if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
-      const idx = 168 * 3;
-      const vx = rosto.pontos[idx];
-      const vy = rosto.pontos[idx + 1];
-      const vz = rosto.pontos[idx + 2] ?? 0;
-
-      if (this.espelhado) {
-        tx = this.largura / 2 + (0.5 - vx) * gw;
-      } else {
-        tx = this.largura / 2 + (vx - 0.5) * gw;
-      }
-      ty = -this.altura / 2 + (0.5 - vy) * gh;
-      tz = vz * gw;
+      const idx = BRIDGE_INDEX * 3;
+      const ponte = pontoNaCena(rosto.pontos[idx], rosto.pontos[idx + 1], rosto.pontos[idx + 2], vista);
+      tx = ponte.x;
+      ty = ponte.y;
+      tz = ponte.z;
     } else {
       const px = pose.posicao[0];
       const py = pose.posicao[1];
@@ -282,8 +277,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
     // 6. Oclusor da malha facial do MediaPipe
     if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
-      const facePx = landmarksParaPx(rosto.pontos, gw, gh);
-      this.faceRel = relativoAPonte(facePx);
+      // Mesma conversao (e mesmo espelhamento) da armacao e do video de fundo.
+      this.faceRel = rostoRelativoNaCena(rosto.pontos, vista);
     }
 
     if (this.faceRel && faceOccluderMesh) {
