@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { pontoNaCena, rostoRelativoNaCena, type VistaCena } from '../../src/render/rosto-na-cena';
+import { cabecaNaCena, pontoNaCena, rostoRelativoNaCena, type VistaCena } from '../../src/render/rosto-na-cena';
 import { BRIDGE_INDEX } from '../../src/render/oclusor';
 
 /** Posicao em que o fundo (plano escalado em -gw quando espelhado) desenha a coordenada u, v. */
@@ -70,5 +70,47 @@ describe('rostoRelativoNaCena', () => {
   it('devolve null sem a ponte do nariz', () => {
     const vista: VistaCena = { largura: 1, altura: 1, gw: 1, gh: 1, espelhado: true };
     expect(rostoRelativoNaCena(new Float32Array(30), vista)).toBeNull();
+  });
+});
+
+describe('cabecaNaCena', () => {
+  const vista: VistaCena = { largura: 400, altura: 700, gw: 1000, gh: 700, espelhado: true };
+
+  function rostoComLargura(largura: number, yaw: number): Float32Array {
+    // Pontos 234 e 454 a meia largura de cada lado, girados em torno da ponte.
+    const p = new Float32Array(478 * 3);
+    p[BRIDGE_INDEX * 3] = 0.5;
+    p[BRIDGE_INDEX * 3 + 1] = 0.4;
+    for (const [i, lado] of [[234, -1], [454, 1]] as const) {
+      const x = (lado * largura) / 2;
+      const z = 0.06; // atras da ponte
+      p[i * 3] = 0.5 + (x * Math.cos(yaw) + z * Math.sin(yaw));
+      p[i * 3 + 1] = 0.45;
+      p[i * 3 + 2] = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    }
+    return p;
+  }
+
+  it('usa a largura real do rosto para a largura da cabeca', () => {
+    const estreito = cabecaNaCena(5, rostoRelativoNaCena(rostoComLargura(0.12, 0), vista));
+    const largo = cabecaNaCena(5, rostoRelativoNaCena(rostoComLargura(0.16, 0), vista));
+    expect(largo.radiusX).toBeGreaterThan(estreito.radiusX);
+    expect(estreito.radiusX).toBeCloseTo(0.12 * 1000 * 0.52, 0);
+  });
+
+  it('a largura nao encolhe quando a cabeca gira', () => {
+    const frente = cabecaNaCena(5, rostoRelativoNaCena(rostoComLargura(0.14, 0), vista));
+    const girado = cabecaNaCena(5, rostoRelativoNaCena(rostoComLargura(0.14, 0.5), vista));
+    expect(girado.radiusX).toBeCloseTo(frente.radiusX, 1);
+  });
+
+  it('sem malha do rosto usa a distancia entre os olhos', () => {
+    const c = cabecaNaCena(5, null);
+    expect(c.radiusX).toBeCloseTo(5 * 63 * 1.144, 3);
+  });
+
+  it('nao depende do tamanho escolhido da armacao', () => {
+    // A unica entrada de escala e o px/mm do rosto; o tamanho da armacao nao entra.
+    expect(cabecaNaCena.length).toBe(2);
   });
 });

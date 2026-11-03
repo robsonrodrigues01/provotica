@@ -14,7 +14,6 @@ import { criarCenaTryon, type CenaTryon } from './cena';
 import { AJUSTE_NEUTRO, ajusteDeLuz, medirLuz, suavizarLuz, type MedidaLuz } from './luz-ambiente';
 import { carregarGlbUrl, normalizarModeloGlb, type ModeloGlbNormalizado } from './glb';
 import {
-  calculateOccluderDimensions,
   farTempleOpacity,
   templeVisibleMm,
   EAR_REST_Z_MM,
@@ -22,7 +21,7 @@ import {
   FRONT_PLANE_Z,
 } from './layout';
 import { BRIDGE_INDEX, posicionarOclusorRosto, FACE_OCCLUDER_BACK_MM } from './oclusor';
-import { pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
+import { cabecaNaCena, pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
 
 export interface OpcoesRenderizador {
   pixelRatioMax?: number;
@@ -265,9 +264,13 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       }
     }
 
-    // 5. Oclusor elipsoide da cabeca
-    const eyeDistPx = escalaFinal * 63;
-    const occDims = calculateOccluderDimensions(eyeDistPx);
+    // 5. Oclusor elipsoide da cabeca, medido do rosto (sem o tamanho da armacao)
+    const pxPorMmRosto = (pose.escala || 1.0) * escalaCover;
+    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
+      // Mesma conversao (e mesmo espelhamento) da armacao e do video de fundo.
+      this.faceRel = rostoRelativoNaCena(rosto.pontos, vista);
+    }
+    const occDims = cabecaNaCena(pxPorMmRosto, this.faceRel);
     occluderMesh.scale.set(occDims.radiusX, occDims.radiusY, occDims.radiusZ);
     occluderMesh.quaternion.copy(q);
 
@@ -276,11 +279,6 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     occluderMesh.visible = true;
 
     // 6. Oclusor da malha facial do MediaPipe
-    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
-      // Mesma conversao (e mesmo espelhamento) da armacao e do video de fundo.
-      this.faceRel = rostoRelativoNaCena(rosto.pontos, vista);
-    }
-
     if (this.faceRel && faceOccluderMesh) {
       const attr = faceOccluderMesh.geometry.getAttribute('position') as THREE.BufferAttribute;
       if (attr) {
@@ -288,7 +286,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
           attr.array as Float32Array,
           this.faceRel,
           { x: tx, y: ty, z: tz },
-          FACE_OCCLUDER_BACK_MM * escalaFinal
+          FACE_OCCLUDER_BACK_MM * pxPorMmRosto
         );
         attr.needsUpdate = true;
         faceOccluderMesh.visible = true;
