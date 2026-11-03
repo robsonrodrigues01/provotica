@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node ../../tools/copiar-assets-tryon.mjs && node scripts/copiar-demo.mjs",
+    "predev": "node ../../tools/copiar-assets-tryon.mjs",
     "dev": "next dev -p 3000",
-    "prebuild": "node ../../tools/copiar-assets-tryon.mjs && node scripts/copiar-demo.mjs",
+    "prebuild": "node ../../tools/copiar-assets-tryon.mjs",
     "build": "next build",
     "start": "next start -p 3000",
     "test": "vitest run",

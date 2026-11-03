@@ -1,4 +1,4 @@
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import net from 'node:net';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -74,8 +74,6 @@ export async function subirServidor(opcoes: {
     while (linhas.length > 40) linhas.shift();
   };
 
-  // O predev do package.json nao roda aqui: copia a landing (public/demo) como o dev e o build fazem.
-  execFileSync('node', ['scripts/copiar-demo.mjs'], { cwd, stdio: 'ignore' });
 
   const proc: ChildProcess = spawn('npx', ['next', 'dev', '-p', String(porta)], {
     cwd,

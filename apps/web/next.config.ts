@@ -40,6 +40,13 @@ const nextConfig: NextConfig = {
     };
     return config;
   },
+  // Enderecos da demonstracao estatica antiga, que foi removida.
+  async redirects() {
+    return [
+      { source: '/demo/provador.html', destination: '/demo', permanent: true },
+      { source: '/demo/index.html', destination: '/demo', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

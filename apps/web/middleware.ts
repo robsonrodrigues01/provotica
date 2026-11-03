@@ -60,13 +60,6 @@ export function middleware(request: NextRequest) {
   }
 
   if (destino.tipo === 'marketing') {
-    // A home e as paginas do site sao do Next. O provador de demonstracao e estatico,
-    // copiado de apps/comercial para public/demo; o Next tira a barra final de /demo/.
-    if (pathname === '/demo' || pathname === '/demo/') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/demo/provador.html';
-      return NextResponse.redirect(url, 307);
-    }
     return NextResponse.next();
   }
 

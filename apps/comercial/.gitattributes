@@ -1,2 +1,0 @@
-# Preserve upstream generated runtime without rewriting third-party code.
-assets/tryon/vision-wasm.js -whitespace

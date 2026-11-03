@@ -199,7 +199,8 @@
 .pv .v3d.dk{background:radial-gradient(circle at 50% 42%,#2A3FA8 0%,#0D1B5C 62%,#06113D 100%)}
 .pv .v3d .sh{position:absolute;left:26%;right:26%;bottom:15%;height:14px;border-radius:50%;background:rgba(6,17,61,.16);filter:blur(6px)}
 .pv .v3d.dk .sh{background:rgba(0,0,0,.35)}
-.pv .v3d .t3{position:absolute;top:12px;left:12px}
+.pv .v3d .t3{position:absolute;top:12px;left:12px;z-index:3}
+.pv .v3d .demo-3d{height:100%}
 .pv .v3d .hn{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border-radius:999px;background:#fff;color:#06113D;font-size:13px;font-weight:600;white-space:nowrap}
 .pv .bg-blue .lead,.pv .split-l .lead,.pv .split-l p{color:#E4E8FF}
 .pv .nav .logo{flex:none}
