@@ -29,7 +29,9 @@ export async function obterSessao(): Promise<SessaoResultado | null> {
     }
   } catch {}
 
-  // Fallback para sessoes ativas em desenvolvimento com navegadores locais
+  // Fallback para sessoes ativas em desenvolvimento com navegadores locais.
+  // Le o token do cookie sem conferir a assinatura, por isso nunca roda em producao.
+  if (process.env.NODE_ENV === "production") return null;
   try {
     const cabecalhos = await headers();
     const cookieHeader = cabecalhos.get("cookie") || "";

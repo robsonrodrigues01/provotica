@@ -54,10 +54,13 @@ export function obterDiretorioLocal(): string {
  */
 function obterSegredoAssinatura(): string {
   carregarEnvLocal();
-  return (
-    process.env.STORAGE_SIGNING_SECRET ||
-    "provotica-storage-secret-local-dev-fallback"
-  );
+  const segredo = process.env.STORAGE_SIGNING_SECRET;
+  if (segredo) return segredo;
+  // O segredo padrao e publico (esta no codigo): so serve fora de producao.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("STORAGE_SIGNING_SECRET nao configurado em producao");
+  }
+  return "provotica-storage-secret-local-dev-fallback";
 }
 
 /**

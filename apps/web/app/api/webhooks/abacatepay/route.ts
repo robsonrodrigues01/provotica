@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   } catch (err: any) {
     console.error('[WEBHOOK ROUTE ERROR]:', err);
     return NextResponse.json(
-      { erro: 'erro_interno_webhook', mensagem: err?.message || String(err) },
+      { erro: 'erro_interno_webhook' },
       { status: 500 }
     );
   }
