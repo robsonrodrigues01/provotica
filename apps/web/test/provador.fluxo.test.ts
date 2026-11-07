@@ -553,7 +553,7 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
     }
   });
 
-  it('5. Tamanho inicial 115% e controles + / − / Restaurar alteram o rótulo corretamente', async () => {
+  it('5. Tamanho inicial 100% e controles + / − / Restaurar alteram o rótulo corretamente', async () => {
     const page = await comTimeout(browser!.newPage(), 10000, 'browser.newPage');
     try {
       await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
@@ -582,7 +582,7 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
 
       // 1. Rótulo inicial
       let rotulo = await page.$eval('.prv-tamanho-label', (el) => el.textContent?.trim());
-      expect(rotulo).toBe('Tamanho 115%');
+      expect(rotulo).toBe('Tamanho 100%');
 
       // 2. Clica em + (aumenta 5%)
       await page.evaluate(() => {
@@ -590,38 +590,38 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
       });
       await page.waitForFunction(() => {
         const el = document.querySelector('.prv-tamanho-label');
-        return el?.textContent?.trim() === 'Tamanho 120%';
+        return el?.textContent?.trim() === 'Tamanho 105%';
       }, { timeout: 10000 });
 
-      // 3. Clica em − (volta para 115%)
+      // 3. Clica em − (volta para 100%)
       await page.evaluate(() => {
         document.querySelector<HTMLButtonElement>('button[aria-label="Diminuir tamanho da armação"]')?.click();
       });
       await page.waitForFunction(() => {
         const el = document.querySelector('.prv-tamanho-label');
-        return el?.textContent?.trim() === 'Tamanho 115%';
+        return el?.textContent?.trim() === 'Tamanho 100%';
       }, { timeout: 10000 });
 
-      // 4. Clica em − de novo (diminui para 110%)
+      // 4. Clica em − de novo (diminui para 95%)
       await page.evaluate(() => {
         document.querySelector<HTMLButtonElement>('button[aria-label="Diminuir tamanho da armação"]')?.click();
       });
       await page.waitForFunction(() => {
         const el = document.querySelector('.prv-tamanho-label');
-        return el?.textContent?.trim() === 'Tamanho 110%';
+        return el?.textContent?.trim() === 'Tamanho 95%';
       }, { timeout: 10000 });
 
-      // 5. Clica em Restaurar (volta para 115%)
+      // 5. Clica em Restaurar (volta para 100%)
       await page.evaluate(() => {
         document.querySelector<HTMLButtonElement>('button[aria-label="Restaurar tamanho inicial"]')?.click();
       });
       await page.waitForFunction(() => {
         const el = document.querySelector('.prv-tamanho-label');
-        return el?.textContent?.trim() === 'Tamanho 115%';
+        return el?.textContent?.trim() === 'Tamanho 100%';
       }, { timeout: 10000 });
 
       rotulo = await page.$eval('.prv-tamanho-label', (el) => el.textContent?.trim());
-      expect(rotulo).toBe('Tamanho 115%');
+      expect(rotulo).toBe('Tamanho 100%');
     } finally {
       await page.close().catch(() => {});
     }

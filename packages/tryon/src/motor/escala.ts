@@ -62,21 +62,6 @@ export function pxParaMm(px: number, pxPorMm: number): number {
 }
 
 /**
- * Calcula um fator de escala proporcional a largura do contorno facial
- * em relacao a distancia entre os olhos.
- */
-export function escalaProporcionalRosto(
-  proporcaoRostoOlhos: number | null,
-  larguraArmacaoMm: number = LARGURA_ARMACAO_PADRAO_MM
-): number {
-  if (proporcaoRostoOlhos === null || !Number.isFinite(proporcaoRostoOlhos)) {
-    return 0.8;
-  }
-  const escala = (DP_PADRAO_MM * proporcaoRostoOlhos * 0.94) / larguraArmacaoMm;
-  return Math.max(0.55, Math.min(1.1, escala));
-}
-
-/**
  * Aplica um percentual de tamanho (ex: 115%) sobre a escala base.
  */
 export function calcularEscalaComTamanho(escalaBase: number, tamanhoPercent: number): number {

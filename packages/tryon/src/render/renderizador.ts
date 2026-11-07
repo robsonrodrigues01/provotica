@@ -11,16 +11,22 @@ import * as THREE from 'three';
 import type { PoseCabeca, RenderizadorOculos as IRenderizadorOculos, ResultadoFace } from '../tipos';
 import { ErroProvador } from '../tipos';
 import { criarCenaTryon, type CenaTryon } from './cena';
+import { AJUSTE_NEUTRO, ajusteDeLuz, medirLuz, suavizarLuz, type MedidaLuz } from './luz-ambiente';
 import { carregarGlbUrl, normalizarModeloGlb, type ModeloGlbNormalizado } from './glb';
 import {
-  calculateOccluderDimensions,
   farTempleOpacity,
   templeVisibleMm,
   EAR_REST_Z_MM,
   FRAME_LOWER_MM,
   FRONT_PLANE_Z,
 } from './layout';
-import { landmarksParaPx, posicionarOclusorRosto, relativoAPonte, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import { BRIDGE_INDEX, posicionarOclusorRosto, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import type { MascaraCabelo } from '../deteccao/cabelo';
+import { zonaDaFranja } from './oclusao-cabelo';
+import { anguloAberturaHaste, type CabecaMm } from './ajuste-hastes';
+import type { DimensoesOclusor } from './layout';
+import { OPACIDADE_SOMBRA } from './sombra-contato';
+import { cabecaNaCena, pontoNaCena, rostoRelativoNaCena, type VistaCena } from './rosto-na-cena';
 
 export interface OpcoesRenderizador {
   pixelRatioMax?: number;
@@ -109,6 +115,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       this.renderer.setPixelRatio(this.dpr);
       this.renderer.localClippingEnabled = true;
       this.renderer.sortObjects = true;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.setSize(this.largura, this.altura, false);
 
       this.cenaTryon = criarCenaTryon(this.largura, this.altura);
@@ -117,24 +125,33 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     }
   }
 
-  public async carregarGlb(url: string): Promise<{ larguraMm: number }> {
+  public async carregarGlb(url: string, opcoes?: { larguraMm?: number }): Promise<{ larguraMm: number }> {
     if (this.destruido) {
       throw new ErroProvador('glb_falhou', 'Renderizador ja foi destruido.');
     }
 
     try {
       this.limparOculos();
+      this.aberturaHaste = { [-1]: 0, [1]: 0 } as Record<-1 | 1, number>;
       const gltfScene = await carregarGlbUrl(url);
 
       const clippingPlane = this.cenaTryon?.templeClip;
       this.modeloAtivo = normalizarModeloGlb(gltfScene, {
-        frontWidthMm: 140,
+        frontWidthMm: opcoes?.larguraMm && opcoes.larguraMm > 0 ? opcoes.larguraMm : 140,
         clippingPlane,
       });
 
       if (this.cenaTryon) {
         this.cenaTryon.glassesGroup.add(this.modeloAtivo.root);
       }
+      // So a armacao projeta sombra; as lentes (vidro) nao.
+      this.modeloAtivo.root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const mat = mesh.material as THREE.Material | undefined;
+        if (mesh.isMesh && mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !(mat as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
+          mesh.castShadow = true;
+        }
+      });
 
       this.desenhar();
       return { larguraMm: this.modeloAtivo.larguraMm };
@@ -146,6 +163,12 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
   public definirFonte(fonte: CanvasImageSource | null, espelhado?: boolean): void {
     if (this.destruido) return;
+    if (fonte !== this.fonte) {
+      // Outra camera ou foto: a luz medida antes nao vale mais.
+      this.luzMedida = null;
+      this.luzUltimaLeitura = Number.NEGATIVE_INFINITY;
+      this.cenaTryon?.ajustarLuz(AJUSTE_NEUTRO);
+    }
     this.fonte = fonte;
     if (espelhado !== undefined) {
       this.espelhado = espelhado;
@@ -156,7 +179,17 @@ export class RenderizadorOculos implements IRenderizadorOculos {
   private opacidadeOculos = 1.0;
   private opacidadeAlvo = 1.0;
 
+  private mascaraCabelo: MascaraCabelo | null = null;
+
+  /** Mascara de cabelo mais recente; so sobe para a GPU quando e uma mascara nova. */
+  public definirCabelo(mascara: MascaraCabelo | null): void {
+    if (this.destruido || !this.cenaTryon || mascara === this.mascaraCabelo) return;
+    this.mascaraCabelo = mascara;
+    this.cenaTryon.camadaCabelo.definirMascara(mascara ? mascara.mascara : null, mascara ? mascara.caixa : null);
+  }
+
   public ocultarOculos(imediato = false): void {
+    this.cenaTryon?.camadaCabelo.definirZona(null);
     if (imediato) {
       this.opacidadeAlvo = 0;
       this.opacidadeOculos = 0;
@@ -164,6 +197,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
         this.cenaTryon.glassesGroup.visible = false;
         this.cenaTryon.occluderMesh.visible = false;
         this.cenaTryon.faceOccluderMesh.visible = false;
+        this.cenaTryon.receptorSombra.visible = false;
       }
       return;
     }
@@ -190,6 +224,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     const escalaCover = Math.max(this.largura / sw, this.altura / sh);
     const gw = sw * escalaCover;
     const gh = sh * escalaCover;
+    const vista: VistaCena = { largura: this.largura, altura: this.altura, gw, gh, espelhado: this.espelhado };
 
     // 1. Escala (fator base ajustado pelo percentual e proporção da tela)
     const fatorTamanho = Math.max(0.5, Math.min(2.0, tamanhoPercent / 100));
@@ -202,18 +237,11 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     let tz = 0;
 
     if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
-      const idx = 168 * 3;
-      const vx = rosto.pontos[idx];
-      const vy = rosto.pontos[idx + 1];
-      const vz = rosto.pontos[idx + 2] ?? 0;
-
-      if (this.espelhado) {
-        tx = this.largura / 2 + (0.5 - vx) * gw;
-      } else {
-        tx = this.largura / 2 + (vx - 0.5) * gw;
-      }
-      ty = -this.altura / 2 + (0.5 - vy) * gh;
-      tz = vz * gw;
+      const idx = BRIDGE_INDEX * 3;
+      const ponte = pontoNaCena(rosto.pontos[idx], rosto.pontos[idx + 1], rosto.pontos[idx + 2], vista);
+      tx = ponte.x;
+      ty = ponte.y;
+      tz = ponte.z;
     } else {
       const px = pose.posicao[0];
       const py = pose.posicao[1];
@@ -263,10 +291,18 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       }
     }
 
-    // 5. Oclusor elipsoide da cabeca
-    const eyeDistPx = escalaFinal * 63;
-    const occDims = calculateOccluderDimensions(eyeDistPx);
+    // 5. Oclusor elipsoide da cabeca, medido do rosto (sem o tamanho da armacao)
+    const pxPorMmRosto = (pose.escala || 1.0) * escalaCover;
+    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
+      // Mesma conversao (e mesmo espelhamento) da armacao e do video de fundo.
+      this.faceRel = rostoRelativoNaCena(rosto.pontos, vista);
+    }
+    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
+      this.cenaTryon.camadaCabelo.definirZona(zonaDaFranja(rosto.pontos));
+    }
+    const occDims = cabecaNaCena(pxPorMmRosto, this.faceRel);
     occluderMesh.scale.set(occDims.radiusX, occDims.radiusY, occDims.radiusZ);
+    this.ajustarHastes(occDims, escalaFinal);
     occluderMesh.quaternion.copy(q);
 
     const localOffset = new THREE.Vector3(0, occDims.offsetY, occDims.offsetZ).applyQuaternion(q);
@@ -274,11 +310,6 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     occluderMesh.visible = true;
 
     // 6. Oclusor da malha facial do MediaPipe
-    if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
-      const facePx = landmarksParaPx(rosto.pontos, gw, gh);
-      this.faceRel = relativoAPonte(facePx);
-    }
-
     if (this.faceRel && faceOccluderMesh) {
       const attr = faceOccluderMesh.geometry.getAttribute('position') as THREE.BufferAttribute;
       if (attr) {
@@ -286,15 +317,48 @@ export class RenderizadorOculos implements IRenderizadorOculos {
           attr.array as Float32Array,
           this.faceRel,
           { x: tx, y: ty, z: tz },
-          FACE_OCCLUDER_BACK_MM * escalaFinal
+          FACE_OCCLUDER_BACK_MM * pxPorMmRosto
         );
         attr.needsUpdate = true;
         faceOccluderMesh.visible = true;
       }
+
+      // Receptor da sombra: a mesma malha, colada na pele (sem recuo).
+      const attrSombra = this.cenaTryon.receptorSombra.geometry.getAttribute('position') as THREE.BufferAttribute;
+      if (attrSombra) {
+        posicionarOclusorRosto(attrSombra.array as Float32Array, this.faceRel, { x: tx, y: ty, z: tz }, 0);
+        attrSombra.needsUpdate = true;
+        this.cenaTryon.receptorSombra.visible = true;
+      }
+      this.cenaTryon.ajustarSombra(glassesGroup.position, escalaFinal);
     }
 
     this.opacidadeAlvo = 1.0;
     glassesGroup.visible = true;
+  }
+
+  private aberturaHaste: Record<-1 | 1, number> = { [-1]: 0, [1]: 0 } as Record<-1 | 1, number>;
+
+  /**
+   * Gira cada haste na dobradica ate encostar na cabeca medida do rosto.
+   * A cabeca vem em pixels e a armacao em mm dela, por isso divide pela escala da armacao.
+   */
+  private ajustarHastes(cabecaPx: DimensoesOclusor, escalaArmacao: number): void {
+    if (!this.modeloAtivo || !(escalaArmacao > 0)) return;
+    const cabeca: CabecaMm = {
+      meiaLargura: cabecaPx.radiusX / escalaArmacao,
+      meiaProfundidade: cabecaPx.radiusZ / escalaArmacao,
+      centroZ: cabecaPx.offsetZ / escalaArmacao,
+    };
+    for (const { side, pivot } of this.modeloAtivo.pivots) {
+      const haste = this.modeloAtivo.hastesMm[side];
+      if (!haste) continue;
+      const alvo = anguloAberturaHaste(haste, cabeca);
+      // Suaviza para a haste nao tremer junto com o rastreio.
+      this.aberturaHaste[side] += (alvo - this.aberturaHaste[side]) * 0.3;
+      // Haste aponta para Z negativo: girar em Y por -lado abre para fora.
+      pivot.rotation.y = -side * this.aberturaHaste[side];
+    }
   }
 
   public desenhar(): void {
@@ -308,9 +372,11 @@ export class RenderizadorOculos implements IRenderizadorOculos {
           this.cenaTryon.glassesGroup.visible = false;
           this.cenaTryon.occluderMesh.visible = false;
           this.cenaTryon.faceOccluderMesh.visible = false;
+          this.cenaTryon.receptorSombra.visible = false;
         } else {
           this.cenaTryon.glassesGroup.visible = true;
         }
+        this.cenaTryon.receptorSombraMaterial.opacity = OPACIDADE_SOMBRA * this.opacidadeOculos;
         for (const mat of this.modeloAtivo.materiais) {
           if ('opacity' in mat) {
             (mat as any).transparent = true;
@@ -320,8 +386,50 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       }
     }
 
+    this.atualizarLuzAmbiente();
     this.cenaTryon.atualizarFundo();
     this.renderer.render(this.cenaTryon.scene, this.cenaTryon.camera);
+  }
+
+  private luzMedida: MedidaLuz | null = null;
+
+  /** Luminancia suavizada do quadro, ou null enquanto nao houver leitura. */
+  public luminanciaAtual(): number | null {
+    return this.luzMedida ? this.luzMedida.luminancia : null;
+  }
+
+  private luzUltimaLeitura = Number.NEGATIVE_INFINITY;
+  private luzCanvas: HTMLCanvasElement | null = null;
+
+  /**
+   * Le uma miniatura do quadro a cada 400 ms e ajusta as luzes da cena.
+   * Qualquer falha (sem canvas, quadro ainda vazio) deixa a luz como esta.
+   */
+  private atualizarLuzAmbiente(): void {
+    if (!this.fonte || !this.cenaTryon || typeof document === 'undefined') return;
+    const agora = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (agora - this.luzUltimaLeitura < 400) return;
+    this.luzUltimaLeitura = agora;
+
+    try {
+      const fonte = this.fonte as any;
+      const largura = Number(fonte.videoWidth || fonte.naturalWidth || fonte.width || 0);
+      if (largura <= 0) return;
+      if (!this.luzCanvas) {
+        this.luzCanvas = document.createElement('canvas');
+        this.luzCanvas.width = 16;
+        this.luzCanvas.height = 16;
+      }
+      const ctx = this.luzCanvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(this.fonte, 0, 0, 16, 16);
+      const nova = medirLuz(ctx.getImageData(0, 0, 16, 16).data);
+      if (!nova) return;
+      this.luzMedida = suavizarLuz(this.luzMedida, nova);
+      this.cenaTryon.ajustarLuz(ajusteDeLuz(this.luzMedida));
+    } catch {
+      // Quadro indisponivel neste instante: mantem a luz anterior.
+    }
   }
 
   public redimensionar(largura: number, altura: number, dpr?: number): void {

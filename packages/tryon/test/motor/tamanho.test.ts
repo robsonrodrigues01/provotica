@@ -13,19 +13,19 @@ import {
 } from '../../src/motor/tamanho';
 
 describe('Controle de tamanho (packages/tryon/src/motor/tamanho.ts)', () => {
-  it('define valores padrao: 115% inicial, passo 5, limites 70% a 160%', () => {
-    expect(TAMANHO_INICIAL_PERCENT).toBe(115);
+  it('define valores padrao: 100% inicial, passo 5, limites 70% a 160%', () => {
+    expect(TAMANHO_INICIAL_PERCENT).toBe(100);
     expect(TAMANHO_PASSO_PERCENT).toBe(5);
     expect(TAMANHO_MIN_PERCENT).toBe(70);
     expect(TAMANHO_MAX_PERCENT).toBe(160);
   });
 
   it('aumenta e diminui de 5 em 5 porcento', () => {
-    expect(aumentarTamanho(115)).toBe(120);
-    expect(aumentarTamanho(120)).toBe(125);
+    expect(aumentarTamanho(100)).toBe(105);
+    expect(aumentarTamanho(105)).toBe(110);
 
-    expect(diminuirTamanho(115)).toBe(110);
-    expect(diminuirTamanho(110)).toBe(105);
+    expect(diminuirTamanho(100)).toBe(95);
+    expect(diminuirTamanho(95)).toBe(90);
   });
 
   it('aplica clamp nos limites minimo de 70% e maximo de 160%', () => {
@@ -38,8 +38,8 @@ describe('Controle de tamanho (packages/tryon/src/motor/tamanho.ts)', () => {
     expect(clampTamanho(50)).toBe(70);
   });
 
-  it('restaura para o valor padrao inicial de 115%', () => {
-    expect(restaurarTamanho()).toBe(115);
+  it('restaura para o valor padrao inicial de 100%', () => {
+    expect(restaurarTamanho()).toBe(100);
   });
 
   it('aplica o percentual sobre a escala base', () => {
@@ -51,16 +51,16 @@ describe('Controle de tamanho (packages/tryon/src/motor/tamanho.ts)', () => {
 
   it('ControladorTamanho gerencia estado e operacoes corretamente', () => {
     const ctrl = new ControladorTamanho();
-    expect(ctrl.obter()).toBe(115);
+    expect(ctrl.obter()).toBe(100);
 
-    expect(ctrl.aumentar()).toBe(120);
-    expect(ctrl.aumentar()).toBe(125);
-    expect(ctrl.diminuir()).toBe(120);
+    expect(ctrl.aumentar()).toBe(105);
+    expect(ctrl.aumentar()).toBe(110);
+    expect(ctrl.diminuir()).toBe(105);
 
     ctrl.definir(200);
     expect(ctrl.obter()).toBe(160);
 
-    expect(ctrl.restaurar()).toBe(115);
-    expect(ctrl.obter()).toBe(115);
+    expect(ctrl.restaurar()).toBe(100);
+    expect(ctrl.obter()).toBe(100);
   });
 });

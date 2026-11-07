@@ -6,3 +6,4 @@ export * from './contexto';
 export * from './camera';
 export * from './foto';
 export * from './detector';
+export * from './cabelo';

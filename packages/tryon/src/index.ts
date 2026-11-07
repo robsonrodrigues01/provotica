@@ -32,33 +32,3 @@ export { RenderizadorOculos } from './render/renderizador';
 
 // Deteccao facial e midia
 export * from './deteccao/index';
-
-
-// Compatibilidade com fase 0
-export interface TryonConfig {
-  canvasElement?: HTMLCanvasElement;
-  videoElement?: HTMLVideoElement;
-  modeloGlbUrl: string;
-  largura?: number;
-  altura?: number;
-}
-
-export interface TryonSession {
-  iniciar: () => Promise<void>;
-  pausar: () => void;
-  destruir: () => void;
-  trocarModelo: (novoGlbUrl: string) => Promise<void>;
-}
-
-export async function criarSessaoTryon(config: TryonConfig): Promise<TryonSession> {
-  if (typeof window === 'undefined') {
-    throw new Error('O provador virtual só pode ser executado no navegador (client-side).');
-  }
-
-  return {
-    async iniciar() {},
-    pausar() {},
-    destruir() {},
-    async trocarModelo(_novoGlbUrl: string) {},
-  };
-}

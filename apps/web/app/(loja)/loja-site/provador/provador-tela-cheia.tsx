@@ -38,6 +38,7 @@ export interface Provador {
     glbUrl: string;
     marca?: string;
     fotoUrl?: string;
+    larguraMm?: number;
   }): Promise<void>;
   usarFoto(arquivo: Blob): Promise<void>;
   voltarParaCamera(): Promise<void>;
@@ -58,6 +59,8 @@ export interface ArmacaoItem {
   nome: string;
   glbUrl: string;
   fotoUrl?: string;
+  /** Largura total da frente em mm, da medida do cadastro */
+  larguraMm?: number;
 }
 
 export interface ProvadorTelaCheiaProps {
@@ -83,7 +86,7 @@ export function ProvadorTelaCheia({
   const [armacaoAtivaId, setArmacaoAtivaId] = useState(armacaoInicialId);
   const [estado, setEstado] = useState<EstadoProvador>({
     fase: 'carregando',
-    tamanhoPercent: 115,
+    tamanhoPercent: 100,
     temRosto: false,
   });
   const [mensagemDP, setMensagemDP] = useState<string | null>(null);
@@ -211,6 +214,7 @@ export function ProvadorTelaCheia({
             glbUrl: inicial.glbUrl,
             marca: inicial.marca,
             fotoUrl: inicial.fotoUrl,
+            larguraMm: inicial.larguraMm,
           });
         }
 
@@ -267,6 +271,7 @@ export function ProvadorTelaCheia({
         glbUrl: item.glbUrl,
         marca: item.marca,
         fotoUrl: item.fotoUrl,
+        larguraMm: item.larguraMm,
       });
     }
   }, []);
@@ -427,7 +432,7 @@ export function ProvadorTelaCheia({
     'Não foi possível inicializar o provador. Tente novamente.';
 
   const emModoFoto = estado.fase === 'foto';
-  const tamanhoPercentual = estado.tamanhoPercent ?? 115;
+  const tamanhoPercentual = estado.tamanhoPercent ?? 100;
 
   return (
     <div
@@ -528,6 +533,13 @@ export function ProvadorTelaCheia({
                   </svg>
                   Medir DP
                 </button>
+              </div>
+            )}
+
+            {/* Orientacao de luz, distancia e rosto nao encontrado */}
+            {estado.fase === 'camera' && estado.aviso && (
+              <div className="prv-dp-status" role="status" aria-live="polite">
+                {estado.aviso}
               </div>
             )}
 

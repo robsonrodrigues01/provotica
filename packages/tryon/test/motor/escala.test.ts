@@ -3,7 +3,6 @@ import {
   escalaInicial,
   mmParaPx,
   pxParaMm,
-  escalaProporcionalRosto,
   calcularEscalaComTamanho,
   DP_PADRAO_MM,
   LARGURA_ARMACAO_PADRAO_MM,
@@ -40,20 +39,10 @@ describe('Calculos de escala (packages/tryon/src/motor/escala.ts)', () => {
     expect(mmRecalculado).toBeCloseTo(mmOriginal, 6);
   });
 
-  it('calcula escala proporcional ao contorno do rosto', () => {
-    // Proporcao tipica rosto/olhos = 2.2
-    const escala = escalaProporcionalRosto(2.2, 140);
-    expect(escala).toBeGreaterThan(0.55);
-    expect(escala).toBeLessThan(1.1);
-
-    // Fallback seguro para rosto nao medido
-    expect(escalaProporcionalRosto(null)).toBe(0.8);
-  });
-
-  it('aplica 115 por cento do tamanho inicial padrao sobre a escala base', () => {
+  it('o tamanho inicial padrao e 100 por cento: a escala base nao muda', () => {
     const escalaBase = 1.0;
     const escalaComTamanho = calcularEscalaComTamanho(escalaBase, TAMANHO_INICIAL_PERCENT);
-    expect(escalaComTamanho).toBeCloseTo(1.15, 6);
+    expect(escalaComTamanho).toBeCloseTo(1.0, 6);
 
     const escalaCustom = calcularEscalaComTamanho(2.0, 115);
     expect(escalaCustom).toBeCloseTo(2.30, 6);

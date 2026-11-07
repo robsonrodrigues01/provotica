@@ -7,7 +7,10 @@
  */
 
 import * as THREE from 'three';
-import { criarOclusorCabeca, criarOclusorRosto } from './oclusor';
+import { criarOclusorCabeca, criarOclusorRosto, criarReceptorSombra } from './oclusor';
+import { OPACIDADE_SOMBRA, quadroDaSombra, type Vetor3 } from './sombra-contato';
+import type { AjusteLuz } from './luz-ambiente';
+import { CamadaCabelo } from './camada-cabelo';
 
 export interface CenaTryon {
   scene: THREE.Scene;
@@ -18,6 +21,11 @@ export interface CenaTryon {
   templeClip: THREE.Plane;
   definirFonteFundo: (fonte: CanvasImageSource | null, espelhado?: boolean) => void;
   atualizarFundo: () => void;
+  ajustarLuz: (ajuste: AjusteLuz) => void;
+  camadaCabelo: CamadaCabelo;
+  receptorSombra: THREE.Mesh;
+  receptorSombraMaterial: THREE.ShadowMaterial;
+  ajustarSombra: (centro: Vetor3, escala: number) => void;
   redimensionarCena: (largura: number, altura: number) => void;
   destruirCena: () => void;
 }
@@ -31,7 +39,13 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
 
   const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
   keyLight.position.set(-200, 400, 600);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.5;
+  keyLight.shadow.radius = 4;
   scene.add(keyLight);
+  scene.add(keyLight.target);
 
   // Camera ortografica pixel-perfect: X de 0 a width, Y de 0 a -height
   const camera = new THREE.OrthographicCamera(
@@ -52,6 +66,25 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   // Oclusor da malha facial
   const { mesh: faceOccluderMesh, material: faceMaterial } = criarOclusorRosto();
   scene.add(faceOccluderMesh);
+
+  // Sombra da armacao sobre a pele (colada na malha do rosto, sem recuo)
+  const { mesh: receptorSombra, material: receptorSombraMaterial } = criarReceptorSombra(OPACIDADE_SOMBRA);
+  scene.add(receptorSombra);
+
+  function ajustarSombra(centro: Vetor3, escala: number) {
+    const q = quadroDaSombra(centro, escala);
+    keyLight.position.set(q.luz.x, q.luz.y, q.luz.z);
+    keyLight.target.position.set(q.alvo.x, q.alvo.y, q.alvo.z);
+    const c = keyLight.shadow.camera;
+    c.left = q.esquerda;
+    c.right = q.direita;
+    c.top = q.topo;
+    c.bottom = q.base;
+    c.near = q.perto;
+    c.far = q.longe;
+    c.updateProjectionMatrix();
+    keyLight.target.updateMatrixWorld();
+  }
 
   // Plano de corte para as hastes
   const templeClip = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -76,6 +109,10 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   bgMesh.renderOrder = -100;
   bgMesh.visible = false;
   scene.add(bgMesh);
+
+  // Cabelo da franja por cima da armacao (usa o mesmo video e a mesma geometria do fundo)
+  const camadaCabelo = new CamadaCabelo(bgGeometry);
+  scene.add(camadaCabelo.mesh);
 
   let currentWidth = larguraInicial;
   let currentHeight = alturaInicial;
@@ -104,6 +141,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     bgMesh.scale.set(fundoEspelhado ? -gw : gw, gh, 1);
     bgMesh.position.set(currentWidth / 2, -currentHeight / 2, -500);
     bgMesh.visible = true;
+    camadaCabelo.sincronizarComFundo(bgMesh);
   }
 
   function definirFonteFundo(fonte: CanvasImageSource | null, espelhado = true) {
@@ -114,6 +152,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
 
     if (!fonte) {
       bgMesh.visible = false;
+      camadaCabelo.definirVideo(null);
       if (bgTexture) {
         bgTexture.dispose();
         bgTexture = null;
@@ -150,8 +189,16 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
       bgMaterial.map = bgTexture;
       bgMaterial.needsUpdate = true;
     }
+    camadaCabelo.definirVideo(bgTexture);
 
     ajustarGeometriaFundo();
+  }
+
+  function ajustarLuz(ajuste: AjusteLuz) {
+    ambientLight.intensity = ajuste.ambiente;
+    keyLight.intensity = ajuste.chave;
+    ambientLight.color.setRGB(ajuste.cor[0], ajuste.cor[1], ajuste.cor[2]);
+    keyLight.color.setRGB(ajuste.cor[0], ajuste.cor[1], ajuste.cor[2]);
   }
 
   function atualizarFundo() {
@@ -172,6 +219,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     if (bgTexture && bgMesh.visible) {
       bgTexture.needsUpdate = true;
     }
+    camadaCabelo.sincronizarComFundo(bgMesh);
   }
 
   function redimensionarCena(largura: number, altura: number) {
@@ -193,6 +241,7 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
       bgTexture.dispose();
       bgTexture = null;
     }
+    camadaCabelo.dispose();
     bgGeometry.dispose();
     bgMaterial.dispose();
 
@@ -201,6 +250,10 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
 
     faceOccluderMesh.geometry.dispose();
     faceMaterial.dispose();
+
+    receptorSombra.geometry.dispose();
+    receptorSombraMaterial.dispose();
+    keyLight.shadow.dispose();
 
     ambientLight.dispose();
     keyLight.dispose();
@@ -215,6 +268,11 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     templeClip,
     definirFonteFundo,
     atualizarFundo,
+    ajustarLuz,
+    camadaCabelo,
+    receptorSombra,
+    receptorSombraMaterial,
+    ajustarSombra,
     redimensionarCena,
     destruirCena,
   };

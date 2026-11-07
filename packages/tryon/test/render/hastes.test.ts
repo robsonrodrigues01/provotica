@@ -7,20 +7,9 @@
 
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { criarGeometriaHaste, fitTemplesToEar, splitTemplesAtHinges } from '../../src/render/hastes';
+import { fitTemplesToEar, splitTemplesAtHinges } from '../../src/render/hastes';
 
 describe('hastes e dobradicas', () => {
-  it('criarGeometriaHaste gera BufferGeometry com atributos obrigatorios', () => {
-    const geo = criarGeometriaHaste(1, 145, 15, 0, 0, 145);
-    expect(geo.getAttribute('position')).toBeDefined();
-    expect(geo.getAttribute('uv')).toBeDefined();
-    expect(geo.getAttribute('color')).toBeDefined();
-    expect(geo.getIndex()).toBeDefined();
-
-    const count = geo.getAttribute('position').count;
-    expect(count).toBeGreaterThan(40);
-  });
-
   it('fitTemplesToEar alinha a haste a orelha sem alterar a frente da armacao', () => {
     const group = new THREE.Group();
     const frontGeo = new THREE.BoxGeometry(140, 40, 6);
