@@ -1,8 +1,0 @@
-node_modules/
-source/tryon/node_modules/
-.DS_Store
-__pycache__/
-release/
-.env
-.env.*
-.vercel/

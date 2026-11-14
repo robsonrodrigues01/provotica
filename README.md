@@ -20,7 +20,6 @@ No ar em https://provotica.vercel.app (por enquanto só a landing comercial; pai
 
 ```
 apps/web          app Next.js: landing, painel do lojista (app.), catálogo das lojas (slug.)
-apps/comercial    landing comercial e provador de demonstração (servidos em /demo)
 packages/tryon    provador virtual do produto (MediaPipe, roda no aparelho do cliente)
 packages/db       banco: migrations, isolamento por loja (RLS), consultas
 packages/billing  planos e cobrança

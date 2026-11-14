@@ -7,7 +7,7 @@ export const links = {
   precos: '/precos',
   duvidas: '/duvidas',
   contato: '/contato',
-  demo: '/demo/provador.html',
+  demo: '/demo',
   termos: '/termos',
   privacidade: '/privacidade',
   reembolso: '/reembolso',

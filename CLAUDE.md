@@ -6,4 +6,4 @@ Mapa do projeto, serviços e como rodar: [README.md](README.md). Decisões de pr
 - **Antes de um PR:** rode `npm run typecheck` e `npm test`. A suíte do app web sobe o próprio servidor Next na porta 3100 e leva uns 10 minutos (rode em segundo plano). O log do servidor fica em `apps/web/.test-server.log`.
 - **Banco:** o `.env.local` aponta para a branch `dev` do Neon. Os testes recusam a branch `production`.
 - **Migrations:** não rodam no deploy. Depois de mesclar uma migration, rode `npm run migrate -w @provotica/db` com `DATABASE_URL` da branch `production` (a do `.env.local` com o endpoint `ep-misty-king-b5x8g5tu`).
-- **Landing:** a página inicial é estática, em `apps/comercial`. O app web a copia para `public/demo` no `dev`, no `build` e nos testes.
+- **Provador de demonstração:** `/demo` é uma página do site que usa o provador do produto com as armações que têm 3D na loja exemplo `otica-demo`.

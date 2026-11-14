@@ -52,15 +52,14 @@ describe('Roteamento por Host e Middleware', () => {
       expect(res.headers.get('x-middleware-rewrite')).toBeNull();
     });
 
-    it('1b. /demo leva ao provador de demonstracao estatico', () => {
-      for (const caminho of ['/demo', '/demo/']) {
-        const req = new NextRequest(`http://localhost:3000${caminho}`, {
-          headers: { host: 'localhost:3000' },
-        });
-        const res = middleware(req);
-        expect(res.status).toBe(307);
-        expect(res.headers.get('location')).toContain('/demo/provador.html');
-      }
+    it('1b. /demo e uma pagina do site, sem redirecionar para a demonstracao antiga', () => {
+      const req = new NextRequest('http://localhost:3000/demo', {
+        headers: { host: 'localhost:3000' },
+      });
+      const res = middleware(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('location')).toBeNull();
+      expect(res.headers.get('x-middleware-rewrite')).toBeNull();
     });
 
     it('1c. Outras rotas de marketing seguem sem reescrita', () => {
