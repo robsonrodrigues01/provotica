@@ -1,0 +1,5 @@
+.pn-endereco .card{width:100%;max-width:760px}
+.pn-endereco-link{display:inline-block;margin-top:4px;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.pn-endereco .input-group input{min-width:0}
+.pn-endereco .input-group-addon{white-space:normal;overflow-wrap:anywhere}
+.pn-endereco [aria-label="Cópia manual de endereço"]{position:static!important;margin-top:8px;max-width:100%;min-width:0!important}
