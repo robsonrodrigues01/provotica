@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { urlPainel } from '../src/urls';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { urlPainel, urlSite } from '../src/urls';
 
 describe('urlPainel (@provotica/shared)', () => {
   const env = process.env;
@@ -30,6 +30,19 @@ describe('urlPainel (@provotica/shared)', () => {
     env.NEXT_PUBLIC_APP_URL = 'https://painel.exemplo.com/';
     expect(urlPainel('/cadastro')).toBe('https://painel.exemplo.com/cadastro');
     expect(urlPainel()).toBe('https://painel.exemplo.com');
+  });
+
+  it('mantém entrada, cadastro e termos no host de produção da Vercel quando não há domínio próprio', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', undefined);
+    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'provotica.vercel.app');
+    try {
+      expect(urlPainel('/entrar')).toBe('https://provotica.vercel.app/entrar');
+      expect(urlPainel('/cadastro')).toBe('https://provotica.vercel.app/cadastro');
+      expect(urlSite('/termos')).toBe('https://provotica.vercel.app/termos');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

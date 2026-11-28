@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import React from 'react';
+import { urlSite } from '@provotica/shared';
 import '@provotica/themes/tokens.css';
 import './globals.css';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://provotica.com.br';
+const siteUrl = urlSite();
 
 export const viewport: Viewport = {
   themeColor: '#002BFD',
