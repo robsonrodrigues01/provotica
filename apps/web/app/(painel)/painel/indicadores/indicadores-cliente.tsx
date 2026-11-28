@@ -22,9 +22,9 @@ export function IndicadoresCliente({ dados, slugLoja, nomePlano, limiteArmacoes 
   const provas = totais.provasCamera + totais.provasFoto;
   const vazio = !totais.visitas && !totais.modelosVistos && !provas && !totais.cliquesQueroEste;
   const metricas = [
-    ['Visitas ao catálogo', numero.format(totais.visitas), `${numero.format(totais.modelosVistos)} Modelos vistos`],
+    ['Visitas ao catálogo', numero.format(totais.visitas), `${numero.format(totais.modelosVistos)} Armações vistas`],
     ['Provas no provador', numero.format(provas), `${numero.format(totais.provasCamera)} Provas ao vivo · ${numero.format(totais.provasFoto)} Provas por foto`],
-    ['Cliques em "Quero este"', numero.format(totais.cliquesQueroEste), 'Conversas iniciadas pelo botão de WhatsApp'],
+    ['Cliques em "Quero este"', numero.format(totais.cliquesQueroEste), 'Cliques no botão do WhatsApp'],
     ['Taxa de conversão', totais.conversao.toLocaleString('pt-BR', { style: 'percent', maximumFractionDigits: 1 }), 'Cliques em relação às visitas'],
   ];
 
@@ -86,20 +86,32 @@ export function IndicadoresCliente({ dados, slugLoja, nomePlano, limiteArmacoes 
 
       <div className="pn-grade pn-grade-dupla">
         <section className="card pn-pilha">
-          <h2>Armações sem visitas</h2>
-          {semVisita.length ? <ul>{semVisita.map((item) => <li key={item.produtoId}>{item.nome}</li>)}</ul> : <p className="text-muted">Nenhuma armação sem visitas no período.</p>}
+          <h2 id="armacoes-sem-visitas">Armações sem visitas</h2>
+          {semVisita.length ? (
+            <ul className="pn-lista-indicadores" tabIndex={0} aria-labelledby="armacoes-sem-visitas">
+              {semVisita.map((item) => <li key={item.produtoId}>{item.nome}</li>)}
+            </ul>
+          ) : <p className="text-muted">Nenhuma armação sem visitas no período.</p>}
         </section>
         <section className="card pn-pilha">
-          <h2>Buscas sem resultado</h2>
-          {buscasSemResultado.length ? <ul>{buscasSemResultado.map(({ termo, quantidade }) => <li key={termo}>{termo} ({numero.format(quantidade)})</li>)}</ul> : <p className="text-muted">Nenhuma busca sem resultado no período.</p>}
+          <h2 id="buscas-sem-resultado">Buscas sem resultado</h2>
+          {buscasSemResultado.length ? (
+            <ul className="pn-lista-indicadores" tabIndex={0} aria-labelledby="buscas-sem-resultado">
+              {buscasSemResultado.map(({ termo, quantidade }) => <li key={termo}>{termo} ({numero.format(quantidade)})</li>)}
+            </ul>
+          ) : <p className="text-muted">Nenhuma busca sem resultado no período.</p>}
         </section>
       </div>
 
       <section className="card pn-pilha">
-        <h2>Uso do plano</h2>
-        <p>{numero.format(uso.produtos)} armações cadastradas no plano {nomePlano}{limiteArmacoes === null ? ', sem limite.' : `, de ${limiteArmacoes} permitidas.`}</p>
-        {limiteArmacoes !== null && <progress aria-label="Armações cadastradas no plano" value={uso.produtos} max={limiteArmacoes} />}
+        <h2>Interações com o catálogo</h2>
         <p>{numero.format(totais.favoritos)} Favoritos · {numero.format(totais.compartilhamentos)} Compartilhamentos</p>
+      </section>
+
+      <section className="card pn-pilha">
+        <h2>Uso do plano</h2>
+        <p>{numero.format(uso.produtos)} {uso.produtos === 1 ? 'armação cadastrada' : 'armações cadastradas'} no plano {nomePlano}{limiteArmacoes === null ? ', sem limite.' : `, de ${limiteArmacoes} permitidas.`}</p>
+        {limiteArmacoes !== null && <progress aria-label="Armações cadastradas no plano" value={uso.produtos} max={limiteArmacoes} />}
         <p>Saldo de créditos de 3D: <strong>{numero.format(uso.saldoCreditos)}</strong></p>
         <Link href="/painel/plano-e-cobranca" className="btn btn-secondary">Ver plano e cobrança</Link>
       </section>
