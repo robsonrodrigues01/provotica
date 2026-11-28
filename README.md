@@ -43,6 +43,7 @@ npm run dev
 Endereços locais: `localhost:3000` (landing), `app.localhost:3000` (painel), `<slug>.localhost:3000` (loja).
 
 Testes: `npm test` roda todos os pacotes. Os testes de banco e de S3 gravam de verdade, por isso o `.env.local` nunca deve apontar para a branch `production`.
+Os testes do provador no Chrome também usam `python3` com Pillow para gerar o vídeo de teste. O servidor de testes prepara o Web Worker e o WASM localmente, sem baixar o modelo opcional de cabelo.
 
 ## Fluxo de trabalho
 

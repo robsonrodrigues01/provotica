@@ -144,6 +144,18 @@ describe('Testes de Produção HTTP (Producao)', () => {
   });
 
   describe('Rotas especiais de producao (/robots.txt, /icon e 404)', () => {
+    it('serve os arquivos locais do provador no servidor de testes', async () => {
+      for (const caminho of [
+        '/tryon/face_landmarker.task',
+        '/tryon/worker.js',
+        '/tryon/worker-cabelo.js',
+        '/tryon/wasm/vision_wasm_internal.wasm',
+      ]) {
+        const res = await requisitar(caminho, { method: 'HEAD' });
+        expect(res.status, caminho).toBe(200);
+      }
+    });
+
     it('/robots.txt deve responder 200 e bloquear /painel e /api', async () => {
       const res = await requisitar('/robots.txt', {
         host: `localhost:${PORT}`,

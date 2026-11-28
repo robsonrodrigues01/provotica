@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { garantirBancoDeTeste } from '@provotica/db';
 import { subirServidor, limparRelogioTeste, type Servidor } from './helpers/servidor';
 
@@ -13,6 +14,9 @@ export async function setup() {
   }
   garantirBancoDeTeste();
   limparRelogioTeste();
+  // O servidor de teste chama Next diretamente, sem executar o predev do pacote.
+  const prepararProvador = fileURLToPath(new URL('../../../tools/copiar-assets-tryon.mjs', import.meta.url));
+  execFileSync(process.execPath, [prepararProvador, '--sem-modelo-cabelo'], { stdio: 'inherit' });
   const porta = Number(process.env.TEST_PORT || 3100);
   const storageUrl = `http://app.localhost:${porta}/api/arquivos`;
   process.env.STORAGE_PUBLIC_BASE_URL = storageUrl;
