@@ -393,6 +393,20 @@ describe('Catálogo Público HTTP (Lupa4)', () => {
     expect(htmlB).not.toContain(nomeModeloA2);
   });
 
+  it('mantém os links e o isolamento da loja no catálogo da Vercel por caminho', async () => {
+    const host = 'provotica.vercel.app';
+    const loja = `/lojas/${slugA}`;
+    const armacao = `${loja}/p/${idProdutoA1}`;
+    const catalogo = await requisitar(loja, { host });
+    expect(catalogo.status).toBe(200);
+    expect(await catalogo.text()).toContain(`href="${armacao}"`);
+    const produto = await requisitar(armacao, { host });
+    expect(produto.status).toBe(200);
+    expect(await produto.text()).toContain(`href="${loja}"`);
+    expect((await requisitar(`${loja}/p/${idProdutoB1}`, { host })).status).toBe(404);
+    expect((await requisitar('/lojas/admin', { host })).status).toBe(404);
+  });
+
   it('Pagina de produto de Loja A pedindo id de produto de B retorna 404', async () => {
     const res = await requisitar(`/p/${idProdutoB1}`, {
       host: `${slugA}.localhost:${PORT}`,

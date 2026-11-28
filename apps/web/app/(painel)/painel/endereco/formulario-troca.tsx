@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation';
 
 interface PropsFormulario {
   slugAtual: string;
-  sufixo: string;
+  exemploEndereco: string;
 }
 
-export function FormularioTrocaEndereco({ slugAtual, sufixo }: PropsFormulario) {
+export function FormularioTrocaEndereco({ slugAtual, exemploEndereco }: PropsFormulario) {
   const router = useRouter();
 
   const [novoSlug, setNovoSlug] = useState('');
@@ -123,10 +123,9 @@ export function FormularioTrocaEndereco({ slugAtual, sufixo }: PropsFormulario) 
             placeholder="novo-nome-da-loja"
             aria-describedby="ajuda-slug estado-slug"
           />
-          <span className="input-group-addon">{sufixo}</span>
         </div>
 
-        <small id="ajuda-slug" className="text-muted">Use letras minúsculas sem acento, números e hífen.</small>
+        <small id="ajuda-slug" className="text-muted" style={{ overflowWrap: 'anywhere' }}>Use letras minúsculas sem acento, números e hífen. Exemplo: {exemploEndereco}</small>
         <div id="estado-slug" aria-live="polite" style={{ marginTop: 6, minHeight: 20, fontSize: '0.875rem' }}>
           {verificandoSlug ? (
             <span className="text-muted">Verificando disponibilidade...</span>

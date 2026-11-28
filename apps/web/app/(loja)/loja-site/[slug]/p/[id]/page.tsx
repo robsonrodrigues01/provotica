@@ -16,6 +16,7 @@ import { Visualizador3D } from './visualizador-3d';
 import { Galeria, type ItemFotoGaleria } from './galeria';
 import { BotaoQueroEste } from './botao-quero-este';
 import { VerEmVoce } from './ver-em-voce';
+import { prefixoDoCatalogo } from '@/lib/catalogo-endereco';
 import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
 
 export const dynamic = 'force-dynamic';
@@ -123,6 +124,7 @@ export default async function ProdutoPage({ params }: PageProps) {
 
   const precoCalculado = rotuloPreco(produto, config);
   const linkProduto = urlProduto(loja.slug, produto.id);
+  const inicioDaLoja = (await prefixoDoCatalogo(loja.slug)) || '/';
 
   // Calcula lista de armacoes que possuem modelo 3D GLB
   const catalogo = await carregarCatalogo(loja.slug);
@@ -227,7 +229,7 @@ export default async function ProdutoPage({ params }: PageProps) {
 
       <article className="prod">
         {/* Link para voltar ao catalogo */}
-        <a href="/" className="prod-voltar">
+        <a href={inicioDaLoja} className="prod-voltar">
           <svg
             width="20"
             height="20"
@@ -369,7 +371,7 @@ export default async function ProdutoPage({ params }: PageProps) {
         <BotaoQueroEste
           whatsapp={loja.whatsapp}
           nomeModelo={produto.nome}
-          slug={loja.slug}
+          linkProduto={linkProduto}
           produtoId={produto.id}
           mensagemTemplate={config.mensagemQueroEste}
         />

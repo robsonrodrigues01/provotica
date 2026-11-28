@@ -17,6 +17,8 @@ export function urlCatalogo(slug: string, dominioBase?: string): string {
   const nodeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
     ?.NODE_ENV;
   if (nodeEnv === 'production') {
+    const origem = origemVercelProvisoria(process.env);
+    if (origem) return `${origem}/lojas/${slug}`;
     return `https://${slug}.provotica.com.br`;
   }
 

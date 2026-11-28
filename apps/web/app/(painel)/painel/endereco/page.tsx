@@ -14,7 +14,8 @@ export default async function TrocaEnderecoPage() {
   if (!loja) redirect('/cadastro');
 
   const url = urlCatalogo(loja.slug);
-  const host = new URL(url).host;
+  const endereco = url.replace(/^https?:\/\//, '');
+  const exemplo = urlCatalogo('novo-nome-da-loja').replace(/^https?:\/\//, '');
 
   return (
     <div className="pn-pagina pn-endereco">
@@ -26,9 +27,9 @@ export default async function TrocaEnderecoPage() {
       <section className="card pn-pilha">
         <div>
           <h2>Endereço atual</h2>
-          <a href={url} target="_blank" rel="noreferrer" className="pn-endereco-link">{host}</a>
+          <a href={url} target="_blank" rel="noreferrer" className="pn-endereco-link">{endereco}</a>
         </div>
-        <FormularioTrocaEndereco slugAtual={loja.slug} sufixo={host.slice(loja.slug.length)} />
+        <FormularioTrocaEndereco slugAtual={loja.slug} exemploEndereco={exemplo} />
       </section>
 
       <section className="card pn-pilha">

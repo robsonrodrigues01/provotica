@@ -1,6 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
+import { prefixoDoCatalogo } from '@/lib/catalogo-endereco';
 import { CatalogoCliente } from './catalogo-cliente';
 
 interface LojaPageProps {
@@ -33,5 +34,5 @@ export default async function LojaPage({ params }: LojaPageProps) {
     );
   }
 
-  return <CatalogoCliente catalogo={catalogo} />;
+  return <CatalogoCliente catalogo={catalogo} prefixo={await prefixoDoCatalogo(slug)} />;
 }

@@ -4,14 +4,13 @@ import React, { useEffect } from 'react';
 import {
   montarLinkWhatsApp,
   montarMensagemQueroEste,
-  urlProduto,
 } from '@provotica/shared';
 import { registrar, registrarUmaVezPorAba } from '@/lib/rastreador';
 
 interface BotaoQueroEsteProps {
   whatsapp: string;
   nomeModelo: string;
-  slug: string;
+  linkProduto: string;
   produtoId: string;
   mensagemTemplate?: string;
   className?: string;
@@ -20,7 +19,7 @@ interface BotaoQueroEsteProps {
 export function BotaoQueroEste({
   whatsapp,
   nomeModelo,
-  slug,
+  linkProduto,
   produtoId,
   mensagemTemplate,
   className,
@@ -34,7 +33,6 @@ export function BotaoQueroEste({
     }
   }, [produtoId]);
 
-  const linkProduto = urlProduto(slug, produtoId);
   const mensagem = montarMensagemQueroEste(nomeModelo, linkProduto, mensagemTemplate);
   const href = montarLinkWhatsApp(whatsapp, mensagem);
 

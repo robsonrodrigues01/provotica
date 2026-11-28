@@ -140,7 +140,7 @@ Como conferir e autorizar:
 
 **Enquanto o domínio próprio não estiver no ar:** o site e o painel podem compartilhar o endereço público `https://provotica.vercel.app`. Sem endereços explícitos, o app usa `VERCEL_PROJECT_PRODUCTION_URL` como endereço provisório quando o valor é um host `*.vercel.app`. Se o projeto não expuser essa variável, configure `NEXT_PUBLIC_SITE_URL` e `NEXT_PUBLIC_APP_URL` com o endereço HTTPS provisório.
 
-Antes de liberar o painel ao público, confira a origem confiável no Neon Auth e `APP_URL_BASE` (retorno de cobrança) para o mesmo endereço. O site abre em `/` e o painel em `/painel`. Isso não cria automaticamente um endereço provisório para os catálogos: mantenha o redirecionamento por `?loja=` restrito às prévias.
+Antes de liberar o painel ao público, confira a origem confiável no Neon Auth e `APP_URL_BASE` (retorno de cobrança) para o mesmo endereço. O site abre em `/` e o painel em `/painel`. Na Vercel, sem `NEXT_PUBLIC_DOMINIO_BASE` e com o host provisório detectado, o catálogo usa `/lojas/<slug>` e a armação usa `/lojas/<slug>/p/<id>`. O parâmetro `?loja=` continua restrito às prévias. Teste o catálogo, o retorno do detalhe, compartilhamento e uma visita nos indicadores antes de divulgar.
 
 No dia em que o domínio `provotica.com.br` for apontado para produção, devem ser configurados três registros de DNS no provedor onde o domínio foi registrado (por exemplo, Registro.br ou Cloudflare).
 

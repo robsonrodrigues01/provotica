@@ -599,4 +599,26 @@ describe('Catálogo Público no Navegador (Lupa4 Browser Test)', () => {
     const modelViewer = await page.$('model-viewer');
     expect(modelViewer, 'Nao deve conter model-viewer quando produto nao possui GLB').toBeNull();
   });
+
+  it('abre uma armação e volta ao catálogo no mesmo endereço provisório', async () => {
+    const catalogo = `/lojas/${slug}`;
+    const produto = `${catalogo}/p/${idProdSemGlb}`;
+    await page.setExtraHTTPHeaders({ 'x-forwarded-host': 'provotica.vercel.app' });
+    try {
+      expect((await page.goto(`${BASE_URL}${catalogo}`, { waitUntil: 'domcontentloaded' }))?.status()).toBe(200);
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+        page.click(`a[href="${produto}"]`),
+      ]);
+      expect(new URL(page.url()).pathname).toBe(produto);
+      expect(await page.$eval('h1.prod-nome', (el) => el.textContent)).toContain(nomeProdSemGlb);
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+        page.click('.prod-voltar'),
+      ]);
+      expect(new URL(page.url()).pathname).toBe(catalogo);
+    } finally {
+      await page.setExtraHTTPHeaders({});
+    }
+  });
 });

@@ -23,9 +23,10 @@ async function requisitarEventos(
     method?: string;
     body?: any;
     headers?: Record<string, string>;
+    caminho?: string;
   } = {}
 ): Promise<Response> {
-  const url = `${BASE_URL}/api/eventos`;
+  const url = `${BASE_URL}${opcoes.caminho ?? '/api/eventos'}`;
   const headers: Record<string, string> = {
     Host: host,
     'x-forwarded-host': host,
@@ -256,6 +257,21 @@ describe('Coleta de Eventos HTTP (/api/eventos)', () => {
       body: { tipo: 'produto_visto', produtoId: idProdutoB },
     });
     expect(res.status).toBe(204);
+  });
+
+  it('registra as métricas na loja selecionada pelo caminho da Vercel', async () => {
+    const termo = 'armação provisória';
+    const res = await requisitarEventos('provotica.vercel.app', {
+      caminho: `/api/eventos/${slugA}`,
+      body: { tipo: 'busca_sem_resultado', termo },
+    });
+    expect(res.status).toBe(204);
+    const sql = getSqlOwner();
+    const eventos = await sql`
+      SELECT loja_id, quantidade FROM eventos_dia
+      WHERE termo = ${termo} AND loja_id IN (${idLojaA}, ${idLojaB})
+    `;
+    expect(eventos).toEqual([{ loja_id: idLojaA, quantidade: 1 }]);
   });
 
   it('limite por origem retorna 429 a partir da 61a requisicao rápida', async () => {
