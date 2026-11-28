@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation';
 
 interface PropsFormulario {
   slugAtual: string;
+  sufixo: string;
 }
 
-export function FormularioTrocaEndereco({ slugAtual }: PropsFormulario) {
+export function FormularioTrocaEndereco({ slugAtual, sufixo }: PropsFormulario) {
   const router = useRouter();
 
   const [novoSlug, setNovoSlug] = useState('');
@@ -17,51 +18,35 @@ export function FormularioTrocaEndereco({ slugAtual }: PropsFormulario) {
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
 
-  const [slugStatus, setSlugStatus] = useState<string>('');
-  const [slugMensagem, setSlugMensagem] = useState<string>('');
-  const [verificandoSlug, setVerificandoSlug] = useState(false);
+  const [checagem, setChecagem] = useState<{ slug: string; status: string; mensagem: string }>();
+  const slugLimpo = novoSlug.trim().toLowerCase();
+  const erroLocal = slugLimpo === slugAtual ? 'O novo endereço não pode ser igual ao atual.' : slugLimpo.length < 3 ? 'Endereço deve ter no mínimo 3 caracteres.' : '';
+  const verificandoSlug = !!slugLimpo && !erroLocal && checagem?.slug !== slugLimpo;
+  const slugStatus = checagem?.slug === slugLimpo && !erroLocal ? checagem.status : 'invalido';
+  const slugMensagem = slugLimpo ? erroLocal || (checagem?.slug === slugLimpo ? checagem.mensagem : '') : '';
 
-  // Verificacao em tempo real com debounce
   useEffect(() => {
-    const slugLimpo = novoSlug.trim().toLowerCase();
-    if (!slugLimpo) {
-      setSlugStatus('');
-      setSlugMensagem('');
-      return;
-    }
-
-    if (slugLimpo === slugAtual.toLowerCase()) {
-      setSlugStatus('invalido');
-      setSlugMensagem('O novo endereço não pode ser igual ao atual');
-      return;
-    }
-
-    if (slugLimpo.length < 3) {
-      setSlugStatus('invalido');
-      setSlugMensagem('Endereço deve ter no mínimo 3 caracteres');
-      return;
-    }
-
-    setVerificandoSlug(true);
+    if (!slugLimpo || erroLocal) return;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/slug?valor=${encodeURIComponent(slugLimpo)}`);
+        const res = await fetch(`/api/slug?valor=${encodeURIComponent(slugLimpo)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error();
         const data = await res.json();
-        setSlugStatus(data.status || 'invalido');
-        setSlugMensagem(data.mensagem || '');
+        if (!controller.signal.aborted) setChecagem({ slug: slugLimpo, status: data.status || 'invalido', mensagem: data.mensagem || '' });
       } catch {
-        setSlugStatus('invalido');
-        setSlugMensagem('Falha ao validar endereço');
-      } finally {
-        setVerificandoSlug(false);
+        if (!controller.signal.aborted) setChecagem({ slug: slugLimpo, status: 'invalido', mensagem: 'Falha ao validar endereço.' });
       }
     }, 350);
-
-    return () => clearTimeout(timer);
-  }, [novoSlug, slugAtual]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [slugLimpo, erroLocal]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (carregando) return;
     setErro('');
     setSucesso('');
 
@@ -83,7 +68,7 @@ export function FormularioTrocaEndereco({ slugAtual }: PropsFormulario) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          slug: novoSlug.trim().toLowerCase(),
+          slug: slugLimpo,
         }),
       });
 
@@ -120,32 +105,29 @@ export function FormularioTrocaEndereco({ slugAtual }: PropsFormulario) {
       )}
 
       <div className="form-group">
-        <label htmlFor="slugAtual">Endereço Atual</label>
-        <input
-          id="slugAtual"
-          type="text"
-          disabled
-          value={`${slugAtual}.provotica.com.br`}
-          style={{ opacity: 0.75, cursor: 'not-allowed', backgroundColor: 'var(--surface-subtle)' }}
-        />
-      </div>
-
-      <div className="form-group">
-        <label htmlFor="novoSlug">Novo Endereço Desejado</label>
+        <label htmlFor="novoSlug">Novo endereço</label>
         <div className="input-group">
           <input
             id="novoSlug"
             type="text"
+            disabled={carregando}
             required
             value={novoSlug}
-            onChange={(e) => setNovoSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-            placeholder="novo-nome-da-otica"
+            onChange={(e) => {
+              const slug = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+              if (slug !== novoSlug) {
+                setChecagem(undefined);
+                setNovoSlug(slug);
+              }
+            }}
+            placeholder="novo-nome-da-loja"
+            aria-describedby="ajuda-slug estado-slug"
           />
-          <span className="input-group-addon">.provotica.com.br</span>
+          <span className="input-group-addon">{sufixo}</span>
         </div>
 
-        {/* Status da checagem em tempo real */}
-        <div style={{ marginTop: 6, minHeight: 20, fontSize: '0.875rem' }}>
+        <small id="ajuda-slug" className="text-muted">Use letras minúsculas sem acento, números e hífen.</small>
+        <div id="estado-slug" aria-live="polite" style={{ marginTop: 6, minHeight: 20, fontSize: '0.875rem' }}>
           {verificandoSlug ? (
             <span className="text-muted">Verificando disponibilidade...</span>
           ) : slugMensagem ? (
@@ -165,11 +147,12 @@ export function FormularioTrocaEndereco({ slugAtual }: PropsFormulario) {
         </div>
       </div>
 
-      {/* Caixa de Confirmacao Obrigatoria */}
+      <p className="alert-warning">Ao trocar o endereço, atualize o link no Instagram, no Google e no WhatsApp.</p>
       <div className="checkbox-card">
         <input
           id="confirmacao"
           type="checkbox"
+          disabled={carregando}
           checked={confirmado}
           onChange={(e) => setConfirmado(e.target.checked)}
         />
@@ -185,11 +168,11 @@ export function FormularioTrocaEndereco({ slugAtual }: PropsFormulario) {
           className="btn btn-primary"
           style={{ flex: '1 1 200px' }}
         >
-          {carregando ? 'Salvando...' : 'Confirmar troca de endereço'}
+          {carregando ? 'Salvando...' : 'Salvar novo endereço'}
         </button>
 
         <Link href="/painel" className="btn btn-secondary">
-          Voltar
+          Cancelar
         </Link>
       </div>
     </form>

@@ -5,13 +5,12 @@ import { urlCatalogo } from '@provotica/shared';
 
 interface BotaoCopiarUrlProps {
   slug: string;
+  url?: string;
 }
 
-export function BotaoCopiarUrl({ slug }: BotaoCopiarUrlProps) {
+export function BotaoCopiarUrl({ slug, url = urlCatalogo(slug) }: BotaoCopiarUrlProps) {
   const [copiado, setCopiado] = useState(false);
   const [mostrarFallback, setMostrarFallback] = useState(false);
-
-  const url = urlCatalogo(slug);
 
   const handleCopiar = async () => {
     try {

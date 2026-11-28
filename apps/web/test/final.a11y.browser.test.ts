@@ -778,6 +778,18 @@ describe('Fase 6: final.a11y.browser.test.ts - Auditoria Final de Acessibilidade
       expect(r.violacoesContraste).toEqual([]);
       expect(r.temLangPtBr).toBe(true);
       expect(r.totalH1).toBe(1);
+
+      expect(await page.$eval('.pn-endereco-link', (el) => el.getAttribute('href'))).toBe(`http://${slug}.localhost:3000`);
+      await page.locator('#novoSlug').fill(slug);
+      await page.waitForFunction(() => document.getElementById('estado-slug')?.textContent?.includes('igual ao atual'));
+      await page.locator('#novoSlug').fill(`nova-${slug}`);
+      await page.waitForFunction(() => document.getElementById('estado-slug')?.textContent?.includes('Endereço disponível'));
+      expect(await page.$eval('main button[type="submit"]', (el) => (el as HTMLButtonElement).disabled)).toBe(true);
+      await page.click('#confirmacao');
+      expect(await page.$eval('main button[type="submit"]', (el) => (el as HTMLButtonElement).disabled)).toBe(false);
+      await page.locator('#novoSlug').fill('app');
+      await page.waitForFunction(() => document.getElementById('estado-slug')?.textContent?.includes('reservado'));
+      expect(await page.$eval('main button[type="submit"]', (el) => (el as HTMLButtonElement).disabled)).toBe(true);
     });
 
     it('Tela 6: /cadastro em 390 px', async () => {

@@ -2,7 +2,6 @@
 
 import React, { useState, useId } from 'react';
 import {
-  urlCatalogo,
   montarMensagemQueroEste,
   LAYOUTS,
   type LayoutLoja,
@@ -12,9 +11,9 @@ import { ajustarCorPrincipal, contrasteWcag } from '@provotica/themes';
 import { SeletorLayout } from './seletor-layout';
 
 interface LojaInfo {
-  id: string;
-  slug: string;
   nome: string;
+  whatsapp: string | null;
+  url: string;
 }
 
 export interface ConfiguracoesIniciais {
@@ -35,6 +34,11 @@ interface ConfiguracoesFormProps {
   configuracoesIniciais: ConfiguracoesIniciais;
 }
 
+
+const CORES = [
+  ['Azul Provótica', '#0028FD'], ['Verde', '#0B6E5B'], ['Vinho', '#7A2342'],
+  ['Azul noite', '#06113D'], ['Dourado', '#B8892B'],
+];
 
 export function ConfiguracoesForm({ loja, configuracoesIniciais }: ConfiguracoesFormProps) {
   // Estado dos campos
@@ -101,7 +105,7 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
   }
 
   // Pre-visualizacao ao vivo da mensagem do botao 'Quero este'
-  const linkExemplo = `${urlCatalogo(loja.slug)}/modelo-exemplo`;
+  const linkExemplo = `${loja.url}/modelo-exemplo`;
   const previewMensagem = montarMensagemQueroEste('Óculos Exemplo', linkExemplo, mensagemQueroEste);
 
   // Manipulador de upload de logo
@@ -226,7 +230,19 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
   };
 
   return (
-    <form onSubmit={handleSubmit} className="form-stack">
+    <form onSubmit={handleSubmit} className="pn-pagina">
+      <header className="pn-linha pn-espalhar">
+        <div>
+          <h1>Configurações</h1>
+          <p className="text-muted">Personalize o catálogo e o contato da sua loja.</p>
+        </div>
+        <div className="pn-linha">
+          <a href={loja.url} target="_blank" rel="noreferrer" className="btn btn-secondary">Ver a loja</a>
+          <button type="submit" disabled={salvando || enviandoLogo} className="btn btn-primary">
+            {salvando ? 'Salvando...' : 'Salvar alterações'}
+          </button>
+        </div>
+      </header>
       {mensagemSucesso && (
         <div role="status" className="alert-success">
           {mensagemSucesso}
@@ -239,10 +255,213 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
         </div>
       )}
 
-      {/* 1. SEÇÃO LOGO */}
       <section className="card form-stack">
         <header>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Logotipo da Ótica</h2>
+          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Layout do catálogo</h2>
+          <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
+            Selecione o estilo visual da sua vitrine virtual.
+          </p>
+        </header>
+
+        <SeletorLayout
+          layout={layout}
+          onChange={setLayout}
+          corPrincipal={corPrincipal}
+          urlLogo={urlLogo}
+          nomeLoja={loja.nome}
+          erro={errosPorCampo.layout}
+        />
+      </section>
+
+      <div className="pn-grade pn-grade-dupla">
+        <section className="card form-stack">
+          <header>
+            <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Cor da loja</h2>
+            <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
+              Utilizada em botões de ação, destaques e elementos interativos do seu catálogo.
+            </p>
+          </header>
+
+          <div className="pn-linha" role="group" aria-label="Cores sugeridas">
+            {CORES.map(([nome, cor]) => (
+              <button key={cor} type="button" className="pn-cor" aria-label={nome}
+                aria-pressed={corPrincipal.trim().toUpperCase() === cor} title={nome}
+                onClick={() => setCorPrincipal(cor)}><span style={{ background: cor }} /></button>
+            ))}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="corPrincipalInput">Código Hexadecimal</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 320 }}>
+              {/* Input color */}
+              <input
+                type="color"
+                id="corPrincipalPicker"
+                value={hexValido ? corPrincipal.toLowerCase() : '#002bfd'}
+                onChange={(e) => setCorPrincipal(e.target.value.toUpperCase())}
+                aria-label="Seletor de cor"
+                style={{
+                  width: 48,
+                  height: 44,
+                  padding: 2,
+                  border: '1px solid var(--control-border)',
+                  borderRadius: 'var(--radius-control)',
+                  cursor: 'pointer',
+                  backgroundColor: 'transparent',
+                }}
+              />
+
+              {/* Input hex */}
+              <input
+                type="text"
+                id="corPrincipalInput"
+                value={corPrincipal}
+                onChange={(e) => setCorPrincipal(e.target.value)}
+                placeholder="#002BFD"
+                maxLength={7}
+                style={{ textTransform: 'uppercase', fontFamily: 'monospace' }}
+              />
+            </div>
+
+            {/* Aviso ao vivo de contraste */}
+            {avisoContraste && (
+              <div
+                className="alert-warning"
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                  marginTop: 10,
+                  marginBottom: 0,
+                }}
+              >
+                <div>
+                  <strong>Contraste fraco</strong>
+                  <p style={{ margin: '2px 0 0 0', fontSize: '0.875rem' }}>
+                    Esta cor pode dificultar a leitura sobre o fundo do site ou nos botões (mínimo WCAG 4.5:1).
+                  </p>
+                </div>
+                {corSugerida && (
+                  <button
+                    type="button"
+                    onClick={() => setCorPrincipal(corSugerida)}
+                    className="btn btn-secondary"
+                    style={{
+                      minHeight: 36,
+                      padding: '4px 14px',
+                      fontSize: '0.875rem',
+                      backgroundColor: 'var(--surface)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: '50%',
+                        backgroundColor: corSugerida,
+                        display: 'inline-block',
+                        border: '1px solid rgba(0,0,0,0.1)',
+                      }}
+                    />
+                    Usar cor sugerida
+                  </button>
+                )}
+              </div>
+            )}
+
+            {errosPorCampo.corPrincipal && (
+              <p className="text-error" style={{ fontSize: '0.875rem', marginTop: 4 }}>
+                {errosPorCampo.corPrincipal}
+              </p>
+            )}
+          </div>
+        </section>
+        <section className="card form-stack">
+          <header>
+            <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Contato</h2>
+            <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
+              Mensagem enviada pelo cliente via WhatsApp ao clicar em &quot;Quero este&quot;.
+            </p>
+          </header>
+
+          <div className="form-group">
+            <label htmlFor="whatsapp-loja">WhatsApp da loja</label>
+            <input id="whatsapp-loja" type="tel" readOnly value={loja.whatsapp ?? ''} placeholder="Não informado" />
+          </div>
+          <div className="form-group">
+            <label htmlFor="mensagemQueroEsteInput">Texto da Mensagem</label>
+            <textarea
+              id="mensagemQueroEsteInput"
+              value={mensagemQueroEste}
+              onChange={(e) => setMensagemQueroEste(e.target.value)}
+              rows={3}
+              maxLength={500}
+              style={{
+                width: '100%',
+                padding: '10px 14px',
+                borderRadius: 'var(--radius-control)',
+                border: '1px solid var(--control-border)',
+                backgroundColor: 'var(--surface)',
+                color: 'var(--text)',
+                fontSize: '1rem',
+                fontFamily: 'inherit',
+                boxSizing: 'border-box',
+                resize: 'vertical',
+              }}
+            />
+            <p className="text-muted" style={{ fontSize: '0.875rem', marginTop: 4 }}>
+              O nome do modelo e o link entram sempre
+            </p>
+            {errosPorCampo.mensagemQueroEste && (
+              <p className="text-error" style={{ fontSize: '0.875rem', marginTop: 2 }}>
+                {errosPorCampo.mensagemQueroEste}
+              </p>
+            )}
+
+            {/* Pré-visualização da mensagem */}
+            <div style={{ marginTop: 12 }}>
+              <span
+                className="text-muted"
+                style={{
+                  fontSize: '0.8125rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  fontWeight: 700,
+                  display: 'block',
+                  marginBottom: 6,
+                }}
+              >
+                Pré-visualização do WhatsApp
+              </span>
+              <div
+                style={{
+                  backgroundColor: 'var(--surface-subtle)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-control)',
+                  padding: '14px 16px',
+                  fontSize: '0.9375rem',
+                  lineHeight: 1.5,
+                  whiteSpace: 'pre-wrap',
+                  fontFamily: 'inherit',
+                  color: 'var(--text)',
+                }}
+              >
+                {previewMensagem}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="card form-stack">
+        <header>
+          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Logotipo da loja</h2>
           <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
             Aparece no topo do catálogo público da sua ótica.
           </p>
@@ -353,112 +572,9 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
         </div>
       </section>
 
-      {/* 2. SEÇÃO COR PRINCIPAL */}
       <section className="card form-stack">
         <header>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Cor Principal</h2>
-          <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
-            Utilizada em botões de ação, destaques e elementos interativos do seu catálogo.
-          </p>
-        </header>
-
-        <div className="form-group">
-          <label htmlFor="corPrincipalInput">Código Hexadecimal</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 320 }}>
-            {/* Input color */}
-            <input
-              type="color"
-              id="corPrincipalPicker"
-              value={hexValido ? corPrincipal.toLowerCase() : '#002bfd'}
-              onChange={(e) => setCorPrincipal(e.target.value.toUpperCase())}
-              aria-label="Seletor de cor"
-              style={{
-                width: 48,
-                height: 44,
-                padding: 2,
-                border: '1px solid var(--control-border)',
-                borderRadius: 'var(--radius-control)',
-                cursor: 'pointer',
-                backgroundColor: 'transparent',
-              }}
-            />
-
-            {/* Input hex */}
-            <input
-              type="text"
-              id="corPrincipalInput"
-              value={corPrincipal}
-              onChange={(e) => setCorPrincipal(e.target.value)}
-              placeholder="#002BFD"
-              maxLength={7}
-              style={{ textTransform: 'uppercase', fontFamily: 'monospace' }}
-            />
-          </div>
-
-          {/* Aviso ao vivo de contraste */}
-          {avisoContraste && (
-            <div
-              className="alert-warning"
-              role="alert"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginTop: 10,
-                marginBottom: 0,
-              }}
-            >
-              <div>
-                <strong>Contraste fraco</strong>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.875rem' }}>
-                  Esta cor pode dificultar a leitura sobre o fundo do site ou nos botões (mínimo WCAG 4.5:1).
-                </p>
-              </div>
-              {corSugerida && (
-                <button
-                  type="button"
-                  onClick={() => setCorPrincipal(corSugerida)}
-                  className="btn btn-secondary"
-                  style={{
-                    minHeight: 36,
-                    padding: '4px 14px',
-                    fontSize: '0.875rem',
-                    backgroundColor: 'var(--surface)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 14,
-                      height: 14,
-                      borderRadius: '50%',
-                      backgroundColor: corSugerida,
-                      display: 'inline-block',
-                      border: '1px solid rgba(0,0,0,0.1)',
-                    }}
-                  />
-                  Usar cor sugerida
-                </button>
-              )}
-            </div>
-          )}
-
-          {errosPorCampo.corPrincipal && (
-            <p className="text-error" style={{ fontSize: '0.875rem', marginTop: 4 }}>
-              {errosPorCampo.corPrincipal}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* 3. SEÇÃO PREÇO E DESCONTO */}
-      <section className="card form-stack">
-        <header>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Exibição de Preço e Desconto</h2>
+          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Exibição de preço e desconto</h2>
           <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
             Controle se os valores das armações são mostrados aos clientes.
           </p>
@@ -504,10 +620,9 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
         </div>
       </section>
 
-      {/* 4. SEÇÃO FRETE */}
       <section className="card form-stack">
         <header>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Faixa de Frete</h2>
+          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Faixa de frete</h2>
           <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
             Destaque condições de entrega no topo do seu catálogo.
           </p>
@@ -583,110 +698,6 @@ export function ConfiguracoesForm({ loja, configuracoesIniciais }: Configuracoes
           </div>
         </div>
       </section>
-
-      {/* 5. SEÇÃO MENSAGEM DO BOTÃO QUERO ESTE */}
-      <section className="card form-stack">
-        <header>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Mensagem do botão &quot;Quero este&quot;</h2>
-          <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
-            Mensagem enviada pelo cliente via WhatsApp ao clicar em &quot;Quero este&quot;.
-          </p>
-        </header>
-
-        <div className="form-group">
-          <label htmlFor="mensagemQueroEsteInput">Texto da Mensagem</label>
-          <textarea
-            id="mensagemQueroEsteInput"
-            value={mensagemQueroEste}
-            onChange={(e) => setMensagemQueroEste(e.target.value)}
-            rows={3}
-            maxLength={500}
-            style={{
-              width: '100%',
-              padding: '10px 14px',
-              borderRadius: 'var(--radius-control)',
-              border: '1px solid var(--control-border)',
-              backgroundColor: 'var(--surface)',
-              color: 'var(--text)',
-              fontSize: '1rem',
-              fontFamily: 'inherit',
-              boxSizing: 'border-box',
-              resize: 'vertical',
-            }}
-          />
-          <p className="text-muted" style={{ fontSize: '0.875rem', marginTop: 4 }}>
-            O nome do modelo e o link entram sempre
-          </p>
-          {errosPorCampo.mensagemQueroEste && (
-            <p className="text-error" style={{ fontSize: '0.875rem', marginTop: 2 }}>
-              {errosPorCampo.mensagemQueroEste}
-            </p>
-          )}
-
-          {/* Pré-visualização da mensagem */}
-          <div style={{ marginTop: 12 }}>
-            <span
-              className="text-muted"
-              style={{
-                fontSize: '0.8125rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                fontWeight: 700,
-                display: 'block',
-                marginBottom: 6,
-              }}
-            >
-              Pré-visualização do WhatsApp
-            </span>
-            <div
-              style={{
-                backgroundColor: 'var(--surface-subtle)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-control)',
-                padding: '14px 16px',
-                fontSize: '0.9375rem',
-                lineHeight: 1.5,
-                whiteSpace: 'pre-wrap',
-                fontFamily: 'inherit',
-                color: 'var(--text)',
-              }}
-            >
-              {previewMensagem}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. SEÇÃO LAYOUT */}
-      <section className="card form-stack">
-        <header>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Layout do Catálogo</h2>
-          <p className="text-muted" style={{ fontSize: '0.875rem', margin: '4px 0 0 0' }}>
-            Selecione o estilo visual da sua vitrine virtual.
-          </p>
-        </header>
-
-        <SeletorLayout
-          layout={layout}
-          onChange={setLayout}
-          corPrincipal={corPrincipal}
-          urlLogo={urlLogo}
-          nomeLoja={loja.nome}
-          erro={errosPorCampo.layout}
-        />
-      </section>
-
-      {/* BOTÃO SALVAR */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 8 }}>
-        <button
-          type="submit"
-          disabled={salvando || enviandoLogo}
-          className="btn btn-primary"
-          style={{ minWidth: 160 }}
-        >
-          {salvando ? 'Salvando...' : 'Salvar'}
-        </button>
-      </div>
     </form>
   );
 }
