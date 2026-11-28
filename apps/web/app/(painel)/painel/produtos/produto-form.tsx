@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   TIPOS_PRODUTO,
   PUBLICOS,
@@ -37,10 +36,6 @@ export interface ProdutoFormDados {
   fotosExtras?: Array<{ chave: string; url?: string | null; ordem?: number }>;
 }
 
-interface ProdutoFormProps {
-  modo: 'criar' | 'editar';
-  produtoInicial?: ProdutoFormDados;
-}
 
 interface ArquivoEstado {
   chave: string | null;
@@ -58,8 +53,7 @@ interface FotoExtraItem {
   mensagemErro?: string;
 }
 
-export function ProdutoForm({ modo, produtoInicial }: ProdutoFormProps) {
-  const router = useRouter();
+export function ProdutoForm({ produtoInicial }: { produtoInicial: ProdutoFormDados & { id: string } }) {
 
   // Campos de texto e valores
   const [marca, setMarca] = useState(produtoInicial?.marca || '');
@@ -446,21 +440,14 @@ export function ProdutoForm({ modo, produtoInicial }: ProdutoFormProps) {
     }
 
     try {
-      const url =
-        modo === 'editar' && produtoInicial?.id
-          ? `/api/produtos/${produtoInicial.id}`
-          : '/api/produtos';
-
-      const method = modo === 'editar' ? 'PATCH' : 'POST';
-
-      const res = await fetch(url, {
-        method,
+      const res = await fetch(`/api/produtos/${produtoInicial.id}`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 
       if (res.status === 409) {
-        setErroGeral('Limite do plano atingido');
+        setErroGeral('Não foi possível salvar a armação');
         setSalvando(false);
         return;
       }
@@ -481,714 +468,699 @@ export function ProdutoForm({ modo, produtoInicial }: ProdutoFormProps) {
         throw new Error(
           data.erro ||
             data.mensagem ||
-            'Falha ao salvar produto. Tente novamente.'
+            'Falha ao salvar a armação. Tente novamente.'
         );
       }
 
-      if (typeof window !== 'undefined') {
-        window.location.href = '/painel';
-      } else {
-        router.push('/painel');
-      }
+      window.location.href = '/painel/armacoes';
     } catch (err: any) {
-      setErroGeral(err?.message || 'Erro inesperado ao salvar o produto');
+      setErroGeral(err?.message || 'Erro inesperado ao salvar a armação');
       setSalvando(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="form-stack" noValidate>
+    <form onSubmit={handleSubmit} className="pn-pagina pn-editar-armacao" noValidate>
+      <header className="pn-linha pn-espalhar">
+        <div>
+          <Link href="/painel/armacoes">Voltar para Armações</Link>
+          <h1>Editar armação</h1>
+          <p className="text-muted">Atualize os dados e as fotos de {produtoInicial.nome}.</p>
+        </div>
+        <div className="pn-linha">
+          <Link href="/painel/armacoes" className="btn btn-secondary">Cancelar</Link>
+          <button type="submit" className="btn btn-primary" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar alterações'}</button>
+        </div>
+      </header>
       {erroGeral && (
         <div className="alert-error" role="alert">
           {erroGeral}
         </div>
       )}
 
-      {/* Secao 1: Fotos Principais */}
-      <section className="card form-stack">
-        <h3 style={{ margin: 0, fontSize: '1.125rem' }}>
-          Fotos Principais (Obrigatórias)
-        </h3>
 
-        <div className="form-row">
-          {/* Foto de frente */}
-          <div className="form-group">
-            <label htmlFor="foto-frente">
-              Foto de frente *{' '}
-              <span className="text-muted" style={{ fontWeight: 400 }}>
-                (fundo branco)
-              </span>
-            </label>
-            <div className="upload-dropzone" style={{ position: 'relative' }}>
-              {fotoFrente.previewUrl ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <img
-                    src={fotoFrente.previewUrl}
-                    alt="Pré-visualização da foto de frente"
-                    style={{
-                      maxHeight: 120,
-                      maxWidth: '100%',
-                      objectFit: 'contain',
-                      borderRadius: 'var(--radius-control)',
-                    }}
-                  />
-                  <span
-                    className="text-action"
-                    style={{ fontSize: '0.8125rem', fontWeight: 600 }}
-                  >
-                    Trocar imagem
-                  </span>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
-                    Selecionar foto de frente
-                  </span>
-                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                    JPG, PNG ou WEBP até 5 MB
-                  </span>
-                </div>
-              )}
+      <aside className="card pn-pilha pn-guia-cadastro">
+        <h2>Armação nova? Cadastre pelo celular.</h2>
+        <p>Use a câmera guiada para tirar as cinco fotos. Esta tela serve para editar uma armação existente.</p>
+        <Link href="/painel/armacoes" className="btn pn-btn-lima">Ir para o cadastro guiado</Link>
+      </aside>
 
-              <input
-                id="foto-frente"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleSelecionarFotoFrente}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  opacity: 0,
-                  cursor: 'pointer',
-                  width: '100%',
-                  height: '100%',
-                }}
-              />
-            </div>
+      <div className="pn-grade pn-grade-cobranca">
+        <div className="pn-pilha">
+          <section className="card form-stack">
+            <h2>Dados da armação</h2>
 
-            {fotoFrente.status === 'enviando' && (
-              <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                Enviando foto de frente...
-              </span>
-            )}
-            {fotoFrente.status === 'ok' && (
-              <span className="text-success" style={{ fontSize: '0.8125rem' }}>
-                Foto enviada com sucesso
-              </span>
-            )}
-            {fotoFrente.status === 'erro' && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {fotoFrente.mensagemErro}
-              </span>
-            )}
-            {erros.fotoFrenteChave && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.fotoFrenteChave}
-              </span>
-            )}
-          </div>
-
-          {/* Foto de lado */}
-          <div className="form-group">
-            <label htmlFor="foto-lado">
-              Foto de lado *{' '}
-              <span className="text-muted" style={{ fontWeight: 400 }}>
-                (fundo branco)
-              </span>
-            </label>
-            <div className="upload-dropzone" style={{ position: 'relative' }}>
-              {fotoLado.previewUrl ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <img
-                    src={fotoLado.previewUrl}
-                    alt="Pré-visualização da foto de lado"
-                    style={{
-                      maxHeight: 120,
-                      maxWidth: '100%',
-                      objectFit: 'contain',
-                      borderRadius: 'var(--radius-control)',
-                    }}
-                  />
-                  <span
-                    className="text-action"
-                    style={{ fontSize: '0.8125rem', fontWeight: 600 }}
-                  >
-                    Trocar imagem
-                  </span>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
-                    Selecionar foto de lado
-                  </span>
-                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                    JPG, PNG ou WEBP até 5 MB
-                  </span>
-                </div>
-              )}
-
-              <input
-                id="foto-lado"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleSelecionarFotoLado}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  opacity: 0,
-                  cursor: 'pointer',
-                  width: '100%',
-                  height: '100%',
-                }}
-              />
-            </div>
-
-            {fotoLado.status === 'enviando' && (
-              <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                Enviando foto de lado...
-              </span>
-            )}
-            {fotoLado.status === 'ok' && (
-              <span className="text-success" style={{ fontSize: '0.8125rem' }}>
-                Foto enviada com sucesso
-              </span>
-            )}
-            {fotoLado.status === 'erro' && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {fotoLado.mensagemErro}
-              </span>
-            )}
-            {erros.fotoLadoChave && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.fotoLadoChave}
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Secao 2: Modelo 3D e Fotos Diversas */}
-      <section className="card form-stack">
-        <h3 style={{ margin: 0, fontSize: '1.125rem' }}>
-          Modelo 3D e Fotos Adicionais
-        </h3>
-
-        {/* Modelo 3D GLB */}
-        <div className="form-group">
-          <label htmlFor="arquivo-glb">
-            Modelo 3D GLB{' '}
-            <span className="text-muted" style={{ fontWeight: 400 }}>
-              (opcional, até 25 MB, sem GLB o produto entra só com as fotos)
-            </span>
-          </label>
-
-          <div
-            className="upload-dropzone"
-            style={{ position: 'relative', textAlign: 'center' }}
-          >
-            {glb.chave ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  gap: 12,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="badge-3d">3D</span>
-                  <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
-                    {glb.nomeArquivo || 'Modelo 3D pronto'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRemoverGlb}
-                  className="btn btn-secondary text-error"
-                  style={{ minHeight: 36, padding: '4px 12px', fontSize: '0.8125rem' }}
-                >
-                  Remover 3D
-                </button>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
-                  Selecionar modelo 3D (.glb)
-                </span>
-                <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-                  Arquivo binário glTF (.glb) de até 25 MB
-                </span>
-              </div>
-            )}
-
-            {!glb.chave && (
-              <input
-                id="arquivo-glb"
-                type="file"
-                accept=".glb,model/gltf-binary"
-                onChange={handleSelecionarGlb}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  opacity: 0,
-                  cursor: 'pointer',
-                  width: '100%',
-                  height: '100%',
-                }}
-              />
-            )}
-          </div>
-
-          {glb.status === 'enviando' && (
-            <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
-              Enviando arquivo 3D...
-            </span>
-          )}
-          {glb.status === 'ok' && glb.chave && (
-            <span className="text-success" style={{ fontSize: '0.8125rem' }}>
-              Modelo 3D vinculado com sucesso
-            </span>
-          )}
-          {glb.status === 'erro' && (
-            <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-              {glb.mensagemErro}
-            </span>
-          )}
-          {erros.glbChave && (
-            <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-              {erros.glbChave}
-            </span>
-          )}
-        </div>
-
-        {/* Fotos diversas (ate 8) */}
-        <div className="form-group">
-          <label>
-            Fotos diversas{' '}
-            <span className="text-muted" style={{ fontWeight: 400 }}>
-              (opcional, até 8 fotos adicionais)
-            </span>
-          </label>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            {fotosExtras.map((f, idx) => (
-              <div
-                key={f.idLocal}
-                style={{
-                  position: 'relative',
-                  width: 88,
-                  height: 88,
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--border)',
-                  overflow: 'hidden',
-                  backgroundColor: 'var(--surface-subtle)',
-                }}
-              >
-                <img
-                  src={f.previewUrl}
-                  alt={`Foto extra ${idx + 1}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="campo-marca">Marca *</label>
+                <input
+                  id="campo-marca"
+                  type="text"
+                  value={marca}
+                  onChange={(e) => setMarca(e.target.value)}
+                  placeholder="Ex: Ray-Ban, Oakley, Mormaii"
+                  required
                 />
-                <button
-                  type="button"
-                  onClick={() => handleRemoverFotoExtra(f.idLocal)}
-                  style={{
-                    position: 'absolute',
-                    top: 4,
-                    right: 4,
-                    background: 'rgba(0,0,0,0.7)',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '50%',
-                    width: 22,
-                    height: 22,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                  }}
-                  title="Remover foto"
-                >
-                  X
-                </button>
+                {erros.marca && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.marca}
+                  </span>
+                )}
               </div>
-            ))}
 
-            {fotosExtras.length < 8 && (
+              <div className="form-group">
+                <label htmlFor="campo-nome">Nome do modelo *</label>
+                <input
+                  id="campo-nome"
+                  type="text"
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  placeholder="Ex: Aviator Classic RB3025"
+                  required
+                />
+                {erros.nome && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.nome}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="campo-valor">Valor (R$)</label>
+                <input
+                  id="campo-valor"
+                  type="text"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  placeholder="Ex: 580,00 ou 1.250,50"
+                />
+                {erros.precoCentavos && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.precoCentavos}
+                  </span>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="campo-desconto">Desconto (%)</label>
+                <input
+                  id="campo-desconto"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={desconto}
+                  onChange={(e) => setDesconto(e.target.value)}
+                  placeholder="Ex: 15"
+                />
+                {erros.descontoPercentual && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.descontoPercentual}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="campo-tipo">Tipo</label>
+                <select
+                  id="campo-tipo"
+                  value={tipo}
+                  onChange={(e) => setTipo(e.target.value)}
+                >
+                  <option value="">Selecione o tipo</option>
+                  {TIPOS_PRODUTO.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.rotulo}
+                    </option>
+                  ))}
+                </select>
+                {erros.tipo && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.tipo}
+                  </span>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="campo-publico">Público</label>
+                <select
+                  id="campo-publico"
+                  value={publico}
+                  onChange={(e) => setPublico(e.target.value)}
+                >
+                  <option value="">Selecione o público</option>
+                  {PUBLICOS.map((p) => (
+                    <option key={p} value={p}>
+                      {p.charAt(0).toUpperCase() + p.slice(1)}
+                    </option>
+                  ))}
+                </select>
+                {erros.publico && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.publico}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="campo-descricao">Descrição</label>
+              <textarea
+                id="campo-descricao"
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
+                placeholder="Detalhes sobre a armação, design, acabamento e diferenciais..."
+              />
+              {erros.descricao && (
+                <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                  {erros.descricao}
+                </span>
+              )}
+            </div>
+          </section>
+          <section className="card form-stack">
+            <h2>Especificações e medidas</h2>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="campo-cor-armacao">Cor da armação</label>
+                <input
+                  id="campo-cor-armacao"
+                  type="text"
+                  value={corArmacao}
+                  onChange={(e) => setCorArmacao(e.target.value)}
+                  placeholder="Ex: Dourado polido"
+                />
+                {erros.corArmacao && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.corArmacao}
+                  </span>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="campo-cor-lente">Cor da lente</label>
+                <input
+                  id="campo-cor-lente"
+                  type="text"
+                  value={corLente}
+                  onChange={(e) => setCorLente(e.target.value)}
+                  placeholder="Ex: Verde G-15"
+                />
+                {erros.corLente && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.corLente}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="campo-material">Material</label>
+              <input
+                id="campo-material"
+                type="text"
+                value={material}
+                onChange={(e) => setMaterial(e.target.value)}
+                placeholder="Ex: Acetato, Metal, Titânio"
+              />
+              {erros.material && (
+                <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                  {erros.material}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <span
+                className="text-muted"
+                style={{
+                  fontSize: '0.8125rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  display: 'block',
+                  marginBottom: 8,
+                }}
+              >
+                Medidas da armação em milímetros (mm)
+              </span>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                  gap: 12,
+                }}
+              >
+                <div className="form-group">
+                  <label htmlFor="campo-frente" style={{ fontSize: '0.8125rem' }}>
+                    Frente (mm)
+                  </label>
+                  <input
+                    id="campo-frente"
+                    type="text"
+                    value={medidaFrente}
+                    onChange={(e) => setMedidaFrente(e.target.value)}
+                    placeholder="Ex: 140"
+                  />
+                  {erros.medidaFrenteMm && (
+                    <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                      {erros.medidaFrenteMm}
+                    </span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="campo-haste" style={{ fontSize: '0.8125rem' }}>
+                    Haste (mm)
+                  </label>
+                  <input
+                    id="campo-haste"
+                    type="text"
+                    value={medidaHaste}
+                    onChange={(e) => setMedidaHaste(e.target.value)}
+                    placeholder="Ex: 145"
+                  />
+                  {erros.medidaHasteMm && (
+                    <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                      {erros.medidaHasteMm}
+                    </span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="campo-ponte" style={{ fontSize: '0.8125rem' }}>
+                    Ponte (mm)
+                  </label>
+                  <input
+                    id="campo-ponte"
+                    type="text"
+                    value={medidaPonte}
+                    onChange={(e) => setMedidaPonte(e.target.value)}
+                    placeholder="Ex: 14"
+                  />
+                  {erros.medidaPonteMm && (
+                    <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                      {erros.medidaPonteMm}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+          <section className="card form-stack">
+            <h2>Fotos principais</h2>
+
+            <div className="form-row">
+              {/* Foto de frente */}
+              <div className="form-group">
+                <label htmlFor="foto-frente">
+                  Foto de frente *{' '}
+                  <span className="text-muted" style={{ fontWeight: 400 }}>
+                    (fundo branco)
+                  </span>
+                </label>
+                <div className="upload-dropzone" style={{ position: 'relative' }}>
+                  {fotoFrente.previewUrl ? (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <img
+                        src={fotoFrente.previewUrl}
+                        alt="Pré-visualização da foto de frente"
+                        style={{
+                          maxHeight: 120,
+                          maxWidth: '100%',
+                          objectFit: 'contain',
+                          borderRadius: 'var(--radius-control)',
+                        }}
+                      />
+                      <span
+                        className="text-action"
+                        style={{ fontSize: '0.8125rem', fontWeight: 600 }}
+                      >
+                        Trocar imagem
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
+                        Selecionar foto de frente
+                      </span>
+                      <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                        JPG, PNG ou WEBP até 5 MB
+                      </span>
+                    </div>
+                  )}
+
+                  <input
+                    id="foto-frente"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleSelecionarFotoFrente}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: 0,
+                      cursor: 'pointer',
+                      width: '100%',
+                      height: '100%',
+                    }}
+                  />
+                </div>
+
+                {fotoFrente.status === 'enviando' && (
+                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                    Enviando foto de frente...
+                  </span>
+                )}
+                {fotoFrente.status === 'ok' && (
+                  <span className="text-success" style={{ fontSize: '0.8125rem' }}>
+                    Foto enviada com sucesso
+                  </span>
+                )}
+                {fotoFrente.status === 'erro' && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {fotoFrente.mensagemErro}
+                  </span>
+                )}
+                {erros.fotoFrenteChave && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.fotoFrenteChave}
+                  </span>
+                )}
+              </div>
+
+              {/* Foto de lado */}
+              <div className="form-group">
+                <label htmlFor="foto-lado">
+                  Foto de lado *{' '}
+                  <span className="text-muted" style={{ fontWeight: 400 }}>
+                    (fundo branco)
+                  </span>
+                </label>
+                <div className="upload-dropzone" style={{ position: 'relative' }}>
+                  {fotoLado.previewUrl ? (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <img
+                        src={fotoLado.previewUrl}
+                        alt="Pré-visualização da foto de lado"
+                        style={{
+                          maxHeight: 120,
+                          maxWidth: '100%',
+                          objectFit: 'contain',
+                          borderRadius: 'var(--radius-control)',
+                        }}
+                      />
+                      <span
+                        className="text-action"
+                        style={{ fontSize: '0.8125rem', fontWeight: 600 }}
+                      >
+                        Trocar imagem
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
+                        Selecionar foto de lado
+                      </span>
+                      <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                        JPG, PNG ou WEBP até 5 MB
+                      </span>
+                    </div>
+                  )}
+
+                  <input
+                    id="foto-lado"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleSelecionarFotoLado}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: 0,
+                      cursor: 'pointer',
+                      width: '100%',
+                      height: '100%',
+                    }}
+                  />
+                </div>
+
+                {fotoLado.status === 'enviando' && (
+                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                    Enviando foto de lado...
+                  </span>
+                )}
+                {fotoLado.status === 'ok' && (
+                  <span className="text-success" style={{ fontSize: '0.8125rem' }}>
+                    Foto enviada com sucesso
+                  </span>
+                )}
+                {fotoLado.status === 'erro' && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {fotoLado.mensagemErro}
+                  </span>
+                )}
+                {erros.fotoLadoChave && (
+                  <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                    {erros.fotoLadoChave}
+                  </span>
+                )}
+              </div>
+            </div>
+          </section>
+          <section className="card form-stack">
+            <h2>Fotos extras</h2>
+            <div className="form-group">
+              <label>
+                Fotos diversas{' '}
+                <span className="text-muted" style={{ fontWeight: 400 }}>
+                  (opcional, até 8 fotos adicionais)
+                </span>
+              </label>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                {fotosExtras.map((f, idx) => (
+                  <div
+                    key={f.idLocal}
+                    style={{
+                      position: 'relative',
+                      width: 88,
+                      height: 88,
+                      borderRadius: 'var(--radius-control)',
+                      border: '1px solid var(--border)',
+                      overflow: 'hidden',
+                      backgroundColor: 'var(--surface-subtle)',
+                    }}
+                  >
+                    <img
+                      src={f.previewUrl}
+                      alt={`Foto extra ${idx + 1}`}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoverFotoExtra(f.idLocal)}
+                      style={{
+                        position: 'absolute',
+                        top: 4,
+                        right: 4,
+                        background: 'rgba(0,0,0,0.7)',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '50%',
+                        width: 22,
+                        height: 22,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                      }}
+                      title="Remover foto"
+                    >
+                      X
+                    </button>
+                  </div>
+                ))}
+
+                {fotosExtras.length < 8 && (
+                  <div
+                    className="upload-dropzone"
+                    style={{
+                      width: 88,
+                      height: 88,
+                      position: 'relative',
+                      padding: 8,
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '1.25rem',
+                        fontWeight: 700,
+                        color: 'var(--action)',
+                      }}
+                    >
+                      +
+                    </span>
+                    <span
+                      className="text-muted"
+                      style={{ fontSize: '0.6875rem', textAlign: 'center' }}
+                    >
+                      Mais foto
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleAdicionarFotoExtra}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        opacity: 0,
+                        cursor: 'pointer',
+                        width: '100%',
+                        height: '100%',
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+        <div className="pn-pilha">
+          <section className="card form-stack">
+            <h2>Modelo 3D</h2>
+
+            {/* Modelo 3D GLB */}
+            <div className="form-group">
+              <label htmlFor="arquivo-glb">
+                Modelo 3D GLB{' '}
+                <span className="text-muted" style={{ fontWeight: 400 }}>
+                  (opcional, até 25 MB, sem GLB o produto entra só com as fotos)
+                </span>
+              </label>
+
               <div
                 className="upload-dropzone"
-                style={{
-                  width: 88,
-                  height: 88,
-                  position: 'relative',
-                  padding: 8,
-                  boxSizing: 'border-box',
-                }}
+                style={{ position: 'relative', textAlign: 'center' }}
               >
-                <span
-                  style={{
-                    fontSize: '1.25rem',
-                    fontWeight: 700,
-                    color: 'var(--action)',
-                  }}
-                >
-                  +
-                </span>
-                <span
-                  className="text-muted"
-                  style={{ fontSize: '0.6875rem', textAlign: 'center' }}
-                >
-                  Mais foto
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleAdicionarFotoExtra}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    opacity: 0,
-                    cursor: 'pointer',
-                    width: '100%',
-                    height: '100%',
-                  }}
-                />
+                {glb.chave ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      width: '100%',
+                      gap: 12,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className="badge-3d">3D</span>
+                      <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
+                        {glb.nomeArquivo || 'Modelo 3D pronto'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRemoverGlb}
+                      className="btn btn-secondary text-error"
+                      style={{ minHeight: 36, padding: '4px 12px', fontSize: '0.8125rem' }}
+                    >
+                      Remover 3D
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>
+                      Selecionar modelo 3D (.glb)
+                    </span>
+                    <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                      Arquivo binário glTF (.glb) de até 25 MB
+                    </span>
+                  </div>
+                )}
+
+                {!glb.chave && (
+                  <input
+                    id="arquivo-glb"
+                    type="file"
+                    accept=".glb,model/gltf-binary"
+                    onChange={handleSelecionarGlb}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: 0,
+                      cursor: 'pointer',
+                      width: '100%',
+                      height: '100%',
+                    }}
+                  />
+                )}
               </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* Secao 3: Dados Básicos */}
-      <section className="card form-stack">
-        <h3 style={{ margin: 0, fontSize: '1.125rem' }}>Dados do Produto</h3>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="campo-marca">Marca *</label>
-            <input
-              id="campo-marca"
-              type="text"
-              value={marca}
-              onChange={(e) => setMarca(e.target.value)}
-              placeholder="Ex: Ray-Ban, Oakley, Mormaii"
-              required
-            />
-            {erros.marca && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.marca}
-              </span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="campo-nome">Nome do modelo *</label>
-            <input
-              id="campo-nome"
-              type="text"
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex: Aviator Classic RB3025"
-              required
-            />
-            {erros.nome && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.nome}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="campo-valor">Valor (R$)</label>
-            <input
-              id="campo-valor"
-              type="text"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-              placeholder="Ex: 580,00 ou 1.250,50"
-            />
-            {erros.precoCentavos && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.precoCentavos}
-              </span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="campo-desconto">Desconto (%)</label>
-            <input
-              id="campo-desconto"
-              type="number"
-              min="0"
-              max="100"
-              value={desconto}
-              onChange={(e) => setDesconto(e.target.value)}
-              placeholder="Ex: 15"
-            />
-            {erros.descontoPercentual && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.descontoPercentual}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="campo-tipo">Tipo</label>
-            <select
-              id="campo-tipo"
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value)}
-            >
-              <option value="">Selecione o tipo</option>
-              {TIPOS_PRODUTO.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.rotulo}
-                </option>
-              ))}
-            </select>
-            {erros.tipo && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.tipo}
-              </span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="campo-publico">Público</label>
-            <select
-              id="campo-publico"
-              value={publico}
-              onChange={(e) => setPublico(e.target.value)}
-            >
-              <option value="">Selecione o público</option>
-              {PUBLICOS.map((p) => (
-                <option key={p} value={p}>
-                  {p.charAt(0).toUpperCase() + p.slice(1)}
-                </option>
-              ))}
-            </select>
-            {erros.publico && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.publico}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="campo-descricao">Descrição</label>
-          <textarea
-            id="campo-descricao"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder="Detalhes sobre a armação, design, acabamento e diferenciais..."
-          />
-          {erros.descricao && (
-            <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-              {erros.descricao}
-            </span>
-          )}
-        </div>
-      </section>
-
-      {/* Secao 4: Especificacoes e Medidas */}
-      <section className="card form-stack">
-        <h3 style={{ margin: 0, fontSize: '1.125rem' }}>
-          Especificações e Medidas
-        </h3>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="campo-cor-armacao">Cor da armação</label>
-            <input
-              id="campo-cor-armacao"
-              type="text"
-              value={corArmacao}
-              onChange={(e) => setCorArmacao(e.target.value)}
-              placeholder="Ex: Dourado polido"
-            />
-            {erros.corArmacao && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.corArmacao}
-              </span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="campo-cor-lente">Cor da lente</label>
-            <input
-              id="campo-cor-lente"
-              type="text"
-              value={corLente}
-              onChange={(e) => setCorLente(e.target.value)}
-              placeholder="Ex: Verde G-15"
-            />
-            {erros.corLente && (
-              <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                {erros.corLente}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="campo-material">Material</label>
-          <input
-            id="campo-material"
-            type="text"
-            value={material}
-            onChange={(e) => setMaterial(e.target.value)}
-            placeholder="Ex: Acetato, Metal, Titânio"
-          />
-          {erros.material && (
-            <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-              {erros.material}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <span
-            className="text-muted"
-            style={{
-              fontSize: '0.8125rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              display: 'block',
-              marginBottom: 8,
-            }}
-          >
-            Medidas da armação em milímetros (mm)
-          </span>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-              gap: 12,
-            }}
-          >
-            <div className="form-group">
-              <label htmlFor="campo-frente" style={{ fontSize: '0.8125rem' }}>
-                Frente (mm)
-              </label>
-              <input
-                id="campo-frente"
-                type="text"
-                value={medidaFrente}
-                onChange={(e) => setMedidaFrente(e.target.value)}
-                placeholder="Ex: 140"
-              />
-              {erros.medidaFrenteMm && (
+              {glb.status === 'enviando' && (
+                <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                  Enviando arquivo 3D...
+                </span>
+              )}
+              {glb.status === 'ok' && glb.chave && (
+                <span className="text-success" style={{ fontSize: '0.8125rem' }}>
+                  Modelo 3D vinculado com sucesso
+                </span>
+              )}
+              {glb.status === 'erro' && (
                 <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                  {erros.medidaFrenteMm}
+                  {glb.mensagemErro}
+                </span>
+              )}
+              {erros.glbChave && (
+                <span className="text-error" style={{ fontSize: '0.8125rem' }}>
+                  {erros.glbChave}
                 </span>
               )}
             </div>
-
-            <div className="form-group">
-              <label htmlFor="campo-haste" style={{ fontSize: '0.8125rem' }}>
-                Haste (mm)
-              </label>
-              <input
-                id="campo-haste"
-                type="text"
-                value={medidaHaste}
-                onChange={(e) => setMedidaHaste(e.target.value)}
-                placeholder="Ex: 145"
-              />
-              {erros.medidaHasteMm && (
-                <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                  {erros.medidaHasteMm}
-                </span>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="campo-ponte" style={{ fontSize: '0.8125rem' }}>
-                Ponte (mm)
-              </label>
-              <input
-                id="campo-ponte"
-                type="text"
-                value={medidaPonte}
-                onChange={(e) => setMedidaPonte(e.target.value)}
-                placeholder="Ex: 14"
-              />
-              {erros.medidaPonteMm && (
-                <span className="text-error" style={{ fontSize: '0.8125rem' }}>
-                  {erros.medidaPonteMm}
-                </span>
-              )}
-            </div>
-          </div>
+          </section>
         </div>
-      </section>
-
-      {/* Acoes: Salvar e Cancelar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          gap: 12,
-          marginTop: 8,
-        }}
-      >
-        <Link href="/painel" className="btn btn-secondary">
-          Cancelar
-        </Link>
-        <button
-          type="submit"
-          disabled={salvando}
-          className="btn btn-primary"
-          style={{ minWidth: 140 }}
-        >
-          {salvando ? 'Salvando...' : 'Salvar'}
-        </button>
       </div>
     </form>
   );

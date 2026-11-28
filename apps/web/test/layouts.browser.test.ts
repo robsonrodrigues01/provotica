@@ -319,6 +319,24 @@ describe('Fase 6: layouts.browser.test.ts - Testes no Navegador Real (Chrome/Pup
     expect(layoutNoDom, 'Vitrine pública deve estar usando data-layout="moderno"').toBe('moderno');
   });
 
+  it('encaminha o cadastro antigo para Armações e mantém a edição disponível', async () => {
+    const painel = `http://app.localhost:${PORT}/painel`;
+    await page.goto(`${painel}/produtos/novo`, { waitUntil: 'networkidle0' });
+    expect(new URL(page.url()).pathname).toBe('/painel/armacoes');
+
+    await page.goto(`${painel}/produtos/${idProduto}/editar`, { waitUntil: 'networkidle0' });
+    expect(await page.$eval('main h1', (el) => el.textContent)).toBe('Editar armação');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const nomeEditado = `${nomeProduto} revisada`;
+    await page.locator('#campo-nome').fill(nomeEditado);
+    const [resposta] = await Promise.all([
+      page.waitForResponse((res) => res.request().method() === 'PATCH' && new URL(res.url()).pathname === `/api/produtos/${idProduto}`),
+      page.click('main button[type="submit"]'),
+    ]);
+    expect(resposta.status()).toBe(200);
+    await page.waitForFunction((nome) => location.pathname === '/painel/armacoes' && document.querySelector('main')?.innerText.includes(nome), {}, nomeEditado);
+  });
+
   for (const layoutId of LAYOUTS) {
     it(`em 390 px o catálogo público com o layout "${layoutId}" tem scrollWidth <= 390 na home e no produto`, async () => {
       // 1. Altera o layout no banco para o teste direto

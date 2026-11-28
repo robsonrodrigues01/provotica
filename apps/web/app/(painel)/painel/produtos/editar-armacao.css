@@ -1,0 +1,5 @@
+.pn-editar-armacao .pn-guia-cadastro{background:#06113D;color:#FBFAF4;border-color:#06113D}
+.pn-guia-cadastro p{color:#E4E8FF}
+.pn-guia-cadastro a:focus-visible{outline-color:#D8FB26}
+.pn-editar-armacao .upload-dropzone:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.pn-editar-armacao .upload-dropzone{overflow-wrap:anywhere}
