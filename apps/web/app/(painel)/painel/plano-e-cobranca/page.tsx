@@ -4,6 +4,7 @@ import { exigirSessao } from '@/lib/sessao';
 import { lojaDoUsuario } from '@provotica/db';
 import { obterDependenciasBilling, ehModoTeste } from '@/lib/billing';
 import { estadoDoPlano } from '@provotica/billing';
+import { urlSite } from '@provotica/shared';
 import { PlanoCliente } from './plano-cliente';
 
 export const dynamic = 'force-dynamic';
@@ -34,10 +35,7 @@ export default async function PlanoECobrancaPage() {
               status: estado.assinatura.status,
               planoId: estado.assinatura.planoId,
               formaPagamento: estado.assinatura.formaPagamento,
-              periodoInicio: paraIso(estado.assinatura.periodoInicio),
-              periodoFim: paraIso(estado.assinatura.periodoFim),
-              proximaCobrancaEm: paraIso(estado.assinatura.proximaCobrancaEm),
-              foraDoArEm: paraIso(estado.assinatura.foraDoArEm),
+              planoPendenteId: estado.assinatura.planoPendenteId,
             }
           : null
       }
@@ -50,18 +48,8 @@ export default async function PlanoECobrancaPage() {
         id: c.id,
         tipo: c.tipo,
         status: c.status,
-        forma: (c as any).forma || 'pix',
         valorCentavos: c.valorCentavos,
-        criadoEm: c.criadaEm
-          ? typeof c.criadaEm === 'string'
-            ? c.criadaEm
-            : c.criadaEm.toISOString()
-          : new Date().toISOString(),
-        pagaEm: c.pagaEm
-          ? typeof c.pagaEm === 'string'
-            ? c.pagaEm
-            : c.pagaEm.toISOString()
-          : null,
+        criadaEm: paraIso(c.criadaEm) ?? new Date().toISOString(),
       }))}
       pedidosReembolso={estado.pedidosReembolso.map((p) => ({
         id: p.id || '',
@@ -85,7 +73,7 @@ export default async function PlanoECobrancaPage() {
             : m.criadoEm.toISOString()
           : new Date().toISOString(),
       }))}
-      produtosDaLoja={estado.produtosDaLoja}
+      urlReembolso={urlSite('/reembolso')}
       reembolsoElegivel={estado.reembolsoElegivel}
       textoPoliticaReembolso={estado.textoPoliticaReembolso}
       ehModoTeste={ehModoTeste()}

@@ -3,10 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { CREDITOS_BOAS_VINDAS, PLANOS } from '@provotica/billing/planos';
+import '../painel-paginas.css';
 
 interface CobrancaDados {
   id: string;
   brCode?: string | null;
+  brCodeImagem?: string | null;
   brCodeImagemBase64?: string | null;
   expiraEm?: string | null;
   status: string;
@@ -143,8 +145,8 @@ export function ContratarCliente({
       setTimeout(() => setCopiado(false), 3000);
     } catch {
       // Fallback para navegadores sem API de clipboard
-      const input = document.getElementById('codigo-pix-input') as HTMLInputElement | null;
-      if (input) {
+      const input = document.getElementById('codigo-pix-input');
+      if (input instanceof HTMLTextAreaElement) {
         input.select();
         document.execCommand('copy');
         setCopiado(true);
@@ -206,336 +208,122 @@ export function ContratarCliente({
     }
   };
 
-  const imagemQrSrc = cobranca?.brCodeImagemBase64
-    ? cobranca.brCodeImagemBase64.startsWith('data:')
-      ? cobranca.brCodeImagemBase64
-      : `data:image/png;base64,${cobranca.brCodeImagemBase64}`
-    : null;
+  const imagemQr = cobranca?.brCodeImagemBase64 ?? cobranca?.brCodeImagem;
+  const imagemQrSrc = imagemQr && (imagemQr.startsWith('data:') ? imagemQr : `data:image/png;base64,${imagemQr}`);
+
+  const pagamentoConfirmado = statusPagamento === 'paga';
+  const formaRotulo = forma === 'pix' ? 'Pix' : 'cartão de crédito';
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: 560,
-        margin: '0 auto',
-        padding: '16px 0',
-        boxSizing: 'border-box',
-      }}
-    >
-      <div style={{ marginBottom: 24, textAlign: 'center' }}>
-        <h1 style={{ fontSize: '1.75rem', marginBottom: 8 }}>
-          Ative sua assinatura
-        </h1>
-        <p className="text-muted" style={{ margin: 0, fontSize: '1rem' }}>
-          Finalize o pagamento para liberar o catálogo e o painel de {nomeLoja}.
-        </p>
-      </div>
+    <div className="pn-pagina">
+      <header>
+        <h1>Contratar plano</h1>
+        <p className="text-muted">Escolha como pagar a Vitrine para liberar o catálogo e o painel de {nomeLoja}.</p>
+      </header>
 
-      {erro && (
-        <div className="alert-error" role="alert">
-          {erro}
-        </div>
-      )}
+      {erro && <div className="alert-error" role="alert">{erro}</div>}
+      {sucesso && <div className="alert-success" role="status">{sucesso}</div>}
 
-      {sucesso && (
-        <div className="alert-success" role="status">
-          {sucesso}
-        </div>
-      )}
-
-      {/* Resumo do Plano */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Plano selecionado</h2>
-          <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--action)' }}>
-            {formatarMoeda(planoSelecionado.precoCentavos)}/{planoSelecionado.ciclo}
-          </span>
-        </div>
-
-        {/* Seletor rapido de plano caso queira alterar antes de pagar */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 8,
-            marginBottom: 16,
-          }}
-        >
-          <button
-            type="button"
-            className={planoId === 'vitrine' ? 'btn btn-primary' : 'btn btn-secondary'}
-            style={{ fontSize: '0.875rem', padding: '8px 12px', minHeight: 38 }}
-            onClick={() => {
-              if (cobranca && statusPagamento !== 'paga') setCobranca(null);
-              setPlanoId('vitrine');
-            }}
-          >
-            Mensal
-          </button>
-          <button
-            type="button"
-            className={planoId === 'vitrine_anual' ? 'btn btn-primary' : 'btn btn-secondary'}
-            style={{ fontSize: '0.875rem', padding: '8px 12px', minHeight: 38 }}
-            onClick={() => {
-              if (cobranca && statusPagamento !== 'paga') setCobranca(null);
-              setPlanoId('vitrine_anual');
-            }}
-          >
-            Anual (12 pelo preço de 10)
-          </button>
-        </div>
-
-        <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.9375rem', color: 'var(--text)' }}>
-          <li style={{ marginBottom: 4 }}>
-            <strong>{CREDITOS_BOAS_VINDAS} créditos de 3D de boas-vindas</strong> na primeira mensalidade paga
-          </li>
-          <li style={{ marginBottom: 4 }}>
-            Catálogo digital com <strong>armações sem limite</strong>
-          </li>
-          <li>Provador virtual 3D ativo para todos os clientes</li>
-        </ul>
-      </div>
-
-      {/* Escolha da Forma de Pagamento */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: 16 }}>Forma de pagamento</h2>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 12,
-            marginBottom: 20,
-          }}
-        >
-          <button
-            type="button"
-            style={{
-              padding: '12px 8px',
-              border: forma === 'pix' ? '2px solid var(--action)' : '1px solid var(--border)',
-              borderRadius: 'var(--radius-control)',
-              backgroundColor: forma === 'pix' ? 'var(--surface-subtle)' : 'var(--surface)',
-              fontWeight: 700,
-              fontSize: '1rem',
-              color: 'var(--text)',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 4,
-            }}
-            onClick={() => setForma('pix')}
-          >
-            <span>Pix</span>
-            <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--muted)' }}>
-              Liberação imediata
-            </span>
-          </button>
-
-          <button
-            type="button"
-            style={{
-              padding: '12px 8px',
-              border: forma === 'cartao' ? '2px solid var(--action)' : '1px solid var(--border)',
-              borderRadius: 'var(--radius-control)',
-              backgroundColor: forma === 'cartao' ? 'var(--surface-subtle)' : 'var(--surface)',
-              fontWeight: 700,
-              fontSize: '1rem',
-              color: 'var(--text)',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 4,
-            }}
-            onClick={() => setForma('cartao')}
-          >
-            <span>Cartão de crédito</span>
-            <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--muted)' }}>
-              Assinatura mensal
-            </span>
-          </button>
-        </div>
-
-        {/* Detalhes para Cartao */}
-        {forma === 'cartao' && (
-          <div>
-            <p style={{ fontSize: '0.9375rem', color: 'var(--muted)', marginBottom: 16 }}>
-              A cobrança será renovada mensalmente de forma automática. Você pode cancelar a qualquer momento diretamente pelo painel.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              disabled={carregando || statusPagamento === 'paga'}
-              onClick={() => handleGerarOuPagar('cartao')}
-            >
-              {carregando ? 'Redirecionando...' : 'Pagar com cartão de crédito'}
-            </button>
-          </div>
-        )}
-
-        {/* Detalhes para Pix */}
-        {forma === 'pix' && (
-          <div>
-            {!cobranca ? (
-              <div>
-                <p style={{ fontSize: '0.9375rem', color: 'var(--muted)', marginBottom: 16 }}>
-                  Pague com Pix para ter acesso imediato ao painel. O código gerado é válido para o primeiro ciclo da sua assinatura.
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-block"
-                  disabled={carregando}
-                  onClick={() => handleGerarOuPagar('pix')}
-                >
-                  {carregando ? 'Gerando Pix...' : 'Pagar com Pix'}
-                </button>
-              </div>
-            ) : (
-              <div>
-                {statusPagamento === 'paga' ? (
-                  <div className="alert-success" style={{ textAlign: 'center', margin: '12px 0' }}>
-                    Pagamento confirmado. Liberando seu painel...
-                  </div>
-                ) : (
-                  <>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--muted)', textAlign: 'center', marginBottom: 16 }}>
-                      Abra o aplicativo do seu banco, escolha <strong>Pagar com Pix</strong> e aponte a câmera para o QR Code abaixo.
-                    </p>
-
-                    {imagemQrSrc && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'center',
-                          marginBottom: 16,
-                          background: '#FFFFFF',
-                          padding: 12,
-                          borderRadius: 'var(--radius-control)',
-                          border: '1px solid var(--border)',
-                          maxWidth: 220,
-                          margin: '0 auto 16px auto',
-                        }}
-                      >
-                        <img
-                          src={imagemQrSrc}
-                          alt="QR Code do Pix"
-                          width={200}
-                          height={200}
-                          style={{
-                            maxWidth: '100%',
-                            height: 'auto',
-                            display: 'block',
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    {cobranca.brCode && (
-                      <div style={{ marginBottom: 16 }}>
-                        <label
-                          htmlFor="codigo-pix-input"
-                          style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, marginBottom: 6 }}
-                        >
-                          Ou copie o código Pix:
-                        </label>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          <textarea
-                            id="codigo-pix-input"
-                            readOnly
-                            rows={3}
-                            value={cobranca.brCode}
-                            style={{
-                              width: '100%',
-                              fontSize: '0.8125rem',
-                              fontFamily: 'monospace',
-                              wordBreak: 'break-all',
-                              padding: 8,
-                              resize: 'none',
-                              minHeight: 64,
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-block"
-                            onClick={handleCopiarPix}
-                          >
-                            {copiado ? 'Código Pix copiado!' : 'Copiar código Pix'}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div
-                      style={{
-                        padding: '10px 14px',
-                        backgroundColor: 'var(--surface-subtle)',
-                        borderRadius: 'var(--radius-control)',
-                        fontSize: '0.8125rem',
-                        color: 'var(--muted)',
-                        textAlign: 'center',
+      <div className="pn-grade pn-grade-cobranca">
+        <div className="pn-pilha">
+          <fieldset className="card pn-pilha" disabled={carregando || pagamentoConfirmado}>
+            <legend>1. Periodicidade</legend>
+            <div className="pn-grade pn-grade-dupla">
+              {(['vitrine', 'vitrine_anual'] as const).map((id) => {
+                const plano = planosInfo[id];
+                return (
+                  <label key={id} className="pn-opcao">
+                    <input
+                      type="radio"
+                      name="periodicidade"
+                      checked={planoId === id}
+                      onChange={() => {
+                        setCobranca(null);
+                        setPlanoId(id);
                       }}
-                    >
-                      Aguardando confirmação do pagamento pelo banco. A tela será atualizada automaticamente.
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                    />
+                    <span>
+                      <b>{id === 'vitrine' ? 'Mensal' : 'Anual (12 pelo preço de 10)'}</b>
+                      <strong className="pn-valor">{formatarMoeda(plano.precoCentavos)}</strong>
+                      <small>por loja, por {plano.ciclo}</small>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <p className="text-muted">Armações ilimitadas, provador virtual e {CREDITOS_BOAS_VINDAS} créditos de 3D de boas-vindas na primeira cobrança paga.</p>
+          </fieldset>
+
+          <section className="card pn-pilha">
+            <h2>2. Loja</h2>
+            <div className="pn-linha pn-espalhar"><strong>{nomeLoja}</strong><span className="pn-selo">1 loja</span></div>
+          </section>
+
+          <fieldset className="card pn-pilha" disabled={carregando || pagamentoConfirmado}>
+            <legend>3. Forma de pagamento</legend>
+            <p className="text-muted">A cobrança é feita pela AbacatePay.</p>
+            <div className="pn-grade pn-grade-dupla">
+              <label className="pn-opcao">
+                <input type="radio" name="forma" checked={forma === 'pix'} onChange={() => setForma('pix')} />
+                <span><b>Pix</b><small>Confirmação pelo banco</small></span>
+              </label>
+              <label className="pn-opcao">
+                <input type="radio" name="forma" checked={forma === 'cartao'} onChange={() => setForma('cartao')} />
+                <span><b>Cartão de crédito</b><small>Renovação automática</small></span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <section className="card pn-destaque pn-pilha" aria-labelledby="resumo-contratar">
+          <h2 id="resumo-contratar">Resumo</h2>
+          <div className="pn-linha pn-espalhar"><span>{planoSelecionado.nome}, 1 loja</span><strong>{formatarMoeda(planoSelecionado.precoCentavos)}</strong></div>
+          <div className="pn-linha pn-espalhar"><span>Total hoje</span><strong className="pn-valor">{formatarMoeda(forma === 'pix' && cobranca?.valorCentavos != null ? cobranca.valorCentavos : planoSelecionado.precoCentavos)}</strong></div>
+          {!pagamentoConfirmado && (forma !== 'pix' || !cobranca) && (
+            <button type="button" className="btn pn-btn-lima btn-block" disabled={carregando} onClick={() => handleGerarOuPagar(forma)}>
+              {carregando ? (forma === 'pix' ? 'Gerando Pix...' : 'Redirecionando...') : `Pagar com ${formaRotulo}`}
+            </button>
+          )}
+          <p>Reembolso em até 7 dias, conforme a política de reembolso.</p>
+        </section>
       </div>
 
-      {/* Botao de Simulacao em Modo de Teste */}
-      {ehModoTeste && (
-        <div
-          className="card"
-          style={{
-            border: '1px dashed var(--action)',
-            backgroundColor: 'var(--surface-subtle)',
-            marginBottom: 20,
-          }}
-        >
-          <div style={{ marginBottom: 12 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                color: 'var(--action)',
-                marginBottom: 4,
-              }}
-            >
-              Ambiente de desenvolvimento
-            </span>
-            <p style={{ fontSize: '0.875rem', margin: 0, color: 'var(--text)' }}>
-              O sistema está em modo de teste com gateway simulado. Nenhuma cobrança real será emitida.
-            </p>
-          </div>
+      {forma === 'pix' && cobranca && !pagamentoConfirmado && (
+        <section className="card pn-pilha" aria-labelledby="pagamento-pix">
+          <h2 id="pagamento-pix">Pagamento por Pix</h2>
+          <p>Escaneie o QR Code ou copie o código Pix para pagar no aplicativo do seu banco.</p>
+          {imagemQrSrc && <img className="pn-qr" src={imagemQrSrc} alt="QR Code do Pix" width={200} height={200} />}
+          {cobranca.brCode && (
+            <div className="form-group">
+              <label htmlFor="codigo-pix-input">Código Pix</label>
+              <textarea id="codigo-pix-input" readOnly rows={3} value={cobranca.brCode} />
+              <button type="button" className="btn btn-secondary" onClick={handleCopiarPix}>
+                {copiado ? 'Código Pix copiado!' : 'Copiar código Pix'}
+              </button>
+            </div>
+          )}
+          <p className="text-muted">Aguardando confirmação do pagamento. A tela será atualizada automaticamente.</p>
+        </section>
+      )}
 
+      {ehModoTeste && (
+        <section className="card pn-pilha">
+          <h2>Ambiente de desenvolvimento</h2>
+          <p>Nenhuma cobrança real será emitida.</p>
           <button
             type="button"
             data-teste="simular-pagamento"
             id="btn-simular-pagamento"
-            className="btn btn-secondary btn-block"
-            disabled={carregando || statusPagamento === 'paga'}
+            className="btn btn-secondary"
+            disabled={carregando || pagamentoConfirmado}
             onClick={handleSimularPagamento}
           >
             {carregando ? 'Processando simulação...' : 'Simular pagamento (modo de teste)'}
           </button>
-        </div>
+        </section>
       )}
 
-      <div style={{ textAlign: 'center', marginTop: 12 }}>
-        <Link
-          href="/painel/plano-e-cobranca"
-          style={{ fontSize: '0.875rem', color: 'var(--muted)', textDecoration: 'none' }}
-        >
-          Ver detalhes e histórico de cobranças
-        </Link>
-      </div>
+      <Link href="/painel/plano-e-cobranca">Ver detalhes e histórico de cobranças</Link>
     </div>
   );
 }

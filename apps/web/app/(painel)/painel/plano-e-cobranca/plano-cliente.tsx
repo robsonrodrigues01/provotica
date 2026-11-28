@@ -2,24 +2,15 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { PLANOS } from '@provotica/billing/planos';
-
-interface PlanoInfo {
-  id: string;
-  nome: string;
-  precoCentavos: number;
-  limiteArmacoes: number | null;
-  creditosInclusos: number;
-}
+import { LISTA_PACKS_CREDITOS, PLANOS } from '@provotica/billing/planos';
+import '../painel-paginas.css';
 
 interface CobrancaItem {
   id: string;
   tipo: string;
   status: string;
-  forma: string;
   valorCentavos: number;
-  criadoEm: string | Date;
-  pagaEm?: string | Date | null;
+  criadaEm: string | Date;
 }
 
 interface PedidoReembolsoItem {
@@ -44,10 +35,7 @@ interface EstadoPlanoProps {
     status: string;
     planoId: string;
     formaPagamento?: string | null;
-    periodoInicio?: string | Date | null;
-    periodoFim?: string | Date | null;
-    proximaCobrancaEm?: string | Date | null;
-    foraDoArEm?: string | Date | null;
+    planoPendenteId?: string | null;
   } | null;
   planoId: string | null;
   status: string;
@@ -61,28 +49,15 @@ interface EstadoPlanoProps {
   cobrancas: CobrancaItem[];
   pedidosReembolso: PedidoReembolsoItem[];
   extrato: MovimentoCreditoItem[];
-  produtosDaLoja: number;
+  urlReembolso: string;
   reembolsoElegivel: boolean;
   textoPoliticaReembolso: string;
   ehModoTeste: boolean;
 }
 
-interface PackOpcao {
-  quantidade: number;
-  precoCentavos: number;
-  desconto: string;
-}
-
-const PACKS: PackOpcao[] = [
-  { quantidade: 1, precoCentavos: 990, desconto: 'Avulso' },
-  { quantidade: 5, precoCentavos: 4703, desconto: '5% de desconto' },
-  { quantidade: 10, precoCentavos: 8910, desconto: '10% de desconto' },
-  { quantidade: 20, precoCentavos: 16830, desconto: '15% de desconto' },
-  { quantidade: 50, precoCentavos: 39600, desconto: '20% de desconto' },
-  { quantidade: 100, precoCentavos: 74250, desconto: '25% de desconto' },
-];
-
-const PLANOS_DISPONIVEIS: PlanoInfo[] = Object.values(PLANOS);
+const ROTULO_COBRANCA: Record<string, string> = { paga: 'Paga', pendente: 'Pendente', expirada: 'Expirada', estornada: 'Estornada', reembolsada: 'Reembolsada', falhou: 'Falhou' };
+const ROTULO_REEMBOLSO: Record<string, string> = { pendente: 'Em análise', feito: 'Concluído', negado: 'Negado' };
+const ROTULO_MOVIMENTO: Record<string, string> = { boas_vindas: 'Boas-vindas', compra_pack: 'Compra de pacote', consumo: 'Geração de 3D', devolucao: 'Devolução', expiracao: 'Vencimento' };
 
 function cicloDoPlano(planoId: string): string {
   return planoId === 'vitrine_anual' ? 'ano' : 'mês';
@@ -97,6 +72,7 @@ function formatarData(data: string | Date | null | undefined): string {
   if (!data) return '';
   const d = typeof data === 'string' ? new Date(data) : data;
   return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -106,7 +82,8 @@ function formatarData(data: string | Date | null | undefined): string {
 export function PlanoCliente(props: EstadoPlanoProps) {
   const [saldo, setSaldo] = useState(props.saldo);
   const [statusAssinatura, setStatusAssinatura] = useState(props.status);
-  const [planoAtualId, setPlanoAtualId] = useState(props.planoId || 'vitrine');
+  const [planoPendenteId, setPlanoPendenteId] = useState(props.assinatura?.planoPendenteId);
+  const planoAtualId = props.planoId || 'vitrine';
   const [cobrancas, setCobrancas] = useState<CobrancaItem[]>(props.cobrancas);
   const [pedidosReembolso, setPedidosReembolso] = useState<PedidoReembolsoItem[]>(
     props.pedidosReembolso
@@ -176,13 +153,13 @@ export function PlanoCliente(props: EstadoPlanoProps) {
   }, [cobrancaPack?.id, cobrancaPack?.status]);
 
   const planoAtual =
-    PLANOS_DISPONIVEIS.find((p) => p.id === planoAtualId) || PLANOS_DISPONIVEIS[0];
+    PLANOS[planoAtualId] ?? PLANOS.vitrine;
 
   const handleTrocarPlano = async (novoPlanoId: string) => {
     if (novoPlanoId === planoAtualId) return;
     const confirmou = window.confirm(
       `Deseja realmente alterar sua assinatura para o plano ${
-        PLANOS_DISPONIVEIS.find((p) => p.id === novoPlanoId)?.nome
+        PLANOS[novoPlanoId]?.nome
       }?`
     );
     if (!confirmou) return;
@@ -203,12 +180,10 @@ export function PlanoCliente(props: EstadoPlanoProps) {
         return;
       }
 
-      setPlanoAtualId(novoPlanoId);
+      setPlanoPendenteId(novoPlanoId);
       setAviso({
         tipo: 'sucesso',
-        texto: `Plano alterado para ${
-          PLANOS_DISPONIVEIS.find((p) => p.id === novoPlanoId)?.nome
-        } com sucesso.`,
+        texto: 'Alteração agendada para o próximo ciclo.',
       });
     } catch {
       setAviso({ tipo: 'erro', texto: 'Erro de conexão ao solicitar troca de plano.' });
@@ -292,7 +267,10 @@ export function PlanoCliente(props: EstadoPlanoProps) {
         return;
       }
 
-      setCobrancaPack(dados.cobranca);
+      setCobrancaPack({
+        ...dados.cobranca,
+        brCodeImagemBase64: dados.cobranca.brCodeImagemBase64 ?? dados.cobranca.brCodeImagem,
+      });
     } catch {
       setAviso({ tipo: 'erro', texto: 'Erro de conexão ao comprar pack.' });
     } finally {
@@ -398,651 +376,152 @@ export function PlanoCliente(props: EstadoPlanoProps) {
 
   const rotuloAtual = getRotuloStatus(statusAssinatura);
 
+  const cicloAlternativo = planoAtual.id === 'vitrine_anual' ? PLANOS.vitrine : PLANOS.vitrine_anual;
+  const nomePlano = (id: string) => id === 'vitrine' ? 'Vitrine mensal' : PLANOS[id]?.nome ?? id;
+  const podeAlterar = statusAssinatura === 'ativa' || statusAssinatura === 'em_atraso';
+  const proximaCobranca = podeAlterar ? props.proximaCobrancaEm : null;
+
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: 720,
-        margin: '0 auto',
-        padding: '8px 0',
-        boxSizing: 'border-box',
-      }}
-    >
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: '1.75rem', marginBottom: 4 }}>Plano e cobrança</h1>
-        <p className="text-muted" style={{ margin: 0, fontSize: '0.9375rem' }}>
-          Gerencie sua assinatura, créditos de modelos 3D e histórico de pagamentos.
-        </p>
+    <div className="pn-pagina">
+      <header>
+        <h1>Plano e cobrança</h1>
+        <p className="text-muted">Veja seu plano, a próxima cobrança e as faturas.</p>
+      </header>
+      {aviso && <div className={aviso.tipo === 'sucesso' ? 'alert-success' : 'alert-error'} role={aviso.tipo === 'sucesso' ? 'status' : 'alert'}>{aviso.texto}</div>}
+
+      <div className="pn-grade pn-grade-cobranca pn-grade-plano">
+        <section className="card pn-destaque pn-pilha">
+          <div className="pn-linha pn-espalhar">
+            <span className="pn-selo">{props.assinatura ? 'Plano atual' : 'Seu plano'}</span>
+            <span className="pn-selo" style={{ color: rotuloAtual.cor, background: rotuloAtual.fundo }}>{rotuloAtual.texto}</span>
+          </div>
+          <h2>{nomePlano(planoAtual.id)}</h2>
+          <p>Armações ilimitadas e provador incluído. 1 loja.</p>
+          <div className="pn-linha"><strong className="pn-valor">{formatarMoeda(planoAtual.precoCentavos)}</strong> por {cicloDoPlano(planoAtual.id)}</div>
+          {planoPendenteId && <p>Alteração agendada para {nomePlano(planoPendenteId)} no próximo ciclo.</p>}
+          {statusAssinatura === 'aguardando_pagamento' && <Link href="/painel/contratar" className="btn pn-btn-lima">Concluir pagamento</Link>}
+          {statusAssinatura === 'cancelada' && <Link href="/painel/contratar" className="btn pn-btn-lima">Contratar Vitrine</Link>}
+          {statusAssinatura === 'cancelamento_agendado' && (
+            <button type="button" className="btn pn-btn-lima" disabled={carregando} onClick={handleReativar}>Reativar assinatura</button>
+          )}
+          {podeAlterar && !planoPendenteId && (
+            <button type="button" className="btn pn-btn-lima" disabled={carregando} onClick={() => handleTrocarPlano(cicloAlternativo.id)}>
+              {cicloAlternativo.id === 'vitrine_anual' ? 'Mudar para o anual' : 'Mudar para o mensal'}
+            </button>
+          )}
+        </section>
+
+        <section className="card pn-pilha">
+          <h2>Próxima cobrança</h2>
+          <strong className={proximaCobranca ? 'pn-valor' : undefined}>{proximaCobranca ? formatarData(proximaCobranca) : 'Não agendada'}</strong>
+          <p className="text-muted">
+            {props.assinatura?.formaPagamento === 'cartao' ? 'Cartão de crédito, pela AbacatePay' : props.assinatura?.formaPagamento === 'pix' ? 'Pix, pela AbacatePay' : props.assinatura?.formaPagamento === 'cortesia' ? 'Cortesia' : 'Nenhuma forma de pagamento definida'}
+          </p>
+        </section>
       </div>
 
-      {aviso && (
-        <div
-          className={aviso.tipo === 'sucesso' ? 'alert-success' : 'alert-error'}
-          role="alert"
-        >
-          {aviso.texto}
-        </div>
+      {podeAlterar && planoAtual.id === 'vitrine' && !planoPendenteId && (
+        <aside className="card pn-callout pn-linha">
+          <strong>Economize no anual</strong>
+          <p>Pague 10 meses e use 12: {formatarMoeda(PLANOS.vitrine_anual.precoCentavos)} por ano, em vez de {formatarMoeda(PLANOS.vitrine.precoCentavos * 12)}.</p>
+        </aside>
       )}
 
-      {/* 1. Plano Atual e Status */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: 12,
-            marginBottom: 16,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-              <h2 style={{ fontSize: '1.375rem', margin: 0 }}>Plano {planoAtual.nome}</h2>
-              <span
-                style={{
-                  display: 'inline-block',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  padding: '2px 8px',
-                  borderRadius: '9999px',
-                  backgroundColor: rotuloAtual.fundo,
-                  color: rotuloAtual.cor,
-                }}
-              >
-                {rotuloAtual.texto}
-              </span>
-            </div>
-            <p style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, color: 'var(--action)' }}>
-              {formatarMoeda(planoAtual.precoCentavos)}/{cicloDoPlano(planoAtual.id)}
-            </p>
-          </div>
-
-          <div>
-            {statusAssinatura === 'aguardando_pagamento' && (
-              <Link href="/painel/contratar" className="btn btn-primary" style={{ fontSize: '0.875rem' }}>
-                Concluir pagamento
-              </Link>
-            )}
-
-            {statusAssinatura === 'ativa' && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-cancelar"
-                style={{ fontSize: '0.875rem' }}
-                disabled={carregando}
-                onClick={handleCancelar}
-              >
-                Cancelar no fim do ciclo
-              </button>
-            )}
-
-            {statusAssinatura === 'cancelamento_agendado' && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ fontSize: '0.875rem' }}
-                disabled={carregando}
-                onClick={handleReativar}
-              >
-                Reativar assinatura
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: 12,
-            paddingTop: 12,
-            borderTop: '1px solid var(--border)',
-            fontSize: '0.875rem',
-          }}
-        >
-          <div>
-            <span style={{ color: 'var(--muted)', display: 'block', marginBottom: 2 }}>
-              Limite do catálogo:
-            </span>
-            <strong>
-              {planoAtual.limiteArmacoes ? `${planoAtual.limiteArmacoes} armações` : 'Ilimitadas'}
-            </strong>
-          </div>
-
-          <div>
-            <span style={{ color: 'var(--muted)', display: 'block', marginBottom: 2 }}>
-              Próxima cobrança:
-            </span>
-            <strong>
-              {props.proximaCobrancaEm ? formatarData(props.proximaCobrancaEm) : 'Não agendada'}
-            </strong>
-          </div>
-
-          <div>
-            <span style={{ color: 'var(--muted)', display: 'block', marginBottom: 2 }}>
-              Armações cadastradas:
-            </span>
-            <strong>{props.produtosDaLoja}</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Trocar de Plano */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: 6 }}>Alterar plano</h2>
-        <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: 16 }}>
-          Pague por mês ou por ano (12 pelo preço de 10). Todas as armações e o provador estão incluídos nos dois.
-        </p>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {PLANOS_DISPONIVEIS.map((plano) => {
-            const ehAtual = plano.id === planoAtualId;
-            const ultrapassaLimite =
-              plano.limiteArmacoes !== null && props.produtosDaLoja > plano.limiteArmacoes;
-
-            return (
-              <div
-                key={plano.id}
-                style={{
-                  border: ehAtual ? '2px solid var(--action)' : '1px solid var(--border)',
-                  borderRadius: 'var(--radius-control)',
-                  padding: 14,
-                  backgroundColor: ehAtual ? 'var(--surface-subtle)' : 'var(--surface)',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: 6,
-                    flexWrap: 'wrap',
-                    gap: 8,
-                  }}
-                >
-                  <div>
-                    <strong style={{ fontSize: '1rem', marginRight: 8 }}>{plano.nome}</strong>
-                    <span style={{ fontSize: '0.875rem', color: 'var(--muted)' }}>
-                      {plano.limiteArmacoes ? `Até ${plano.limiteArmacoes} armações` : 'Armações ilimitadas'}
-                    </span>
-                  </div>
-                  <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--action)' }}>
-                    {formatarMoeda(plano.precoCentavos)}/{cicloDoPlano(plano.id)}
-                  </span>
-                </div>
-
-                {ultrapassaLimite && !ehAtual && (
-                  <div
-                    style={{
-                      fontSize: '0.8125rem',
-                      color: '#B42338',
-                      backgroundColor: '#FDECEF',
-                      padding: '6px 10px',
-                      borderRadius: 4,
-                      marginBottom: 8,
-                    }}
-                  >
-                    Atenção: sua ótica possui {props.produtosDaLoja} armações cadastradas. O plano {plano.nome} tem limite de {plano.limiteArmacoes}.
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-                  {ehAtual ? (
-                    <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--muted)' }}>
-                      Plano atual
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ fontSize: '0.8125rem', padding: '6px 14px', minHeight: 34 }}
-                      disabled={carregando}
-                      onClick={() => handleTrocarPlano(plano.id)}
-                    >
-                      Mudar para o plano {plano.nome}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Saldo de Creditos 3D */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: 6 }}>Saldo de créditos 3D</h2>
-        <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: 16 }}>
-          Cada crédito permite gerar uma experiência interativa em 3D e provador virtual para uma armação.
-        </p>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-            gap: 12,
-            marginBottom: 16,
-          }}
-        >
-          <div
-            style={{
-              padding: 14,
-              borderRadius: 'var(--radius-control)',
-              backgroundColor: 'var(--surface-subtle)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <span style={{ fontSize: '0.8125rem', color: 'var(--muted)', display: 'block', marginBottom: 4 }}>
-              Saldo total
-            </span>
-            <strong style={{ fontSize: '1.5rem', color: 'var(--action)' }}>{saldo.total}</strong>
-          </div>
-
-          <div
-            style={{
-              padding: 14,
-              borderRadius: 'var(--radius-control)',
-              backgroundColor: 'var(--surface-subtle)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <span style={{ fontSize: '0.8125rem', color: 'var(--muted)', display: 'block', marginBottom: 4 }}>
-              Créditos de boas-vindas
-            </span>
-            <strong style={{ fontSize: '1.5rem' }}>{saldo.boasVindas}</strong>
-            <span style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'block', marginTop: 2 }}>
-              Valem 90 dias e são usados primeiro
-            </span>
-          </div>
-
-          <div
-            style={{
-              padding: 14,
-              borderRadius: 'var(--radius-control)',
-              backgroundColor: 'var(--surface-subtle)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <span style={{ fontSize: '0.8125rem', color: 'var(--muted)', display: 'block', marginBottom: 4 }}>
-              Créditos de packs
-            </span>
-            <strong style={{ fontSize: '1.5rem' }}>{saldo.pack}</strong>
-            <span style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'block', marginTop: 2 }}>
-              Não expiram no fim do ciclo
-            </span>
-          </div>
-        </div>
-
-        {/* Extrato de creditos */}
-        <h3 style={{ fontSize: '1rem', marginTop: 20, marginBottom: 10 }}>Extrato de movimentações</h3>
-        {props.extrato.length === 0 ? (
-          <p style={{ fontSize: '0.875rem', color: 'var(--muted)', margin: 0 }}>
-            Nenhuma movimentação de crédito registrada até o momento.
-          </p>
-        ) : (
-          <div style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                fontSize: '0.8125rem',
-                textAlign: 'left',
-              }}
-            >
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Data</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Origem</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Tipo</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)', textAlign: 'right' }}>
-                    Qtd
-                  </th>
+      <section className="card pn-pilha" aria-labelledby="titulo-faturas">
+        <h2 id="titulo-faturas">Faturas</h2>
+        {cobrancas.length === 0 ? <p className="text-muted">Nenhuma cobrança registrada.</p> : (
+          <div className="pn-tabela-rolar" role="region" tabIndex={0} aria-label="Histórico de cobranças">
+            <table className="pn-tabela">
+              <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Valor</th><th scope="col">Situação</th></tr></thead>
+              <tbody>{cobrancas.map((c) => (
+                <tr key={c.id}>
+                  <td>{formatarData(c.criadaEm)}</td>
+                  <td>{c.tipo === 'pack' ? 'Pacote de créditos' : 'Assinatura Vitrine'}</td>
+                  <td>{formatarMoeda(c.valorCentavos)}</td>
+                  <td><span className={`pn-selo ${c.status === 'paga' ? 'pn-selo-ok' : c.status === 'pendente' ? 'pn-selo-alerta' : ''}`}>{ROTULO_COBRANCA[c.status] ?? c.status}</span></td>
                 </tr>
-              </thead>
-              <tbody>
-                {props.extrato.map((m) => {
-                  const ehPositivo = m.quantidade > 0;
-                  return (
-                    <tr key={m.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                      <td style={{ padding: '8px 6px' }}>{formatarData(m.criadoEm)}</td>
-                      <td style={{ padding: '8px 6px' }}>{m.origem === 'pack' ? 'Pack' : 'Plano'}</td>
-                      <td style={{ padding: '8px 6px' }}>{m.tipo}</td>
-                      <td
-                        style={{
-                          padding: '8px 6px',
-                          textAlign: 'right',
-                          fontWeight: 700,
-                          color: ehPositivo ? '#176843' : '#B42338',
-                        }}
-                      >
-                        {ehPositivo ? `+${m.quantidade}` : m.quantidade}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+              ))}</tbody>
             </table>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* 4. Comprar Pack de Creditos */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: 6 }}>Comprar pack de créditos</h2>
-        <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: 16 }}>
-          Adquira pacotes de créditos avulsos que não expiram no fim do ciclo mensal.
-        </p>
-
-        {cobrancaPack ? (
-          <div
-            style={{
-              padding: 16,
-              borderRadius: 'var(--radius-control)',
-              backgroundColor: 'var(--surface-subtle)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            {cobrancaPack.status === 'paga' ? (
-              <div className="alert-success" style={{ margin: 0, textAlign: 'center' }}>
-                Créditos adicionados com sucesso ao seu saldo.
-              </div>
-            ) : (
-              <div>
-                <p style={{ fontSize: '0.875rem', textAlign: 'center', marginBottom: 12 }}>
-                  Pague com Pix para receber seus créditos imediatamente.
-                </p>
-
-                {cobrancaPack.brCodeImagemBase64 && (
-                  <div
-                    style={{
-                      maxWidth: 180,
-                      margin: '0 auto 12px auto',
-                      backgroundColor: '#FFFFFF',
-                      padding: 10,
-                      borderRadius: 8,
-                      border: '1px solid var(--border)',
-                    }}
-                  >
-                    <img
-                      src={
-                        cobrancaPack.brCodeImagemBase64.startsWith('data:')
-                          ? cobrancaPack.brCodeImagemBase64
-                          : `data:image/png;base64,${cobrancaPack.brCodeImagemBase64}`
-                      }
-                      alt="QR Code do Pix"
-                      width={160}
-                      height={160}
-                      style={{ maxWidth: '100%', height: 'auto', display: 'block' }}
-                    />
-                  </div>
-                )}
-
-                {cobrancaPack.brCode && (
-                  <div style={{ marginBottom: 12 }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-block"
-                      style={{ fontSize: '0.875rem' }}
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(cobrancaPack.brCode!);
-                          setCopiadoPack(true);
-                          setTimeout(() => setCopiadoPack(false), 3000);
-                        } catch {}
-                      }}
-                    >
-                      {copiadoPack ? 'Código Pix copiado!' : 'Copiar código Pix'}
-                    </button>
-                  </div>
-                )}
-
-                {props.ehModoTeste && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-block"
-                    style={{ fontSize: '0.8125rem', marginTop: 8 }}
-                    disabled={carregando}
-                    onClick={handleSimularPagamentoPack}
-                  >
-                    Simular pagamento do pack
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  style={{
-                    display: 'block',
-                    margin: '12px auto 0 auto',
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--muted)',
-                    fontSize: '0.8125rem',
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => setCobrancaPack(null)}
-                >
-                  Voltar para lista de packs
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div>
-            <div style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch', marginBottom: 16 }}>
-              <table
-                style={{
-                  width: '100%',
-                  borderCollapse: 'collapse',
-                  fontSize: '0.875rem',
-                  textAlign: 'left',
-                }}
-              >
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Créditos</th>
-                    <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Valor</th>
-                    <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Desconto</th>
-                    <th style={{ padding: '8px 6px', textAlign: 'right' }}>Escolher</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PACKS.map((pk) => (
-                    <tr
-                      key={pk.quantidade}
-                      style={{
-                        borderBottom: '1px solid var(--border)',
-                        backgroundColor:
-                          packSelecionado === pk.quantidade ? 'var(--surface-subtle)' : 'transparent',
-                      }}
-                    >
-                      <td style={{ padding: '8px 6px', fontWeight: 600 }}>
-                        {pk.quantidade} {pk.quantidade === 1 ? 'crédito' : 'créditos'}
-                      </td>
-                      <td style={{ padding: '8px 6px' }}>{formatarMoeda(pk.precoCentavos)}</td>
-                      <td style={{ padding: '8px 6px', color: 'var(--muted)' }}>{pk.desconto}</td>
-                      <td style={{ padding: '8px 6px', textAlign: 'right' }}>
-                        <input
-                          type="radio"
-                          name="pack_escolhido"
-                          checked={packSelecionado === pk.quantidade}
-                          onChange={() => setPackSelecionado(pk.quantidade)}
-                          aria-label={`Pacote de ${pk.quantidade} ${pk.quantidade === 1 ? 'crédito' : 'créditos'}`}
-                          style={{ cursor: 'pointer' }}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <section className="card pn-pilha">
+        <h2>Cancelar o plano</h2>
+        <p className="text-muted">{props.textoPoliticaReembolso}</p>
+        <div className="pn-linha">
+          {statusAssinatura === 'ativa' && (
+            <button type="button" className="btn btn-secondary btn-cancelar" disabled={carregando} onClick={handleCancelar}>Cancelar no fim do ciclo</button>
+          )}
+          <Link href={props.urlReembolso}>Regra de reembolso</Link>
+          {reembolsoElegivel && !mostrarModalReembolso && (
+            <button type="button" className="btn btn-secondary" onClick={() => setMostrarModalReembolso(true)}>Pedir reembolso</button>
+          )}
+        </div>
+        {reembolsoElegivel && mostrarModalReembolso && (
+          <form onSubmit={handlePedirReembolso} className="pn-pilha">
+            <div className="form-group">
+              <label htmlFor="motivo-reembolso">Motivo da solicitação de reembolso</label>
+              <textarea id="motivo-reembolso" rows={3} value={motivoReembolso} onChange={(e) => setMotivoReembolso(e.target.value)} required />
             </div>
-
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              disabled={carregando}
-              onClick={handleComprarPack}
-            >
-              {carregando ? 'Gerando Pix...' : `Comprar pack de ${packSelecionado} créditos com Pix`}
-            </button>
-          </div>
+            <div className="pn-linha">
+              <button type="button" className="btn btn-secondary" onClick={() => setMostrarModalReembolso(false)} disabled={carregando}>Cancelar pedido</button>
+              <button type="submit" className="btn btn-primary" disabled={carregando}>{carregando ? 'Enviando...' : 'Confirmar pedido'}</button>
+            </div>
+          </form>
         )}
-      </div>
-
-      {/* 5. Historico de Cobrancas */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: 6 }}>Histórico de cobranças</h2>
-        <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: 16 }}>
-          Cobranças emitidas para mensalidades e compra de pacotes.
-        </p>
-
-        {cobrancas.length === 0 ? (
-          <p style={{ fontSize: '0.875rem', color: 'var(--muted)', margin: 0 }}>
-            Nenhuma cobrança registrada.
-          </p>
-        ) : (
-          <div style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                fontSize: '0.8125rem',
-                textAlign: 'left',
-              }}
-            >
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Data</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Tipo</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Forma</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)' }}>Valor</th>
-                  <th style={{ padding: '8px 6px', color: 'var(--muted)', textAlign: 'right' }}>
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {cobrancas.map((c) => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '8px 6px' }}>{formatarData(c.criadoEm)}</td>
-                    <td style={{ padding: '8px 6px' }}>
-                      {c.tipo === 'mensalidade' ? 'Mensalidade' : 'Pack de créditos'}
-                    </td>
-                    <td style={{ padding: '8px 6px', textTransform: 'capitalize' }}>{c.forma}</td>
-                    <td style={{ padding: '8px 6px' }}>{formatarMoeda(c.valorCentavos)}</td>
-                    <td style={{ padding: '8px 6px', textAlign: 'right' }}>
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '2px 6px',
-                          borderRadius: 4,
-                          backgroundColor: c.status === 'paga' ? '#E8F5EE' : '#FFF4DC',
-                          color: c.status === 'paga' ? '#176843' : '#855600',
-                        }}
-                      >
-                        {c.status === 'paga' ? 'Paga' : c.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* 6. Politica de Reembolso */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: '1.25rem', marginBottom: 8 }}>Política de reembolso</h2>
-        <p style={{ fontSize: '0.9375rem', color: 'var(--text)', lineHeight: 1.5, marginBottom: 16 }}>
-          {props.textoPoliticaReembolso}
-        </p>
-
-        {reembolsoElegivel && (
-          <div>
-            {!mostrarModalReembolso ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '0.875rem' }}
-                onClick={() => setMostrarModalReembolso(true)}
-              >
-                Pedir reembolso
-              </button>
-            ) : (
-              <form
-                onSubmit={handlePedirReembolso}
-                style={{
-                  padding: 14,
-                  backgroundColor: 'var(--surface-subtle)',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--border)',
-                }}
-              >
-                <label
-                  htmlFor="motivo-reembolso"
-                  style={{ display: 'block', fontSize: '0.875rem', marginBottom: 6 }}
-                >
-                  Motivo da solicitação de reembolso:
-                </label>
-                <textarea
-                  id="motivo-reembolso"
-                  rows={3}
-                  value={motivoReembolso}
-                  onChange={(e) => setMotivoReembolso(e.target.value)}
-                  placeholder="Descreva o motivo da sua solicitação..."
-                  style={{ width: '100%', marginBottom: 12 }}
-                  required
-                />
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.8125rem' }}
-                    onClick={() => setMostrarModalReembolso(false)}
-                    disabled={carregando}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                    style={{ fontSize: '0.8125rem' }}
-                    disabled={carregando}
-                  >
-                    {carregando ? 'Enviando...' : 'Confirmar pedido'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        )}
-
         {pedidosReembolso.length > 0 && (
-          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '0.9375rem', marginBottom: 8 }}>Solicitações de reembolso</h3>
-            {pedidosReembolso.map((p) => (
-              <div
-                key={p.id}
-                style={{
-                  fontSize: '0.8125rem',
-                  padding: '8px 10px',
-                  backgroundColor: 'var(--surface-subtle)',
-                  borderRadius: 'var(--radius-control)',
-                  marginBottom: 6,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <span>{formatarData(p.criadoEm)}</span>
-                  <strong style={{ textTransform: 'capitalize' }}>{p.status}</strong>
-                </div>
-                <p style={{ margin: 0, color: 'var(--muted)' }}>{p.motivo}</p>
-              </div>
-            ))}
+          <div>
+            <h3>Solicitações de reembolso</h3>
+            <ul>{pedidosReembolso.map((p) => <li key={p.id}>{formatarData(p.criadoEm)}: {ROTULO_REEMBOLSO[p.status] ?? p.status}, {p.motivo}</li>)}</ul>
           </div>
         )}
-      </div>
+      </section>
+
+      <section className="card pn-pilha">
+        <h2>Créditos de 3D</h2>
+        <p>Saldo: <strong>{saldo.total}</strong> ({saldo.boasVindas} de boas-vindas e {saldo.pack} comprados).</p>
+        {props.acesso === 'liberado' && <Link href="/painel/creditos" className="btn btn-secondary">Ver lotes e histórico de créditos</Link>}
+        {props.extrato.length > 0 && (
+          <details>
+            <summary>Extrato recente</summary>
+            <ul>{props.extrato.map((m) => <li key={m.id}>{formatarData(m.criadoEm)}: {m.quantidade > 0 ? '+' : ''}{m.quantidade} {m.quantidade === 1 || m.quantidade === -1 ? 'crédito' : 'créditos'} ({ROTULO_MOVIMENTO[m.tipo] ?? m.tipo})</li>)}</ul>
+          </details>
+        )}
+        {cobrancaPack ? (
+          cobrancaPack.status === 'paga' ? (
+            <p>Créditos adicionados ao saldo. <button type="button" className="btn btn-secondary" onClick={() => setCobrancaPack(null)}>Comprar outro pacote</button></p>
+          ) : (
+            <div className="pn-pilha">
+              <h3>Pague o pacote com Pix</h3>
+              {cobrancaPack.brCodeImagemBase64 && <img className="pn-qr" alt="QR Code do Pix" width={160} height={160} src={cobrancaPack.brCodeImagemBase64.startsWith('data:') ? cobrancaPack.brCodeImagemBase64 : `data:image/png;base64,${cobrancaPack.brCodeImagemBase64}`} />}
+              <div className="pn-linha">
+                {cobrancaPack.brCode && <button type="button" className="btn btn-secondary" onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(cobrancaPack.brCode!);
+                    setCopiadoPack(true);
+                    setTimeout(() => setCopiadoPack(false), 3000);
+                  } catch {
+                    setAviso({ tipo: 'erro', texto: 'Não foi possível copiar o código Pix.' });
+                  }
+                }}>{copiadoPack ? 'Código Pix copiado!' : 'Copiar código Pix'}</button>}
+                {props.ehModoTeste && <button type="button" className="btn btn-secondary" disabled={carregando} onClick={handleSimularPagamentoPack}>Simular pagamento do pacote</button>}
+                <button type="button" className="btn btn-secondary" disabled={carregando} onClick={() => setCobrancaPack(null)}>Escolher outro pacote</button>
+              </div>
+            </div>
+          )
+        ) : (
+          <div className="pn-pilha">
+            <div className="form-group">
+              <label htmlFor="pacote-creditos">Pacote de créditos</label>
+              <select id="pacote-creditos" value={packSelecionado} onChange={(e) => setPackSelecionado(Number(e.target.value))}>
+                {LISTA_PACKS_CREDITOS.map((p) => <option key={p.quantidade} value={p.quantidade}>{p.quantidade} {p.quantidade === 1 ? 'crédito' : 'créditos'} por {formatarMoeda(p.precoCentavos)}</option>)}
+              </select>
+            </div>
+            <button type="button" className="btn btn-primary" disabled={carregando} onClick={handleComprarPack}>{carregando ? 'Processando...' : 'Comprar pacote com Pix'}</button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

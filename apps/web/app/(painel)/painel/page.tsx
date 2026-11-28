@@ -1,160 +1,84 @@
 import React from 'react';
 import Link from 'next/link';
-import { obterSessao } from '@/lib/sessao';
-import { lojaDoUsuario, contarProdutos, listarProdutos, listarCadastros } from '@provotica/db';
-import { primeirosPassos, type ResultadoPrimeirosPassos } from '@provotica/shared';
+import { redirect } from 'next/navigation';
+import { exigirSessao } from '@/lib/sessao';
+import { indicadoresDaLoja, lojaDoUsuario, listarProdutos, listarCadastros } from '@provotica/db';
+import { primeirosPassos, urlCatalogo } from '@provotica/shared';
 import { obterAcessoDaLoja } from '@/lib/billing';
 import { PrimeirosPassos } from './primeiros-passos';
-import { limiteArmacoes } from '@provotica/billing';
+import { PLANOS } from '@provotica/billing';
 import { obterArmazenamento, formatarProdutoResumo } from '@/lib/produtos-api';
-import { ProdutosLista, ProdutoItem } from './produtos-lista';
+import { ProdutosLista } from './produtos-lista';
+import './painel-paginas.css';
 
 export default async function PainelPage() {
-  const sessao = await obterSessao();
-  if (!sessao) {
-    return null;
-  }
+  const sessao = await exigirSessao();
   const loja = await lojaDoUsuario(sessao.usuario.id);
+  if (!loja) redirect('/cadastro');
 
-  let produtosFormatados: ProdutoItem[] = [];
-  let limite: number | null = 20;
-  let totalProdutos = 0;
-  let passos: ResultadoPrimeirosPassos | null = null;
+  const [produtos, cadastros, { acesso }, indicadores] = await Promise.all([
+    listarProdutos(loja.id),
+    listarCadastros(loja.id),
+    obterAcessoDaLoja(loja.id),
+    indicadoresDaLoja(loja.id, 7),
+  ]);
+  const plano = PLANOS[loja.plano ?? 'vitrine'] ?? PLANOS.vitrine;
+  const passos = primeirosPassos({ planoAtivo: acesso === 'liberado', cadastros });
+  const com3d = produtos.filter((produto) => produto.temGlb).length;
+  const { provasCamera, provasFoto, cliquesQueroEste } = indicadores.totais;
+  const catalogo = urlCatalogo(loja.slug);
+  const armazenamento = obterArmazenamento();
 
-  if (loja) {
-    const planoId = loja.plano || 'vitrine';
-    limite = limiteArmacoes(planoId);
-
-    const [total, lista, cadastros, { acesso }] = await Promise.all([
-      contarProdutos(loja.id),
-      listarProdutos(loja.id),
-      listarCadastros(loja.id),
-      obterAcessoDaLoja(loja.id),
-    ]);
-    totalProdutos = total;
-    passos = primeirosPassos({ planoAtivo: acesso === 'liberado', cadastros });
-
-    const armazenamento = obterArmazenamento();
-    produtosFormatados = lista.map((p) => {
-      const f = formatarProdutoResumo(p, armazenamento);
-      return {
-        id: f.id,
-        marca: f.marca,
-        nome: f.nome,
-        tipo: f.tipo,
-        publico: f.publico,
-        precoCentavos: f.precoCentavos ?? (p as any).preco_centavos ?? null,
-        urlFotoFrente: f.urlFotoFrente ?? null,
-        temGlb: Boolean(f.temGlb ?? (p as any).tem_glb),
-        criadoEm: f.criadoEm ?? (p as any).criado_em,
-      };
-    });
-  }
+  const numeros = [
+    { rotulo: 'Saldo de créditos de 3D', valor: indicadores.uso.saldoCreditos, detalhe: '1 crédito por armação' },
+    { rotulo: 'Armações na loja', valor: produtos.length, detalhe: `${com3d} com 3D, ${produtos.length - com3d} sem 3D` },
+    { rotulo: 'Provas virtuais', valor: provasCamera + provasFoto, detalhe: 'Últimos 7 dias' },
+    { rotulo: 'Cliques no WhatsApp', valor: cliquesQueroEste, detalhe: 'Últimos 7 dias' },
+  ];
 
   return (
-    <div style={{ maxWidth: 1040, margin: '0 auto', width: '100%' }}>
-
-      {!loja ? (
-        <section className="card" style={{ textAlign: 'center', padding: '36px 20px' }}>
-          <h2>Nenhuma ótica cadastrada</h2>
-          <p className="text-muted" style={{ marginBottom: 24 }}>
-            Esta conta ainda não possui uma ótica vinculada.
-          </p>
-          <Link href="/cadastro" className="btn btn-primary">
-            Cadastrar Ótica
-          </Link>
-        </section>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-          {passos && !passos.completo ? <PrimeirosPassos resultado={passos} /> : null}
-          {/* Card com Informacoes da Loja (mantido do original) */}
-          <section className="card form-stack">
-            <div>
-              <span
-                className="text-muted"
-                style={{
-                  fontSize: '0.8125rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  fontWeight: 700,
-                }}
-              >
-                Nome da Ótica
-              </span>
-              <h1 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '4px 0 0 0' }}>
-                {loja.nome}
-              </h1>
-            </div>
-
-            <div>
-              <span
-                className="text-muted"
-                style={{
-                  fontSize: '0.8125rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  fontWeight: 700,
-                }}
-              >
-                Endereço do Catálogo
-              </span>
-              <div
-                style={{
-                  marginTop: 4,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <a
-                  href={`http://${loja.slug}.localhost:3000`}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    fontWeight: 600,
-                    fontSize: '1.05rem',
-                    wordBreak: 'break-all',
-                  }}
-                >
-                  http://{loja.slug}.localhost:3000
-                </a>
-                <Link
-                  href="/painel/endereco"
-                  className="text-muted"
-                  style={{ fontSize: '0.875rem' }}
-                >
-                  Trocar endereço
-                </Link>
-              </div>
-            </div>
-
-            <div>
-              <span
-                className="text-muted"
-                style={{
-                  fontSize: '0.8125rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  fontWeight: 700,
-                }}
-              >
-                Plano Atual
-              </span>
-              <div style={{ fontSize: '1.05rem', fontWeight: 600, marginTop: 4 }}>
-                Plano {loja.plano ? loja.plano.charAt(0).toUpperCase() + loja.plano.slice(1) : 'Essencial'}
-              </div>
-            </div>
-          </section>
-
-          {/* Secao de Produtos com Lista, Contagem e Botao Adicionar oculos */}
-          <ProdutosLista
-            produtosIniciais={produtosFormatados}
-            limite={limite}
-            contagemInicial={totalProdutos}
-          />
+    <div className="pn-pagina">
+      <header className="pn-linha pn-espalhar">
+        <div>
+          <h1>Olá, {loja.nome}</h1>
+          <p className="text-muted">Veja como está sua loja hoje.</p>
         </div>
-      )}
+        <div className="pn-linha">
+          <a href={catalogo} target="_blank" rel="noreferrer" className="btn btn-secondary">Ver minha loja</a>
+          <Link href="/painel/armacoes" className="btn btn-primary">Cadastrar armação</Link>
+        </div>
+      </header>
+
+      <dl className="pn-grade pn-grade-numeros">
+        {numeros.map(({ rotulo, valor, detalhe }) => (
+          <div key={rotulo} className="card pn-numero">
+            <dt>{rotulo}</dt>
+            <dd>{valor.toLocaleString('pt-BR')}</dd>
+            <small>{detalhe}</small>
+          </div>
+        ))}
+      </dl>
+
+      <div className={passos.completo ? undefined : 'pn-grade pn-grade-dupla'}>
+        {!passos.completo && <PrimeirosPassos resultado={passos} />}
+        <div className={passos.completo ? 'pn-grade pn-grade-dupla' : 'pn-pilha'}>
+          <section className="card pn-destaque pn-pilha">
+            <h2>Créditos de 3D</h2>
+            <p>Cada armação gerada em 3D usa 1 crédito.</p>
+            <Link href="/painel/creditos" className="btn pn-btn-lima">Ver créditos</Link>
+          </section>
+          <section className="card pn-pilha">
+            <h2>Plano {plano.nome}</h2>
+            <p className="text-muted">Armações ilimitadas e provador virtual incluído.</p>
+            <Link href="/painel/plano-e-cobranca" className="btn btn-primary">Ver plano e cobrança</Link>
+          </section>
+        </div>
+      </div>
+
+      <ProdutosLista produtosIniciais={produtos.map((produto) => {
+        const { id, marca, nome, precoCentavos, urlFotoFrente, temGlb } = formatarProdutoResumo(produto, armazenamento);
+        return { id, marca, nome, precoCentavos, urlFotoFrente, temGlb };
+      })} />
     </div>
   );
 }
