@@ -346,7 +346,8 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
     const temProgressBar = await page.evaluate(() => {
       return !!document.querySelector('[role="progressbar"]');
     });
-    expect(temProgressBar, 'Barra de progresso de uso do plano deve estar presente').toBe(true);
+    expect(temProgressBar, 'Plano sem limite não deve mostrar uma barra de capacidade').toBe(false);
+    expect(conteudo).toContain('sem limite');
 
     // 8. Teste de interacao com seletor de periodo: clica no botao de 7 dias
     const clicou7dias = await page.evaluate(() => {

@@ -1,0 +1,8 @@
+.pn-periodos .btn{border-radius:999px}
+.pn-ranking{min-width:0;table-layout:fixed}
+.pn-ranking :is(th,td){overflow-wrap:anywhere}
+.pn-ranking thead th:first-child{width:46%}
+.pn-ranking tbody th{font-size:inherit;color:var(--text)}
+.pn-indicadores li{overflow-wrap:anywhere}
+.pn-indicadores footer{text-align:center;font-size:13px;border-top:1px solid var(--border);padding-top:16px}
+@media(max-width:460px){.pn-ranking :is(th,td){padding:8px 4px}.pn-ranking td{font-size:14px}}
