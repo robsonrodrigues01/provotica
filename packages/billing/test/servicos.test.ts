@@ -513,6 +513,54 @@ describe("Serviços de Cobrança Provótica (@provotica/billing)", () => {
     );
   });
 
+  it("ativa o plano anual por 12 meses ao pagar o Pix e não emite renovação no mês seguinte", async () => {
+    agoraDate = new Date("2028-02-29T13:00:00Z");
+    const cont = await contratarAssinatura(deps, {
+      lojaId: "loja_anual", planoId: "vitrine_anual", forma: "pix",
+      cliente: { nome: "Loja de teste", email: "anual@example.test" },
+    });
+    if (cont.tipo !== "pix") throw new Error("esperava pix");
+    expect(cont.cobranca.valorCentavos).toBe(129900);
+    const evento = gateway.emitirEvento("pix_pago", { cobrancaId: cont.cobranca.gatewayId! });
+    expect((await processarWebhook(deps, evento)).status).toBe(200);
+
+    const assinatura = await repo.assinaturaDaLoja("loja_anual");
+    expect(assinatura?.periodoFim).toEqual(new Date("2029-02-28T13:00:00Z"));
+    expect(assinatura?.proximaCobrancaEm).toEqual(assinatura?.periodoFim);
+    expect((await gerarPixMensal(deps, new Date("2028-03-28T13:00:00Z"))).geradas).toBe(0);
+
+    agoraDate = new Date("2029-02-23T13:00:00Z");
+    expect((await gerarPixMensal(deps)).geradas).toBe(1);
+    const renovacao = (await repo.cobrancasDaLoja("loja_anual")).find((c) => c.tipo === "mensalidade_pix");
+    expect(renovacao?.valorCentavos).toBe(129900);
+    const pago = gateway.emitirEvento("pix_pago", { cobrancaId: renovacao?.gatewayId });
+    expect((await processarWebhook(deps, pago)).status).toBe(200);
+    expect((await repo.assinaturaDaLoja("loja_anual"))?.periodoFim).toEqual(new Date("2030-02-28T13:00:00Z"));
+
+    agoraDate = new Date("2029-03-05T13:00:00Z");
+    const repetido = gateway.emitirEvento("pix_pago", { cobrancaId: renovacao?.gatewayId });
+    expect((await processarWebhook(deps, repetido)).status).toBe(200);
+    expect((await repo.assinaturaDaLoja("loja_anual"))?.periodoFim).toEqual(new Date("2030-02-28T13:00:00Z"));
+  });
+
+  it("ativa e renova o plano anual por 12 meses no cartão", async () => {
+    await repo.salvarAssinatura({
+      lojaId: "loja_cartao_anual",
+      planoId: "vitrine_anual",
+      formaPagamento: "cartao",
+      status: "aguardando_pagamento",
+      gatewayAssinaturaId: "subs_anual_teste",
+    });
+    const adesao = gateway.emitirEvento("assinatura_ativada", { assinaturaId: "subs_anual_teste" });
+    expect((await processarWebhook(deps, adesao)).status).toBe(200);
+    expect((await repo.assinaturaDaLoja("loja_cartao_anual"))?.periodoFim).toEqual(new Date("2027-10-19T13:00:00Z"));
+
+    agoraDate = new Date("2027-10-19T13:00:00Z");
+    const renovacao = gateway.emitirEvento("assinatura_renovada", { assinaturaId: "subs_anual_teste" });
+    expect((await processarWebhook(deps, renovacao)).status).toBe(200);
+    expect((await repo.assinaturaDaLoja("loja_cartao_anual"))?.periodoFim).toEqual(new Date("2028-10-19T13:00:00Z"));
+  });
+
   it("3. Webhook repetido não duplica créditos (idempotência estrita)", async () => {
     const cont = await contratarAssinatura(deps, {
       lojaId: "loja_3",

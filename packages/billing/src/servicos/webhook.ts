@@ -132,8 +132,8 @@ export async function processarWebhook(
             !assinatura.primeiraCobrancaPagaEm || !assinatura.creditosPlanoEntregues;
           const periodoInicio = primeiraVez ? agora : (assinatura.periodoInicio ?? agora);
           const periodoFim = primeiraVez
-            ? proximoPeriodo(periodoInicio, "cartao")
-            : (assinatura.periodoFim ?? proximoPeriodo(periodoInicio, "cartao"));
+            ? proximoPeriodo(periodoInicio, assinatura.planoId)
+            : (assinatura.periodoFim ?? proximoPeriodo(periodoInicio, assinatura.planoId));
 
           await deps.repo.atualizarAssinatura(lojaId, {
             status: "ativa",
@@ -187,7 +187,7 @@ export async function processarWebhook(
             const periodoInicio = assinatura.periodoFim
               ? new Date(assinatura.periodoFim)
               : agora;
-            const periodoFim = proximoPeriodo(periodoInicio, "cartao");
+            const periodoFim = proximoPeriodo(periodoInicio, assinatura.planoId);
 
             // Restaura caso estivesse em atraso e estende periodo
             await deps.repo.atualizarAssinatura(assinatura.lojaId, {
@@ -308,8 +308,12 @@ export async function processarWebhook(
           if (cobranca.tipo === "assinatura" || cobranca.tipo === "mensalidade_pix") {
             const assinatura = await deps.repo.assinaturaDaLoja(cobranca.lojaId);
             if (assinatura) {
-              const periodoInicio = agora;
-              const periodoFim = proximoPeriodo(periodoInicio, "pix");
+              const pagaEm = cobranca.pagaEm ? new Date(cobranca.pagaEm) : agora;
+              const vencimento = cobranca.tipo === "mensalidade_pix" && cobranca.vencimentoEm
+                ? new Date(cobranca.vencimentoEm)
+                : null;
+              const periodoInicio = vencimento && vencimento > pagaEm ? vencimento : pagaEm;
+              const periodoFim = proximoPeriodo(periodoInicio, cobranca.planoId ?? assinatura.planoId);
               const primeiraVez =
                 !assinatura.primeiraCobrancaPagaEm ||
                 !assinatura.creditosPlanoEntregues;
