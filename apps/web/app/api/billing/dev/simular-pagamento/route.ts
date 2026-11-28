@@ -37,28 +37,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Chama gateway.simularPagamentoPix se for GatewaySimulado
-    const gw = deps.gateway as any;
-    if (typeof gw.simularPagamentoPix === 'function') {
-      const idOuGatewayId = cobranca.gatewayId || cobranca.id;
-      await gw.simularPagamentoPix(idOuGatewayId);
+    if (cobranca.status === 'paga') {
+      return NextResponse.json({ sucesso: true, cobranca });
     }
+    const gatewayId = cobranca.gatewayId || cobranca.id;
+    await deps.gateway.simularPagamentoPix(gatewayId);
 
     // Consulta status atualizado no gateway para reconciliar
-    const consultaGw = await deps.gateway.consultarCobranca(
-      cobranca.gatewayId || cobranca.id
-    );
+    const consultaGw = await deps.gateway.consultarCobranca(gatewayId);
+    if (consultaGw.status !== 'PAID') {
+      return NextResponse.json({ erro: 'pagamento_nao_confirmado' }, { status: 409 });
+    }
 
     // Envia evento sintetico de reconciliacao para o MESMO processarWebhook
     const idEvento = `sim_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const payloadEvento = {
       id: idEvento,
-      event: 'billing.paid',
+      event: 'transparent.completed',
       apiVersion: 2,
       devMode: true,
       data: {
-        id: cobranca.gatewayId || cobranca.id,
-        status: consultaGw.status === 'paga' ? 'PAID' : 'PENDING',
+        id: gatewayId,
+        status: 'PAID',
         amount: cobranca.valorCentavos,
         paidAt: new Date().toISOString(),
       },
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     const searchParams = new URLSearchParams();
     searchParams.set('webhookSecret', segredo);
 
-    await processarWebhook(deps, {
+    const resultado = await processarWebhook(deps, {
       corpoCru,
       headers: {
         'x-webhook-signature': assinaturaHmac,
@@ -89,6 +89,9 @@ export async function POST(request: NextRequest) {
     });
 
     const cobrancaAtualizada = await deps.repo.buscarCobrancaPorId(cobrancaId);
+    if (resultado.status !== 200 || cobrancaAtualizada?.status !== 'paga') {
+      return NextResponse.json({ erro: 'pagamento_nao_confirmado' }, { status: 409 });
+    }
 
     return NextResponse.json(
       {

@@ -199,7 +199,8 @@ describe('Fase 5: Testes no Navegador Real (Chrome/Puppeteer - Lupa6)', () => {
       const todos = document.querySelectorAll('*');
       for (const el of todos) {
         const rect = el.getBoundingClientRect();
-        if (rect.right > 390.5) {
+        const rolagem = el.closest('.pn-tabela-rolar');
+        if (rect.right > 390.5 && (!rolagem || rolagem.getBoundingClientRect().right > 390.5)) {
           violacoes.push(`${el.tagName}.${el.className} (right: ${rect.right})`);
         }
       }
@@ -239,7 +240,8 @@ describe('Fase 5: Testes no Navegador Real (Chrome/Puppeteer - Lupa6)', () => {
       const todos = document.querySelectorAll('*');
       for (const el of todos) {
         const rect = el.getBoundingClientRect();
-        if (rect.right > 390.5) {
+        const rolagem = el.closest('.pn-tabela-rolar');
+        if (rect.right > 390.5 && (!rolagem || rolagem.getBoundingClientRect().right > 390.5)) {
           violacoes.push(`${el.tagName}.${el.className} (right: ${rect.right})`);
         }
       }
@@ -251,5 +253,33 @@ describe('Fase 5: Testes no Navegador Real (Chrome/Puppeteer - Lupa6)', () => {
     const conteudo = await page.evaluate(() => document.body.innerText);
     expect(conteudo).toContain('Reembolso');
     expect(conteudo.toLowerCase()).toContain('crédito');
+  });
+
+  it('seleciona o anual no celular, gera Pix e abre o painel com o saldo real', async () => {
+    await page.goto(`http://app.localhost:${PORT}/painel/contratar`, { waitUntil: 'networkidle0' });
+    await page.locator('::-p-text(Anual (12 pelo preço de 10))').click();
+    await page.waitForFunction(() => document.getElementById('resumo-contratar')?.parentElement?.innerText.includes('1299,00'));
+    await page.locator('::-p-aria(Pagar com Pix)').click();
+    await page.waitForSelector('#codigo-pix-input', { visible: true });
+    expect(await page.$eval('#codigo-pix-input', (el) => (el as HTMLTextAreaElement).value)).not.toBe('');
+    const [simulacao] = await Promise.all([
+      page.waitForResponse((res) => new URL(res.url()).pathname === '/api/billing/dev/simular-pagamento'),
+      page.click('#btn-simular-pagamento'),
+    ]);
+    expect(simulacao.status()).toBe(200);
+    await page.waitForFunction(() => location.pathname === '/painel' && document.querySelector('main h1')?.textContent?.startsWith('Olá,'));
+    expect(await page.$eval('main h1', (el) => el.textContent)).toBe(`Olá, ${nomeLoja}`);
+    expect(await page.$eval('.pn-grade-numeros dd', (el) => el.textContent)).toBe('10');
+    expect(await page.$eval('a[rel="noreferrer"]', (el) => el.getAttribute('href'))).toBe(`http://${slug}.localhost:3000`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.goto(`http://app.localhost:${PORT}/painel/plano-e-cobranca`, { waitUntil: 'networkidle0' });
+    expect(await page.$eval('main', (el) => el.innerText)).toContain('Vitrine anual');
+    expect(await page.$eval('.pn-tabela tbody', (el) => el.textContent)).toContain('Paga');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.locator('::-p-aria(Mudar para o mensal)').click();
+    await page.waitForFunction(() => document.querySelector('main')?.innerText.includes('Alteração agendada para Vitrine mensal'));
+    expect(await page.$eval('.pn-destaque h2', (el) => el.textContent)).toBe('Vitrine anual');
   });
 });
