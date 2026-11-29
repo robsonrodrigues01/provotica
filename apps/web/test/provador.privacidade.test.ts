@@ -611,8 +611,11 @@ describe('Provador Virtual - Testes Adversariais de Privacidade (Lupa5)', () => 
       // (c) As únicas requisições do provador são GET de /tryon/face_landmarker.task, /tryon/wasm/*, scripts/fontes do Next e GLB (e blob: local para download)
       for (const r of browserRequests) {
         const url = r.url;
+        const logoLocal = url === `http://${slug}.localhost:${PORT}/logo-provotica.png`
+          && r.method === 'GET' && !r.postData;
         const isStaticOrApp =
           url.startsWith('blob:') ||
+          logoLocal ||
           url.includes('/_next/') ||
           url.includes('/tryon/') ||
           url.includes('/api/arquivos/') ||

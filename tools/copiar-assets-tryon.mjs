@@ -52,17 +52,19 @@ const MODELO_CABELO = {
   sha256: 'c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0',
 };
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-try {
-  if (!existsSync(MODELO_CABELO.arquivo) || sha256(readFileSync(MODELO_CABELO.arquivo)) !== MODELO_CABELO.sha256) {
-    const resposta = await fetch(MODELO_CABELO.url);
-    if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
-    const dados = Buffer.from(await resposta.arrayBuffer());
-    if (sha256(dados) !== MODELO_CABELO.sha256) throw new Error('SHA-256 diferente do esperado');
-    writeFileSync(MODELO_CABELO.arquivo, dados);
-    console.log('Modelo de cabelo baixado (' + Math.round(dados.length / 1048576) + ' MB)');
-  } else {
-    console.log('Modelo de cabelo ja presente e conferido');
+if (!process.argv.includes('--sem-modelo-cabelo')) {
+  try {
+    if (!existsSync(MODELO_CABELO.arquivo) || sha256(readFileSync(MODELO_CABELO.arquivo)) !== MODELO_CABELO.sha256) {
+      const resposta = await fetch(MODELO_CABELO.url);
+      if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+      const dados = Buffer.from(await resposta.arrayBuffer());
+      if (sha256(dados) !== MODELO_CABELO.sha256) throw new Error('SHA-256 diferente do esperado');
+      writeFileSync(MODELO_CABELO.arquivo, dados);
+      console.log('Modelo de cabelo baixado (' + Math.round(dados.length / 1048576) + ' MB)');
+    } else {
+      console.log('Modelo de cabelo ja presente e conferido');
+    }
+  } catch (erro) {
+    console.warn('Aviso: modelo de cabelo nao baixado (' + (erro instanceof Error ? erro.message : erro) + '). O provador segue sem o cabelo na frente.');
   }
-} catch (erro) {
-  console.warn('Aviso: modelo de cabelo nao baixado (' + (erro instanceof Error ? erro.message : erro) + '). O provador segue sem o cabelo na frente.');
 }

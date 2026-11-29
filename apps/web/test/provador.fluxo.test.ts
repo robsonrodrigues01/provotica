@@ -799,21 +799,25 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
       // Aguarda até 30 s para que o modelo processe os quadros da câmera sintética
       let detectou = false;
       let backendRegistrado = '';
+      let ultimoDiagnostico: unknown;
 
       const limiteMs = Date.now() + 30000;
       while (Date.now() < limiteMs) {
         const info = await page.evaluate(() => {
           const estado = (window as any).__provadorEstado;
           const diag = (window as any).__provadorDiag;
-          const textoDiag = document.body.textContent || '';
+          const video = document.querySelector<HTMLVideoElement>('.prv-palco video');
           return {
             temRosto: estado?.temRosto,
             fpsDeteccao: estado?.diag?.fpsDeteccao ?? diag?.fpsDeteccao ?? 0,
             backend: estado?.diag?.backend ?? diag?.backend ?? '',
-            textoDiag,
+            fase: estado?.fase,
+            erro: estado?.erro?.codigo,
+            video: video ? { pronto: video.readyState, largura: video.videoWidth, tempo: video.currentTime } : null,
           };
         });
 
+        ultimoDiagnostico = info;
         if (info.temRosto || info.fpsDeteccao > 0) {
           detectou = true;
           backendRegistrado = info.backend || 'detectado';
@@ -823,7 +827,7 @@ describe('Provador Virtual - Testes de Fluxo e Experiência do Usuário (Lupa5)'
       }
 
       // Requisito 7: teste DEVE FALHAR (não passar com expect(true)) se detecção não ocorrer
-      expect(detectou, 'Detecção facial deve estar ativa e identificar o rosto').toBe(true);
+      expect(detectou, `Detecção facial deve estar ativa e identificar o rosto: ${JSON.stringify(ultimoDiagnostico)}`).toBe(true);
       console.log(`[Lupa5] Detecção facial ativa com sucesso. Backend: ${backendRegistrado}`);
 
       // Requisito 7: conferir que o canvas tem dimensões maiores que o padrão (600x300)
