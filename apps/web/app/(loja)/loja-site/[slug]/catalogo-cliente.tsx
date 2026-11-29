@@ -18,9 +18,10 @@ import { registrarUmaVezPorAba } from '@/lib/rastreador';
 
 interface CatalogoClienteProps {
   catalogo: CatalogoPublicoComUrls;
+  prefixo: string;
 }
 
-export function CatalogoCliente({ catalogo }: CatalogoClienteProps) {
+export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
   const { favoritos } = useFavoritos(catalogo.loja.slug);
 
   const [q, setQ] = useState('');
@@ -443,7 +444,7 @@ export function CatalogoCliente({ catalogo }: CatalogoClienteProps) {
                 <article className="cat-card">
                   <div className="cat-card-midia">
                     <a
-                      href={`/p/${prod.id}`}
+                      href={`${prefixo}/p/${prod.id}`}
                       className="cat-card-link"
                       aria-label={`Ver detalhes de ${prod.marca} ${prod.nome}`}
                     >
@@ -472,7 +473,7 @@ export function CatalogoCliente({ catalogo }: CatalogoClienteProps) {
                     <span className="cat-card-marca">{prod.marca}</span>
                     <h2 className="cat-card-nome">
                       <a
-                        href={`/p/${prod.id}`}
+                        href={`${prefixo}/p/${prod.id}`}
                         style={{ textDecoration: 'none', color: 'inherit' }}
                       >
                         {prod.nome}

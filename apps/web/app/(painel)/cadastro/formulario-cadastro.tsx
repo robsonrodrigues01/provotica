@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-export function FormularioCadastro({ linksLegais }: {
+export function FormularioCadastro({ exemploEndereco, linksLegais }: {
+  exemploEndereco: string;
   linksLegais: { termos: string; privacidade: string; reembolso: string };
 }) {
   const router = useRouter();
@@ -141,19 +142,19 @@ export function FormularioCadastro({ linksLegais }: {
 
       <div className="field">
         <label className="lbl" htmlFor="slug">Endereço da loja</label>
-        <div className="slug-grupo">
+        <div>
           <input
             className="inp-real"
             id="slug"
             type="text"
             required
-            aria-describedby="slug-status"
+            aria-describedby="slug-exemplo slug-status"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
             placeholder="nome-da-otica"
           />
-          <span>.provotica.com.br</span>
         </div>
+        <span id="slug-exemplo" className="hint" style={{ overflowWrap: 'anywhere' }}>Exemplo: {exemploEndereco}</span>
         <span id="slug-status" className="hint" aria-live="polite" style={{ minHeight: 18 }}>
           {verificandoSlug ? (
             'Verificando disponibilidade...'

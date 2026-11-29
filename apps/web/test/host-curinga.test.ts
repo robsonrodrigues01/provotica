@@ -227,6 +227,13 @@ describe('Roteamento curinga e previa Vercel (host-curinga)', () => {
   });
 
   describe('Integracao com middleware em memoria', () => {
+    it('encaminha o catálogo público por caminho na Vercel sem usar parâmetros de prévia', () => {
+      const req = new NextRequest('https://provotica.vercel.app/lojas/otica-demo');
+      const res = middleware(req);
+      expect(res.headers.get('x-middleware-rewrite')).toBe('https://provotica.vercel.app/loja-site/otica-demo');
+      expect(res.headers.get('x-middleware-request-x-catalogo-prefixo')).toBe('/lojas/otica-demo');
+    });
+
     it('preserva o caminho do painel quando ele abre no mesmo host Vercel do site', () => {
       const req = new NextRequest('https://provotica.vercel.app/painel/contratar', {
         headers: { host: 'provotica.vercel.app' },
