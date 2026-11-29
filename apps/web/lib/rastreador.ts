@@ -4,6 +4,11 @@
 
 import type { TipoEvento } from './eventos-guarda';
 
+function lojaDoCaminho(): string | undefined {
+  if (!window.location.hostname.endsWith('.vercel.app')) return undefined;
+  return window.location.pathname.match(/^\/lojas\/([a-z0-9-]{3,50})(?:\/|$)/)?.[1];
+}
+
 export interface DadosEvento {
   produtoId?: string | null;
   termo?: string | null;
@@ -28,11 +33,13 @@ export function registrar(tipo: TipoEvento, dados?: DadosEvento): void {
     }
 
     const json = JSON.stringify(payload);
+    const slug = lojaDoCaminho();
+    const url = slug ? `/api/eventos/${slug}` : '/api/eventos';
 
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       try {
         const blob = new Blob([json], { type: 'application/json' });
-        const enviado = navigator.sendBeacon('/api/eventos', blob);
+        const enviado = navigator.sendBeacon(url, blob);
         if (enviado) {
           return;
         }
@@ -42,7 +49,7 @@ export function registrar(tipo: TipoEvento, dados?: DadosEvento): void {
     }
 
     if (typeof fetch === 'function') {
-      fetch('/api/eventos', {
+      fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: json,
@@ -69,7 +76,8 @@ export function registrarUmaVezPorAba(
     return;
   }
 
-  const storageChave = `pv_ev_${chave}`;
+  const slug = lojaDoCaminho();
+  const storageChave = slug ? `pv_ev_${slug}:${chave}` : `pv_ev_${chave}`;
 
   try {
     if (window.sessionStorage.getItem(storageChave)) {

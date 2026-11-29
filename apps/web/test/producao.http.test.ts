@@ -144,6 +144,14 @@ describe('Testes de Produção HTTP (Producao)', () => {
   });
 
   describe('Rotas especiais de producao (/robots.txt, /icon e 404)', () => {
+    it('mantém o destino do lojista no login quando painel e site compartilham o host Vercel', async () => {
+      const res = await requisitar('/painel/contratar', { host: 'provotica.vercel.app' });
+      expect(res.status).toBe(307);
+      const destino = new URL(res.headers.get('location') ?? '/', BASE_URL);
+      expect(destino.pathname).toBe('/entrar');
+      expect(destino.searchParams.get('proximo')).toBe('/painel/contratar');
+    });
+
     it('serve os arquivos locais do provador no servidor de testes', async () => {
       for (const caminho of [
         '/tryon/face_landmarker.task',

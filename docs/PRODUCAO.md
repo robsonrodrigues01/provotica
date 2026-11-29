@@ -41,6 +41,7 @@ Todas as variáveis devem ser cadastradas no painel da Vercel em:
 | `CRON_SECRET` | Senha de proteção da rota de rotina diária de cobrança `/api/cron/billing`. | Gerar uma chave alfanumérica segura de pelo menos 32 caracteres. | Sim | `cron_segredo_provotica_rotina_diaria_99` |
 | `RESEND_API_KEY` | Chave de envio de e-mails transacionais (avisos de vencimento, bloqueio e links de cobrança). | Painel do Resend (resend.com) > Menu "API Keys" > Botão "Create API Key" com permissão de envio. | Sim | `re_123456789_abcdefghijklmnopqrstuvwxyz` |
 | `EMAIL_FROM` | Nome e endereço de e-mail remetente que aparece para os donos de óticas. | Domínio validado no Resend (ex.: provotica.com.br). | Sim | `Provótica <avisos@provotica.com.br>` |
+| `CONTATO_EMAIL_DESTINO` | Caixa interna que recebe as mensagens de `/contato`. Sem esse valor, `EMAIL_FROM` verificado e a chave do Resend, o formulário fica desativado. Os limites por IP e por serviço são locais à instância; configure proteção ou cota global antes de abrir para grande volume. | Defina o e-mail de vendas aprovado na Vercel. Não publique chaves ou endereços de clientes. | Para ativar contato | `vendas@exemplo.com.br` |
 | `APP_URL_BASE` | Endereço web base do painel administrativo e autenticação. | Valor fixo oficial: `https://app.provotica.com.br`. | Sim | `https://app.provotica.com.br` |
 | `NEXT_PUBLIC_SITE_URL` | Endereço web público da página inicial de apresentação (marketing). | Valor fixo oficial: `https://provotica.com.br`. | Sim | `https://provotica.com.br` |
 | `BILLING_UF` | Sigla da unidade federativa para cálculo de feriados estaduais bancários. | Valor padrão: `SP`. | Sim | `SP` |
@@ -137,6 +138,10 @@ Como conferir e autorizar:
 ---
 
 ## 5. Configuração de DNS no Dia de Apontar o Domínio
+
+**Enquanto o domínio próprio não estiver no ar:** o site e o painel podem compartilhar o endereço público `https://provotica.vercel.app`. Sem endereços explícitos, o app usa `VERCEL_PROJECT_PRODUCTION_URL` como endereço provisório quando o valor é um host `*.vercel.app`. Se o projeto não expuser essa variável, configure `NEXT_PUBLIC_SITE_URL` e `NEXT_PUBLIC_APP_URL` com o endereço HTTPS provisório.
+
+Antes de liberar o painel ao público, confira a origem confiável no Neon Auth e `APP_URL_BASE` (retorno de cobrança) para o mesmo endereço. O site abre em `/` e o painel em `/painel`. Na Vercel, sem `NEXT_PUBLIC_DOMINIO_BASE` e com o host provisório detectado, o catálogo usa `/lojas/<slug>` e a armação usa `/lojas/<slug>/p/<id>`. O parâmetro `?loja=` continua restrito às prévias. Teste o catálogo, o retorno do detalhe, compartilhamento e uma visita nos indicadores antes de divulgar.
 
 No dia em que o domínio `provotica.com.br` for apontado para produção, devem ser configurados três registros de DNS no provedor onde o domínio foi registrado (por exemplo, Registro.br ou Cloudflare).
 

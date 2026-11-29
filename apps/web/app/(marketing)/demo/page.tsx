@@ -5,6 +5,7 @@ import { carregarCatalogo } from '@/lib/catalogo-publico';
 import { links } from '../_site/links';
 import { Pagina } from '../_site/moldura';
 import { DemoCliente, type ArmacaoDemo } from './demo-cliente';
+import { urlDaMidiaDemo } from './midia';
 
 export const metadata: Metadata = {
   title: 'Provador de demonstração',
@@ -19,15 +20,18 @@ const SLUG_LOJA_EXEMPLO = 'otica-demo';
 async function armacoesDaLojaExemplo(): Promise<ArmacaoDemo[]> {
   try {
     const catalogo = await carregarCatalogo(SLUG_LOJA_EXEMPLO);
-    return (catalogo?.produtos || [])
-      .filter((p) => Boolean(p.glbChave && p.urlGlb))
-      .map((p) => ({
+    const publicada = process.env.NODE_ENV === 'production';
+    return (catalogo?.produtos || []).flatMap((p) => {
+      const glbUrl = p.glbChave ? urlDaMidiaDemo(p.urlGlb, publicada) : undefined;
+      if (!glbUrl) return [];
+      return [{
         id: p.id,
         marca: p.marca,
         nome: p.nome,
-        glbUrl: p.urlGlb!,
-        fotoUrl: p.urlFotoFrente || undefined,
-      }));
+        glbUrl,
+        fotoUrl: urlDaMidiaDemo(p.urlFotoFrente, publicada),
+      }];
+    });
   } catch {
     return [];
   }

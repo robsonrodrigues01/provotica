@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next';
+import { urlSite } from '@provotica/shared';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://provotica.com.br').replace(/\/$/, '');
+  const siteUrl = urlSite();
   const dataAtual = new Date();
 
   return [

@@ -143,15 +143,15 @@ describe("Domínio de Cobrança (@provotica/billing)", () => {
       // Comecou em 31/01 -> clamped para 28/02 em 2026
       const fev28 = new Date("2026-02-28T15:00:00.000Z");
       // Ao calcular o proximo periodo com diaAncora = 31, deve voltar para 31 de marco
-      const marco31 = proximoPeriodo(fev28, "cartao", 31);
+      const marco31 = proximoPeriodo(fev28, "vitrine", 31);
       expect(marco31.toISOString()).toBe("2026-03-31T15:00:00.000Z");
 
       // E de 31 de marco para abril com diaAncora = 31 deve clampar em 30 de abril
-      const abril30 = proximoPeriodo(marco31, "cartao", 31);
+      const abril30 = proximoPeriodo(marco31, "vitrine", 31);
       expect(abril30.toISOString()).toBe("2026-04-30T15:00:00.000Z");
 
       // E de 30 de abril com diaAncora = 31 deve voltar para 31 de maio
-      const maio31 = proximoPeriodo(abril30, "cartao", 31);
+      const maio31 = proximoPeriodo(abril30, "vitrine", 31);
       expect(maio31.toISOString()).toBe("2026-05-31T15:00:00.000Z");
     });
 

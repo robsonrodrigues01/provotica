@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { urlCatalogo, urlSite } from '@provotica/shared';
 import { MolduraAcesso } from '../../_identidade/moldura-acesso';
 import { FormularioCadastro } from './formulario-cadastro';
 
@@ -22,7 +23,11 @@ export default function CadastroPage() {
       }
       itens={['Reembolso em até 7 dias', 'Armações ilimitadas no plano Vitrine', 'Provador virtual incluído']}
     >
-      <FormularioCadastro />
+      <FormularioCadastro exemploEndereco={urlCatalogo('nome-da-loja').replace(/^https?:\/\//, '')} linksLegais={{
+        termos: urlSite('/termos'),
+        privacidade: urlSite('/privacidade'),
+        reembolso: urlSite('/reembolso'),
+      }} />
     </MolduraAcesso>
   );
 }

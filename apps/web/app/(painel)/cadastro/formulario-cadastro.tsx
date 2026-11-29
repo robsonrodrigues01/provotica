@@ -3,9 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { urlSite } from '@provotica/shared';
 
-export function FormularioCadastro() {
+export function FormularioCadastro({ exemploEndereco, linksLegais }: {
+  exemploEndereco: string;
+  linksLegais: { termos: string; privacidade: string; reembolso: string };
+}) {
   const router = useRouter();
 
   const [nomeDono, setNomeDono] = useState('');
@@ -140,19 +142,19 @@ export function FormularioCadastro() {
 
       <div className="field">
         <label className="lbl" htmlFor="slug">Endereço da loja</label>
-        <div className="slug-grupo">
+        <div>
           <input
             className="inp-real"
             id="slug"
             type="text"
             required
-            aria-describedby="slug-status"
+            aria-describedby="slug-exemplo slug-status"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
             placeholder="nome-da-otica"
           />
-          <span>.provotica.com.br</span>
         </div>
+        <span id="slug-exemplo" className="hint" style={{ overflowWrap: 'anywhere' }}>Exemplo: {exemploEndereco}</span>
         <span id="slug-status" className="hint" aria-live="polite" style={{ minHeight: 18 }}>
           {verificandoSlug ? (
             'Verificando disponibilidade...'
@@ -192,9 +194,9 @@ export function FormularioCadastro() {
 
       <p className="small muted">
         Ao criar a conta você concorda com os{' '}
-        <a href={urlSite('/termos')} className="link-a">Termos de uso</a> e a{' '}
-        <a href={urlSite('/privacidade')} className="link-a">Política de privacidade</a>. Reembolso em até 7 dias:{' '}
-        <a href={urlSite('/reembolso')} className="link-a">veja a regra</a>.
+        <a href={linksLegais.termos} className="link-a">Termos de uso</a> e a{' '}
+        <a href={linksLegais.privacidade} className="link-a">Política de privacidade</a>. Reembolso em até 7 dias:{' '}
+        <a href={linksLegais.reembolso} className="link-a">veja a regra</a>.
       </p>
 
       <p className="center muted">

@@ -15,6 +15,7 @@ import '@provotica/themes/layouts/faixa.css';
 import '@provotica/themes/a11y.css';
 import { obterLayoutVisual, corTextoSobre } from '@provotica/themes';
 import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
+import { prefixoDoCatalogo } from '@/lib/catalogo-endereco';
 import { RodapeLegal } from '@/components/rodape-legal';
 
 interface LojaLayoutProps {
@@ -111,6 +112,7 @@ export default async function LojaLayout({
   const layoutVisual = obterLayoutVisual(catalogo.config.layout);
   const corPrincipal = catalogo.config.corPrincipal || '#002BFD';
   const corTexto = corTextoSobre(corPrincipal);
+  const inicioDaLoja = (await prefixoDoCatalogo(resolvedParams.slug)) || '/';
 
   return (
     <div
@@ -126,7 +128,7 @@ export default async function LojaLayout({
       <header className="cat-cabecalho">
         {catalogo.config.urlLogo ? (
           <a
-            href="/"
+            href={inicioDaLoja}
             className="cat-card-link"
             style={{ width: 'auto', height: 'auto', display: 'inline-flex' }}
           >
@@ -137,7 +139,7 @@ export default async function LojaLayout({
             />
           </a>
         ) : (
-          <a href="/" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <a href={inicioDaLoja} style={{ textDecoration: 'none', color: 'inherit' }}>
             <span className="cat-nome">{catalogo.loja.nome}</span>
           </a>
         )}

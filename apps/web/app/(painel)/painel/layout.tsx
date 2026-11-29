@@ -65,7 +65,8 @@ export default async function PainelLayout({ children }: { children: React.React
     }
   }
 
-  const enderecoLoja = urlCatalogo(loja.slug).replace(/^https?:\/\//, '');
+  const urlDaLoja = urlCatalogo(loja.slug);
+  const enderecoLoja = urlDaLoja.replace(/^https?:\/\//, '');
 
   return (
     <div className="pn-casca" style={varsFontes}>
@@ -79,7 +80,7 @@ export default async function PainelLayout({ children }: { children: React.React
         </div>
         <PainelNav />
         <div className="pn-pe">
-          <BotaoCopiarUrl slug={loja.slug} />
+          <BotaoCopiarUrl slug={loja.slug} url={urlDaLoja} />
           <BotaoSair />
         </div>
       </aside>

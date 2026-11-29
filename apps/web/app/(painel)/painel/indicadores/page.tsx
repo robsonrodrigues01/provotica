@@ -9,6 +9,9 @@ import {
   type DiasIndicadores,
 } from '@/app/api/indicadores/obter-indicadores';
 
+import '../painel-paginas.css';
+import './indicadores.css';
+
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
@@ -39,9 +42,8 @@ export default async function IndicadoresPage({ searchParams }: PageProps) {
 
   return (
     <IndicadoresCliente
-      dadosIniciais={dadosIniciais}
+      dados={dadosIniciais}
       slugLoja={loja.slug}
-      planoId={planoId}
       nomePlano={planoInfo.nome}
       limiteArmacoes={limite}
     />
