@@ -320,10 +320,12 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
     // 3. Verifica presenca dos cartoes de KPI
     const conteudo = await page.evaluate(() => document.body.innerText);
     expect(conteudo).toContain('Visitas ao catálogo');
-    expect(conteudo).toContain('Modelos vistos');
+    expect(conteudo).toContain('Armações vistas');
     expect(conteudo).toContain('Provas ao vivo');
     expect(conteudo).toContain('Provas por foto');
     expect(conteudo).toContain('Cliques em "Quero este"');
+    expect(conteudo).toContain('Cliques no botão do WhatsApp');
+    expect(conteudo).not.toContain('Conversas iniciadas');
     expect(conteudo).toContain('Taxa de conversão');
     expect(conteudo).toContain('Favoritos');
     expect(conteudo).toContain('Compartilhamentos');
@@ -346,7 +348,8 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
     const temProgressBar = await page.evaluate(() => {
       return !!document.querySelector('[role="progressbar"]');
     });
-    expect(temProgressBar, 'Barra de progresso de uso do plano deve estar presente').toBe(true);
+    expect(temProgressBar, 'Plano sem limite não deve mostrar uma barra de capacidade').toBe(false);
+    expect(conteudo).toContain('sem limite');
 
     // 8. Teste de interacao com seletor de periodo: clica no botao de 7 dias
     const clicou7dias = await page.evaluate(() => {
@@ -381,5 +384,30 @@ describe('Fase 6: Testes Visuais no Navegador Real (Chrome/Puppeteer - Painel In
       );
     });
     expect(temBotaoZerar, 'NÃO deve existir nenhum botão de zerar estatísticas').toBe(false);
+  });
+
+  it('mantém a lista longa de armações sem visitas rolável em 390 px', async () => {
+    await getSqlOwner()`
+      INSERT INTO produtos (loja_id, nome)
+      SELECT ${idLoja}::uuid, 'Armação sem visita ' || lpad(n::text, 2, '0')
+      FROM generate_series(1, 60) AS n
+    `;
+    await page.goto(`http://app.localhost:${PORT}/painel/indicadores`, { waitUntil: 'networkidle0' });
+    const lista = await page.evaluate(() => {
+      const titulo = Array.from(document.querySelectorAll('main h2')).find((h) => h.textContent === 'Armações sem visitas');
+      const ul = titulo?.parentElement?.querySelector('ul');
+      if (!ul) return null;
+      ul.scrollTop = ul.scrollHeight;
+      return {
+        itens: ul.querySelectorAll('li').length,
+        altura: ul.clientHeight,
+        rolou: ul.scrollTop > 0,
+        ultimo: ul.lastElementChild?.textContent,
+      };
+    });
+    expect(lista?.itens).toBe(60);
+    expect(lista?.altura).toBeLessThanOrEqual(280);
+    expect(lista?.rolou).toBe(true);
+    expect(lista?.ultimo).toBe('Armação sem visita 60');
   });
 });
