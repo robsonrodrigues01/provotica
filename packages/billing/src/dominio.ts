@@ -3,7 +3,6 @@ import { PLANOS, limiteArmacoes } from "./planos";
 import type {
   AcessoLoja,
   Assinatura,
-  FormaPagamento,
   PlanoId,
   SaldoCreditos,
 } from "./tipos";
@@ -54,7 +53,7 @@ export function acessoDaAssinatura(
 
 export function proximoPeriodo(
   inicio: Date | string,
-  _forma?: FormaPagamento,
+  planoId: PlanoId = "vitrine",
   diaAncora?: number
 ): Date {
   const d = typeof inicio === "string" ? new Date(inicio) : new Date(inicio.getTime());
@@ -62,12 +61,9 @@ export function proximoPeriodo(
   const mes = d.getUTCMonth();
   const ancora = diaAncora !== undefined ? diaAncora : d.getUTCDate();
 
-  let proximoAno = ano;
-  let proximoMes = mes + 1;
-  if (proximoMes > 11) {
-    proximoMes = 0;
-    proximoAno += 1;
-  }
+  const mesDoVencimento = mes + (planoId === "vitrine_anual" ? 12 : 1);
+  const proximoAno = ano + Math.floor(mesDoVencimento / 12);
+  const proximoMes = mesDoVencimento % 12;
 
   const diasNoProximoMes = new Date(Date.UTC(proximoAno, proximoMes + 1, 0)).getUTCDate();
   const diaFinal = Math.min(ancora, diasNoProximoMes);
