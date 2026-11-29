@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { urlSite } from '@provotica/shared';
 
-export function FormularioCadastro() {
+export function FormularioCadastro({ linksLegais }: {
+  linksLegais: { termos: string; privacidade: string; reembolso: string };
+}) {
   const router = useRouter();
 
   const [nomeDono, setNomeDono] = useState('');
@@ -192,9 +193,9 @@ export function FormularioCadastro() {
 
       <p className="small muted">
         Ao criar a conta você concorda com os{' '}
-        <a href={urlSite('/termos')} className="link-a">Termos de uso</a> e a{' '}
-        <a href={urlSite('/privacidade')} className="link-a">Política de privacidade</a>. Reembolso em até 7 dias:{' '}
-        <a href={urlSite('/reembolso')} className="link-a">veja a regra</a>.
+        <a href={linksLegais.termos} className="link-a">Termos de uso</a> e a{' '}
+        <a href={linksLegais.privacidade} className="link-a">Política de privacidade</a>. Reembolso em até 7 dias:{' '}
+        <a href={linksLegais.reembolso} className="link-a">veja a regra</a>.
       </p>
 
       <p className="center muted">

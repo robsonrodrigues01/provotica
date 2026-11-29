@@ -38,7 +38,8 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  if (destino.tipo === 'painel') {
+  const caminhoDoPainel = pathname === '/painel' || pathname.startsWith('/painel/');
+  if (destino.tipo === 'painel' || (destino.tipo === 'marketing' && caminhoDoPainel)) {
     const requestHeaders = new Headers(request.headers);
     const pathnameFinal = pathname === '/' ? '/painel' : pathname;
     requestHeaders.set('x-pathname', pathnameFinal);
