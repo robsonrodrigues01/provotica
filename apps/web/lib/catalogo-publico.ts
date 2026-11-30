@@ -8,7 +8,7 @@ import {
   type ProdutoPublico,
 } from '@provotica/db';
 import { criarArmazenamento } from '@provotica/storage';
-import { obterDependenciasBilling } from '@/lib/billing';
+import { agoraDaCobranca } from '@/lib/billing';
 import { acessoDaAssinatura } from '@provotica/billing';
 
 export type { CatalogoPublico, LojaPublica, ConfigPublica, ProdutoPublico };
@@ -27,9 +27,7 @@ export const verificarDisponibilidadeLoja = cache(
         return { disponivel: false };
       }
 
-      const deps = obterDependenciasBilling();
-      const agora = deps.agora();
-      const acesso = acessoDaAssinatura(info.assinatura as any, agora);
+      const acesso = acessoDaAssinatura(info.assinatura as any, agoraDaCobranca());
       const disponivel = acesso === 'liberado' || acesso === 'painel_bloqueado';
 
       return {

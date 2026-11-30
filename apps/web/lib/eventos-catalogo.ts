@@ -5,7 +5,7 @@
 import type { NextRequest } from 'next/server';
 import { resolverDestinoHost } from '@/lib/host';
 import { obterDisponibilidadeLojaPorSlug } from '@provotica/db';
-import { obterDependenciasBilling } from '@/lib/billing';
+import { agoraDaCobranca } from '@/lib/billing';
 import { acessoDaAssinatura } from '@provotica/billing';
 import {
   ehRobo,
@@ -44,8 +44,7 @@ async function resolverLojaAtiva(slug: string): Promise<{ lojaId: string; dispon
     return null;
   }
 
-  const deps = obterDependenciasBilling();
-  const acesso = acessoDaAssinatura(info.assinatura as any, deps.agora());
+  const acesso = acessoDaAssinatura(info.assinatura as any, agoraDaCobranca());
   const disponivel = acesso === 'liberado' || acesso === 'painel_bloqueado';
 
   const resultado = {

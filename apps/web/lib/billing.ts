@@ -1,5 +1,6 @@
 import {
   criarDependenciasPadrao,
+  criarRelogioAmbiente,
   type Dependencias,
   acessoDaAssinatura,
   estadoDoPlano,
@@ -14,6 +15,9 @@ import {
 } from '@provotica/billing';
 
 let dependenciasSingleton: Dependencias | null = null;
+
+// Só o relógio: o catálogo público não pode cair quando o gateway de cobrança não está configurado.
+export const agoraDaCobranca = criarRelogioAmbiente();
 
 export function obterDependenciasBilling(): Dependencias {
   if (!dependenciasSingleton) {
