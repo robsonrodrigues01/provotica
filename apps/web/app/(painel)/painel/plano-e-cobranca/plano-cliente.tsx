@@ -53,6 +53,7 @@ interface EstadoPlanoProps {
   reembolsoElegivel: boolean;
   textoPoliticaReembolso: string;
   ehModoTeste: boolean;
+  gerar3d: boolean;
 }
 
 const ROTULO_COBRANCA: Record<string, string> = { paga: 'Paga', pendente: 'Pendente', expirada: 'Expirada', estornada: 'Estornada', reembolsada: 'Reembolsada', falhou: 'Falhou' };
@@ -478,7 +479,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
         )}
       </section>
 
-      <section className="card pn-pilha">
+      {props.gerar3d && <section className="card pn-pilha">
         <h2>Créditos de 3D</h2>
         <p>Saldo: <strong>{saldo.total}</strong> ({saldo.boasVindas} de boas-vindas e {saldo.pack} comprados).</p>
         {props.acesso === 'liberado' && <Link href="/painel/creditos" className="btn btn-secondary">Ver lotes e histórico de créditos</Link>}
@@ -521,7 +522,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
             <button type="button" className="btn btn-primary" disabled={carregando} onClick={handleComprarPack}>{carregando ? 'Processando...' : 'Comprar pacote com Pix'}</button>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

@@ -88,4 +88,38 @@ describe("fabrica criarArmazenamento", () => {
     const arm = criarArmazenamento("local");
     expect(arm).toBeInstanceOf(ArmazenamentoLocal);
   });
+
+  describe("em producao (NODE_ENV=production)", () => {
+    const aws = {
+      AWS_ACCESS_KEY_ID: "key",
+      AWS_SECRET_ACCESS_KEY: "secret",
+      AWS_ENDPOINT_URL_S3: "https://exemplo.storage.neon.test",
+      AWS_REGION: "us-east-1",
+      STORAGE_BUCKET: "bucket",
+    };
+
+    it("sem STORAGE_DRIVER falha dizendo qual variavel falta", () => {
+      process.env.NODE_ENV = "production";
+      expect(() => criarArmazenamento()).toThrow(/STORAGE_DRIVER=s3/);
+    });
+
+    it("com STORAGE_DRIVER=local falha, mesmo com as variaveis AWS", () => {
+      process.env.NODE_ENV = "production";
+      Object.assign(process.env, aws, { STORAGE_DRIVER: "local" });
+      expect(() => criarArmazenamento()).toThrow(/STORAGE_DRIVER=s3/);
+    });
+
+    it("com s3 e uma variavel faltando falha citando a variavel", () => {
+      process.env.NODE_ENV = "production";
+      Object.assign(process.env, aws, { STORAGE_DRIVER: "s3" });
+      delete process.env.STORAGE_BUCKET;
+      expect(() => criarArmazenamento()).toThrow(/STORAGE_BUCKET/);
+    });
+
+    it("com s3 e todas as variaveis usa o S3", () => {
+      process.env.NODE_ENV = "production";
+      Object.assign(process.env, aws, { STORAGE_DRIVER: "s3" });
+      expect(criarArmazenamento()).toBeInstanceOf(ArmazenamentoS3);
+    });
+  });
 });

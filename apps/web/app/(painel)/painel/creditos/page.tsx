@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { lojaDoUsuario } from '@provotica/db';
 import { obterDependenciasBilling, ehModoTeste } from '@/lib/billing';
 import { LISTA_PACKS_CREDITOS, lotesDeCreditos } from '@provotica/billing';
@@ -46,6 +47,7 @@ async function movimentosCompletos(repo: ReturnType<typeof obterDependenciasBill
 }
 
 export default async function CreditosPage() {
+  if (!gerar3dHabilitado()) redirect('/painel');
   const sessao = await exigirSessao();
   const loja = await lojaDoUsuario(sessao.usuario.id);
   if (!loja) redirect('/cadastro');

@@ -24,15 +24,28 @@ describe("gateway simulado nunca roda em producao", () => {
 
   it("producao com chave usa o AbacatePay", () => {
     const deps = criarDependenciasPadrao(
-      { NODE_ENV: "production", ABACATEPAY_API_KEY: "abc_dev_chave" },
+      { NODE_ENV: "production", ABACATEPAY_API_KEY: "abc_dev_chave", APP_URL_BASE: "https://app.exemplo.com.br" },
       repo
     );
     expect(deps.gateway).toBeInstanceOf(GatewayAbacatePay);
   });
 
+  it("producao sem APP_URL_BASE falha com erro claro (retorno do checkout nao pode ir para localhost)", () => {
+    expect(() =>
+      criarDependenciasPadrao({ NODE_ENV: "production", ABACATEPAY_API_KEY: "abc_dev_chave" }, repo)
+    ).toThrow(/APP_URL_BASE/);
+    expect(() =>
+      criarDependenciasPadrao({ NODE_ENV: "production", ABACATEPAY_API_KEY: "abc_dev_chave", APP_URL_BASE: "  " }, repo)
+    ).toThrow(/APP_URL_BASE/);
+  });
+
   it("desenvolvimento sem chave continua usando o simulado", () => {
     const deps = criarDependenciasPadrao({ NODE_ENV: "development" }, repo);
     expect(deps.gateway).toBeInstanceOf(GatewaySimulado);
+  });
+
+  it("desenvolvimento sem APP_URL_BASE continua usando o padrao local", () => {
+    expect(() => criarDependenciasPadrao({ NODE_ENV: "development" }, repo)).not.toThrow();
   });
 
   it("teste (sem NODE_ENV) com BILLING_GATEWAY=simulado usa o simulado", () => {

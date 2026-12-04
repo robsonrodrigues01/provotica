@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
 import { lojaDoUsuario } from '@provotica/db';
 import { obterDependenciasBilling, ehModoTeste } from '@/lib/billing';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { estadoDoPlano } from '@provotica/billing';
 import { urlSite } from '@provotica/shared';
 import { PlanoCliente } from './plano-cliente';
@@ -77,6 +78,7 @@ export default async function PlanoECobrancaPage() {
       reembolsoElegivel={estado.reembolsoElegivel}
       textoPoliticaReembolso={estado.textoPoliticaReembolso}
       ehModoTeste={ehModoTeste()}
+      gerar3d={gerar3dHabilitado()}
     />
   );
 }
