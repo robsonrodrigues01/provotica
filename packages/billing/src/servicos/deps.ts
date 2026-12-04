@@ -204,7 +204,6 @@ export function criarDependenciasPadrao(
   const ambiente = env ?? (typeof process !== "undefined" ? process.env : {});
   const agora = criarRelogioAmbiente(ambiente);
   const calendario = opcoesDoAmbiente(ambiente);
-  const appUrl = ambiente.APP_URL_BASE || "http://app.localhost:3000";
   const webhookSecret = ambiente.ABACATEPAY_WEBHOOK_SECRET;
 
   const emProducao = ambiente.NODE_ENV === "production";
@@ -219,6 +218,15 @@ export function criarDependenciasPadrao(
       "Cobranca mal configurada: BILLING_GATEWAY=simulado nao e permitido em producao (NODE_ENV=production). Remova a variavel e use o AbacatePay."
     );
   }
+
+  // Mesmo criterio do gateway (NODE_ENV=production, que a Vercel tambem usa em previas): sem APP_URL_BASE o
+  // retorno do checkout apontaria para localhost.
+  if (emProducao && !ambiente.APP_URL_BASE?.trim()) {
+    throw new Error(
+      "Cobranca mal configurada: em producao (NODE_ENV=production) APP_URL_BASE nao esta definida e o retorno do checkout apontaria para localhost. Defina APP_URL_BASE com o endereco publico do painel (ex.: https://app.provotica.com.br)."
+    );
+  }
+  const appUrl = ambiente.APP_URL_BASE?.trim() || "http://app.localhost:3000";
 
   const usarSimulado = pediuSimulado || !ambiente.ABACATEPAY_API_KEY;
 

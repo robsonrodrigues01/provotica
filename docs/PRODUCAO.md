@@ -23,17 +23,13 @@ Todas as variáveis devem ser cadastradas no painel da Vercel em:
 | `DATABASE_URL_APP` | Conexão restrita da aplicação com o papel `provotica_app`. Este papel obedece obrigatoriamente às políticas de isolamento RLS (Row Level Security), impedindo que uma ótica veja dados de outra. | Gerada na inicialização do banco pelo orquestrador / script de migração. Fica gravada no arquivo `.env.local` na raiz. | Sim | `postgresql://provotica_app:senha_aleatoria_app@ep-xyz.us-east-2.aws.neon.tech/provotica?sslmode=require` |
 | `NEON_AUTH_BASE_URL` | Endereço base do serviço de autenticação gerenciado pelo Neon Auth. | Console do Neon > Menu "Auth" > Configurações gerais > Campo "Auth Base URL". | Sim | `https://oauth.neon.tech/api/v1/auth` |
 | `NEON_AUTH_COOKIE_SECRET` | Chave criptográfica usada para assinar e criptografar os cookies de sessão de login dos usuários. | Gerar uma chave aleatória de 32 bytes (64 caracteres hexadecimais ou base64) usando gerador de senhas seguras. | Sim | `c8f1e2d3b4a567890abcdef1234567890abcdef1234567890abcdef123456789` |
-| `BETTER_AUTH_SECRET` | Segredo interno para validação dos tokens de autenticação da camada web. | Gerar uma chave aleatória de segurança de pelo menos 32 caracteres. | Sim | `segredo_autenticacao_provotica_prod_998877` |
-| `BETTER_AUTH_URL` | Endereço web oficial onde o painel administrativo opera para autenticação. | Endereço do painel em produção: `https://app.provotica.com.br`. | Sim | `https://app.provotica.com.br` |
-| `GOOGLE_CLIENT_ID` | Identificador público da aplicação para login social via Google. | Google Cloud Console > APIs e Serviços > Credenciais > ID do cliente OAuth 2.0. | Opcional | `123456789-abcdef.apps.googleusercontent.com` |
-| `GOOGLE_CLIENT_SECRET` | Segredo da aplicação para login social via Google. | Google Cloud Console > APIs e Serviços > Credenciais > Segredo do cliente. | Opcional | `GOCSPX-exemplo_segredo_google` |
-| `STORAGE_DRIVER` | Define o provedor de armazenamento de arquivos de fotos e modelos 3D. Em produção, deve ser obrigatoriamente `s3`. | Digitar literalmente o texto `s3`. | Sim | `s3` |
+| `STORAGE_DRIVER` | Define o provedor de armazenamento de arquivos de fotos e modelos 3D. Em produção, deve ser obrigatoriamente `s3`. | Digitar literalmente o texto `s3`. | Sim. Sem `s3` o app recusa subir em produção. | `s3` |
 | `AWS_ACCESS_KEY_ID` | Chave de identificação da conta de armazenamento S3 (AWS, Cloudflare R2 ou MinIO). | Console do provedor de armazenamento (AWS IAM / Cloudflare R2) > Credenciais de Acesso. | Sim | `AKIAIOSFODNN7EXAMPLE` |
 | `AWS_SECRET_ACCESS_KEY` | Chave secreta de autenticação do armazenamento S3. | Console do provedor de armazenamento > Credenciais geradas junto com o Access Key. | Sim | `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` |
 | `AWS_ENDPOINT_URL_S3` | Endereço do endpoint do serviço S3 compatível. | Painel da AWS S3 (ou Cloudflare R2). Para AWS padrão na região us-east-2 use o endpoint da região. | Sim | `https://s3.us-east-2.amazonaws.com` |
 | `AWS_REGION` | Região geográfica do bucket de armazenamento. | Região escolhida na criação do bucket (ex.: us-east-2). | Sim | `us-east-2` |
 | `STORAGE_BUCKET` | Nome do bucket criado para armazenar fotos e arquivos da Provótica. | Painel do S3 > Nome exato do bucket criado. | Sim | `provotica-assets` |
-| `STORAGE_SIGNING_SECRET` | Chave secreta para assinatura de tokens de upload direto do navegador. | Gerar chave aleatória de segurança de 32 caracteres. | Sim | `assinatura_upload_provotica_segredo_2026` |
+| `STORAGE_SIGNING_SECRET` | Chave secreta dos tokens de upload do driver de disco local. O código só a lê nesse driver, que fica proibido em produção; com `STORAGE_DRIVER=s3` ela não é usada. | Gerar chave aleatória de segurança de 32 caracteres. | Não | `assinatura_upload_provotica_segredo_2026` |
 | `ABACATEPAY_API_KEY` | Chave de API de produção do gateway AbacatePay. Deve começar obrigatoriamente com `abc_prod_` apenas no dia do lançamento oficial. | Painel do AbacatePay (app.abacatepay.com) > Menu "Configurações" > "Chaves de API" > Criar chave em Modo de Produção. | Sim | `abc_prod_exemploChaveProducao123456` |
 | `BILLING_PERMITIR_PRODUCAO` | Trava de segurança que autoriza o envio de cobranças reais para o AbacatePay. | Digitar literalmente o texto `sim`. | Sim | `sim` |
 | `ABACATEPAY_WEBHOOK_SECRET` | Segredo compartilhado enviado na URL do webhook para validar que as notificações vieram do AbacatePay. | Gerar uma chave de texto alfanumérica segura e cadastrar no AbacatePay. | Sim | `segredo_webhook_abacate_prod_882244` |
@@ -42,12 +38,38 @@ Todas as variáveis devem ser cadastradas no painel da Vercel em:
 | `RESEND_API_KEY` | Chave de envio de e-mails transacionais (avisos de vencimento, bloqueio e links de cobrança). | Painel do Resend (resend.com) > Menu "API Keys" > Botão "Create API Key" com permissão de envio. | Sim | `re_123456789_abcdefghijklmnopqrstuvwxyz` |
 | `EMAIL_FROM` | Nome e endereço de e-mail remetente que aparece para os donos de óticas. | Domínio validado no Resend (ex.: provotica.com.br). | Sim | `Provótica <avisos@provotica.com.br>` |
 | `CONTATO_EMAIL_DESTINO` | Caixa interna que recebe as mensagens de `/contato`. Sem esse valor, `EMAIL_FROM` verificado e a chave do Resend, o formulário fica desativado. Os limites por IP e por serviço são locais à instância; configure proteção ou cota global antes de abrir para grande volume. | Defina o e-mail de vendas aprovado na Vercel. Não publique chaves ou endereços de clientes. | Para ativar contato | `vendas@exemplo.com.br` |
-| `APP_URL_BASE` | Endereço web base do painel administrativo e autenticação. | Valor fixo oficial: `https://app.provotica.com.br`. | Sim | `https://app.provotica.com.br` |
+| `APP_URL_BASE` | Endereço do painel usado no retorno do checkout de cobrança. Sem ela, em produção a cobrança não carrega (o padrão seria `http://app.localhost:3000`). | Valor fixo oficial: `https://app.provotica.com.br`. | Sim (o app recusa subir sem ela) | `https://app.provotica.com.br` |
 | `NEXT_PUBLIC_SITE_URL` | Endereço web público da página inicial de apresentação (marketing). | Valor fixo oficial: `https://provotica.com.br`. | Sim | `https://provotica.com.br` |
+| `NEXT_PUBLIC_APP_URL` | Endereço público do painel usado nos links do site (entrar, cadastro). Sem ela, em produção o app usa o host `*.vercel.app` provisório ou `https://app.provotica.com.br`. | Valor fixo oficial: `https://app.provotica.com.br`. | Recomendada | `https://app.provotica.com.br` |
+| `NEXT_PUBLIC_DOMINIO_BASE` | Domínio base dos catálogos das lojas (`<slug>.<domínio>`). Sem ela, o catálogo usa o endereço provisório da Vercel (`/lojas/<slug>`). | Domínio próprio, sem `https://`. | Quando o domínio próprio estiver no ar | `provotica.com.br` |
+| `NEXT_PUBLIC_WHATSAPP_VENDAS` | WhatsApp de vendas mostrado no site (só dígitos são usados). Sem ela, o contato não aparece. | Número aprovado pelo Robson, com DDI e DDD. | Não | `5511999999999` |
+| `NEXT_PUBLIC_EMAIL_VENDAS` | E-mail de vendas mostrado no site. Sem ele, o contato não aparece. | E-mail aprovado pelo Robson. | Não | `vendas@exemplo.com.br` |
+| `NEXT_PUBLIC_GOOGLE_ENABLED` | Mostra o botão "entrar com Google" na tela de login. Só vale o texto `true`. | Ative somente depois de configurar o Google no Neon Auth. | Não | `true` |
+| `PREVIEW_HOST_PAINEL` | Host exato de uma prévia `*.vercel.app` que deve servir o painel (as demais prévias servem o site). Use só no ambiente Preview. | Host da prévia, sem `https://`. | Não | `provotica-git-teste.vercel.app` |
+| `GERAR_3D_HABILITADO` | Liga o "Gerar 3D" e a venda de pacotes de créditos de 3D (telas e rotas `/api/billing/pack`, `/api/cadastro-guiado/<id>/gerar` e `.../descrever`). Sem a variável, fica **desligado** em produção e ligado em desenvolvimento e testes. | Só ligue (`sim`) quando o motor 3D real estiver integrado: hoje "Gerar 3D" usa o motor falso e devolve uma caixa. | Não (deixe sem definir ou `nao` no lançamento) | `nao` |
 | `BILLING_UF` | Sigla da unidade federativa para cálculo de feriados estaduais bancários. | Valor padrão: `SP`. | Sim | `SP` |
 | `BILLING_FERIADOS_EXTRAS` | Lista de datas de feriados municipais ou extras no formato AAAA-MM-DD separados por vírgula. | Vazio por padrão, preencher se necessário. | Não | `2026-11-20,2026-01-25` |
 
 ---
+
+### Travas de produção (o app falha cedo, com mensagem dizendo qual variável falta)
+
+O critério é `NODE_ENV=production`, o mesmo da trava do gateway simulado. Atenção: na Vercel, as **prévias (Preview) também rodam com `NODE_ENV=production`**, então valem lá também. Em `next dev` e nos testes (`NODE_ENV` diferente de `production`) nada muda.
+
+- `APP_URL_BASE` obrigatória (retorno do checkout não pode apontar para localhost).
+- `STORAGE_DRIVER=s3` obrigatório, com `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` e `STORAGE_BUCKET`. Disco local é recusado.
+- `ABACATEPAY_API_KEY` obrigatória e `BILLING_GATEWAY=simulado` proibido. A chave de teste `abc_dev_` continua aceita, e as prévias dependem dela.
+
+Por isso o ambiente Preview da Vercel também precisa dessas variáveis (use um bucket e uma chave de teste, nunca os de produção).
+
+### Observações sobre o bucket S3
+
+- As fotos e modelos são servidos direto pelo endereço do bucket (`<endpoint>/<bucket>/<chave>`), então o bucket precisa de **leitura pública** nos arquivos.
+- O navegador envia arquivos direto ao bucket com `PUT` por URL assinada, então o bucket precisa de **CORS** liberando `PUT` (e `GET`) a partir das origens do site e do painel.
+
+### Variáveis `NEXT_PUBLIC_*` entram no build
+
+Todas as `NEXT_PUBLIC_*` são gravadas no código no momento do build. Mudar o valor na Vercel só vale depois de um **novo deploy** (redeploy). O mesmo vale para a página `/precos`, que lê `GERAR_3D_HABILITADO` no build.
 
 ### Variáveis que NÃO PODEM existir em Produção
 
@@ -240,7 +262,7 @@ Siga rigorosamente a ordem abaixo no dia do lançamento:
    - Fazer login no painel e cadastrar uma armação de teste com foto frontal.
    - Acessar `https://<slug-teste>.provotica.com.br` e verificar se o catálogo abre normalmente.
    - Testar o provador virtual com a câmera no celular.
-   - Gerar uma cobrança de teste de mensalidade ou pack de crédito via Pix para confirmar a geração do QR Code.
+   - Gerar uma cobrança de teste da mensalidade via Pix para confirmar a geração do QR Code. (A compra de pack de créditos fica desligada enquanto `GERAR_3D_HABILITADO` não estiver ligado.)
 
 ---
 

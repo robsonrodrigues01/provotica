@@ -5,6 +5,7 @@ import { exigirSessao } from '@/lib/sessao';
 import { indicadoresDaLoja, lojaDoUsuario, listarProdutos, listarCadastros } from '@provotica/db';
 import { primeirosPassos, urlCatalogo } from '@provotica/shared';
 import { obterAcessoDaLoja } from '@/lib/billing';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { PrimeirosPassos } from './primeiros-passos';
 import { PLANOS } from '@provotica/billing';
 import { obterArmazenamento, formatarProdutoResumo } from '@/lib/produtos-api';
@@ -62,11 +63,13 @@ export default async function PainelPage() {
       <div className={passos.completo ? undefined : 'pn-grade pn-grade-dupla'}>
         {!passos.completo && <PrimeirosPassos resultado={passos} />}
         <div className={passos.completo ? 'pn-grade pn-grade-dupla' : 'pn-pilha'}>
-          <section className="card pn-destaque pn-pilha">
-            <h2>Créditos de 3D</h2>
-            <p>Cada armação gerada em 3D usa 1 crédito.</p>
-            <Link href="/painel/creditos" className="btn pn-btn-lima">Ver créditos</Link>
-          </section>
+          {gerar3dHabilitado() && (
+            <section className="card pn-destaque pn-pilha">
+              <h2>Créditos de 3D</h2>
+              <p>Cada armação gerada em 3D usa 1 crédito.</p>
+              <Link href="/painel/creditos" className="btn pn-btn-lima">Ver créditos</Link>
+            </section>
+          )}
           <section className="card pn-pilha">
             <h2>Plano {plano.nome}</h2>
             <p className="text-muted">Armações ilimitadas e provador virtual incluído.</p>

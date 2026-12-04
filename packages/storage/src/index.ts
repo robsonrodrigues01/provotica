@@ -68,6 +68,14 @@ export function criarArmazenamento(driver?: "s3" | "local"): Armazenamento {
     driver = "local";
   }
 
+  // Mesmo criterio da trava do billing (NODE_ENV=production, que a Vercel tambem usa em previas): la o disco
+  // e somente leitura/efemero, entao so o S3 serve.
+  if (process.env.NODE_ENV === "production" && driver !== "s3") {
+    throw new Error(
+      "Armazenamento mal configurado: em producao (NODE_ENV=production) defina STORAGE_DRIVER=s3 e as variaveis AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL_S3, AWS_REGION e STORAGE_BUCKET. O disco local nao e permitido."
+    );
+  }
+
   if (driver === "s3") {
     return criarArmazenamentoS3();
   }

@@ -112,7 +112,7 @@ function ContinuarNoCelular() {
   );
 }
 
-export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; saldo: number; urlLoja: string }) {
+export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: CadastroApi; saldo: number; urlLoja: string; gerar3d: boolean }) {
   const router = useRouter();
   const [saindo, setSaindo] = useState(false);
   const [cadastro, setCadastro] = useState(inicial);
@@ -788,13 +788,17 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
               <dt>Descrição</dt>
               <dd style={{ maxWidth: '60%' }}>{cadastro.descricao ? `${cadastro.descricao.slice(0, 80)}…` : '—'}</dd>
             </div>
-            <div>
-              <dt>Seu saldo</dt>
-              <dd>{saldoAtual === 1 ? '1 crédito' : `${saldoAtual} créditos`}</dd>
-            </div>
+            {gerar3d && (
+              <div>
+                <dt>Seu saldo</dt>
+                <dd>{saldoAtual === 1 ? '1 crédito' : `${saldoAtual} créditos`}</dd>
+              </div>
+            )}
           </dl>
 
-          {semCreditos || saldoAtual < 1 ? (
+          {!gerar3d ? (
+            <p className="ar-muted">A geração do 3D ainda não está disponível. Seu cadastro fica salvo.</p>
+          ) : semCreditos || saldoAtual < 1 ? (
             <div className="ar-alerta ar-alerta-erro" role="alert">
               Você não tem créditos para gerar o 3D. Compre um pacote e volte: o cadastro fica salvo.
               <div style={{ marginTop: 10 }}>

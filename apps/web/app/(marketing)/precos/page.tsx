@@ -5,6 +5,7 @@ import { links } from '../_site/links';
 import { FaixaFinal, Pagina } from '../_site/moldura';
 import { formatarReais, PACKS, precosCartoes, tabelaLojas } from '../_site/precos';
 import { SeletorPlanos } from './seletor';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 
 export const metadata: Metadata = {
   title: 'Preços',
@@ -68,6 +69,7 @@ export default function PrecosPage() {
         </div>
       </section>
 
+      {gerar3dHabilitado() && (
       <section className="sec bg-s2">
         <div className="wrap col" style={{ gap: 40 }}>
           <div className="col-s" style={{ maxWidth: 720 }}>
@@ -127,6 +129,7 @@ export default function PrecosPage() {
           </div>
         </div>
       </section>
+      )}
 
       <section className="sec">
         <div className="narrow faq">

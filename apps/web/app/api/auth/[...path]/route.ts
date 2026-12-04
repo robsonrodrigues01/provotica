@@ -1,4 +1,5 @@
 import { auth } from '@/lib/auth/server';
+import { prefixarCookiesNeonAuth } from './cookies';
 
 const handlers = auth.handler();
 
@@ -26,7 +27,7 @@ function ajustarCookiesEmDev(res: Response): Response {
 export async function GET(request: Request, context: any) {
   const cookie = request.headers.get('cookie');
   if (cookie && cookie.includes('neon-auth.')) {
-    request.headers.set('cookie', cookie.replaceAll('neon-auth.', '__Secure-neon-auth.'));
+    request.headers.set('cookie', prefixarCookiesNeonAuth(cookie));
   }
   const res = await handlers.GET(request, context);
   return ajustarCookiesEmDev(res);
@@ -35,7 +36,7 @@ export async function GET(request: Request, context: any) {
 export async function POST(request: Request, context: any) {
   const cookie = request.headers.get('cookie');
   if (cookie && cookie.includes('neon-auth.')) {
-    request.headers.set('cookie', cookie.replaceAll('neon-auth.', '__Secure-neon-auth.'));
+    request.headers.set('cookie', prefixarCookiesNeonAuth(cookie));
   }
   const res = await handlers.POST(request, context);
   return ajustarCookiesEmDev(res);

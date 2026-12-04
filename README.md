@@ -2,9 +2,9 @@
 
 SaaS para óticas: cada loja tem um catálogo próprio com prova virtual de óculos no navegador, e o lojista administra tudo por um painel.
 
-Planos e cobrança: [docs/decisoes/planos.md](docs/decisoes/planos.md) (plano Vitrine por loja e créditos de 3D; o código ainda segue o modelo antigo).
+Planos e cobrança: [docs/decisoes/planos.md](docs/decisoes/planos.md) (plano Vitrine por loja e créditos de 3D; o código já segue esse modelo).
 
-No ar em https://provotica.vercel.app (por enquanto só a landing comercial; painel e lojas precisam do domínio próprio).
+O app tem landing comercial, painel do lojista e catálogo das lojas. Lançamento e variáveis de produção: [docs/PRODUCAO.md](docs/PRODUCAO.md). "Gerar 3D" e a venda de créditos ficam desligados em produção por padrão (`GERAR_3D_HABILITADO`).
 
 ## Onde fica cada coisa
 
