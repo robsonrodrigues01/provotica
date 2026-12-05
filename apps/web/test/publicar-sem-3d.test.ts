@@ -4,19 +4,23 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { salvarCaptura, salvarResultadoGeracao } from '@provotica/db';
 import { POSICOES_FOTO } from '@provotica/shared';
 import { POST } from '@/app/api/cadastro-guiado/[id]/publicar/route';
+import { GET as lerArquivo } from '@/app/api/arquivos/[...chave]/route';
+import { DELETE as excluirProduto, PATCH as editarProduto } from '@/app/api/produtos/[id]/route';
 import { POST as capturar } from '@/app/api/cadastro-guiado/[id]/captura/route';
 import { carregarCatalogo } from '@/lib/catalogo-publico';
 import LojaPage from '@/app/(loja)/loja-site/[slug]/page';
 import ProdutoPage, { generateMetadata } from '@/app/(loja)/loja-site/[slug]/p/[id]/page';
 import { obterDependenciasBilling } from '@/lib/billing';
 
-const { lojaId, produtoId, slug, sessao, consultar, remover, novaChave, upload, aposCommit } = vi.hoisted(() => ({
+const { lojaId, produtoId, slug, sessao, consultar, remover, inspecionar, lerArquivoLocal, novaChave, upload, aposCommit } = vi.hoisted(() => ({
   lojaId: '00000000-0000-4000-8000-000000000001',
   produtoId: '00000000-0000-4000-8000-000000000002',
   slug: 'otica-exemplo',
   sessao: vi.fn(),
   consultar: vi.fn(),
   remover: vi.fn(),
+  inspecionar: vi.fn(),
+  lerArquivoLocal: vi.fn(),
   upload: vi.fn(),
   aposCommit: { tipo: '', executar: null as (() => Promise<void>) | null },
   novaChave: 'lojas/00000000-0000-4000-8000-000000000001/captura/frente-nova.jpg',
@@ -32,8 +36,10 @@ vi.mock('@provotica/motor', () => ({
   MotorFalso: vi.fn(function () { throw new Error('A publicação não deve usar o motor'); }),
 }));
 vi.mock('@/lib/foto-upload', () => ({ guardarFotoDoCorpo: upload }));
-vi.mock('@provotica/storage', () => ({
-  criarArmazenamento: () => ({ remover, urlPublica: (chave: string) => `https://fotos.exemplo.test/${chave}` }),
+vi.mock('@provotica/storage', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@provotica/storage')>(),
+  lerArquivoLocal,
+  criarArmazenamento: () => ({ inspecionar, remover, urlPublica: (chave: string) => `https://fotos.exemplo.test/${chave}` }),
 }));
 vi.mock('../../../packages/db/src/connection', () => ({
   resolverLojaPorSlug: async (endereco: string) => endereco === slug ? { id: lojaId } : null,
@@ -79,25 +85,39 @@ const publicar = () => POST(
 
 let produto: typeof cadastro;
 let outraArmacao: typeof cadastro | undefined;
+let capaSobrevivente: typeof cadastro | undefined;
+let produtoExiste: boolean;
+let negarEdicao: boolean;
 let capturas: { posicao: string; chave: string; chave_tratada: string | null; versao: number }[];
 let escritas: number;
 let falhaCaptura: 'antes' | 'depois' | 'indefinida' | null;
-const trocarFrente = () => capturar(
-  new NextRequest(`https://exemplo.test/api/cadastro-guiado/${produtoId}/captura?posicao=frente`, { method: 'POST' }),
-  { params: Promise.resolve({ id: produtoId }) },
+const trocarFrente = (id = produtoId) => capturar(
+  new NextRequest(`https://exemplo.test/api/cadastro-guiado/${id}/captura?posicao=frente`, { method: 'POST' }),
+  { params: Promise.resolve({ id }) },
 );
+const idEditado = '00000000-0000-4000-8000-000000000010';
+const idSobrevivente = '00000000-0000-4000-8000-000000000011';
+const contextoEditado = { params: Promise.resolve({ id: idEditado }) };
+const produtoRequest = (method: string, body?: object) => new NextRequest(`https://exemplo.test/api/produtos/${idEditado}`, {
+  method, ...(body ? { body: JSON.stringify(body) } : {}),
+});
 
 beforeEach(() => {
   vi.stubEnv('GERAR_3D_HABILITADO', 'nao');
   sessao.mockResolvedValue({ ok: true, loja: { id: lojaId } });
   produto = { ...cadastro };
   outraArmacao = undefined;
+  capaSobrevivente = undefined;
+  produtoExiste = true;
+  negarEdicao = false;
   capturas = POSICOES_FOTO.map((posicao) => ({ posicao, chave: foto(posicao), chave_tratada: null, versao: 1 }));
   escritas = 0;
   falhaCaptura = null;
   aposCommit.executar = null;
   upload.mockReset().mockResolvedValue({ ok: true, chave: novaChave });
   remover.mockReset().mockResolvedValue(undefined);
+  inspecionar.mockReset();
+  lerArquivoLocal.mockReset();
   consultar.mockImplementation(async (loja: string, consulta: string, valores: string[]) => {
     const sql = consulta.trim().replace(/\s+/g, ' ');
     if (sql.includes('FROM lojas')) return [{ id: lojaId, nome: 'Ótica Exemplo', slug, whatsapp: '551100000000' }];
@@ -105,6 +125,19 @@ beforeEach(() => {
     if (sql.includes('FROM configuracoes_loja')) return [];
     if (sql.includes('FROM produto_fotos')) return [];
     if (loja !== produto.loja_id) return [];
+    if (sql.startsWith('DELETE FROM produto_fotos')) return [];
+    if (sql.startsWith('DELETE FROM produtos')) {
+      if (valores[0] === idEditado) outraArmacao = undefined;
+      return [];
+    }
+    if (sql.startsWith('UPDATE produtos SET marca = CASE')) {
+      if (negarEdicao) throw new Error('falha de escrita');
+      expect(valores.at(-1)).toBe(idEditado);
+      const antesDaCapa = sql.split('foto_frente_chave = CASE')[0];
+      const indiceDaCapa = antesDaCapa.split('?').length - 1;
+      if (valores[indiceDaCapa]) outraArmacao!.foto_frente_chave = valores[indiceDaCapa + 1];
+      return [];
+    }
     if (sql.startsWith('INSERT INTO produto_capturas')) {
       if (falhaCaptura === 'antes') throw Object.assign(new Error('captura rejeitada pelo banco'), { code: '23503' });
       if (falhaCaptura === 'indefinida') throw new Error('resposta do banco perdida');
@@ -136,11 +169,11 @@ beforeEach(() => {
       return [{ id: produtoId }];
     }
     if (sql.includes('FROM produtos')) {
-      if (sql.includes("cadastro_status = 'publicada'")) {
-        const publicados = [produto, outraArmacao].filter((p) => p?.cadastro_status === 'publicada');
-        return sql.includes('WHERE id =') ? publicados.filter((p) => p?.id === valores[0]) : publicados;
-      }
-      return [{ ...produto }];
+      const registros = [produtoExiste ? produto : undefined, outraArmacao, capaSobrevivente].filter((p) => p != null);
+      const visiveis = sql.includes("cadastro_status = 'publicada'")
+        ? registros.filter((p) => p.cadastro_status === 'publicada')
+        : registros;
+      return (sql.includes('WHERE id =') ? visiveis.filter((p) => p.id === valores[0]) : visiveis).map((p) => ({ ...p }));
     }
     throw new Error(`Consulta inesperada: ${sql}`);
   });
@@ -311,4 +344,100 @@ it.each([{ tentativa: 1, reserva }, { tentativa: 2, reserva: 'outra' }])('recusa
   await expect(salvarResultadoGeracao(lojaId, produtoId, resultado3d, dona)).rejects.toMatchObject({ codigo: 'cadastro_fechado' });
   expect(produto).toMatchObject({ cadastro_status: 'gerando', glb_chave: null });
   expect(capturas[0].chave_tratada).toBeNull();
+});
+
+function prepararChavesCompartilhadas() {
+  const compartilhada = foto('frente');
+  outraArmacao = {
+    ...cadastro, id: idEditado, cadastro_status: 'publicada', foto_frente_chave: compartilhada, foto_lado_chave: foto('lateral_esquerda'),
+  };
+  capaSobrevivente = { ...outraArmacao, id: idSobrevivente };
+  const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  const arquivos = new Set([compartilhada, novaChave, foto('lateral_esquerda')]);
+  remover.mockImplementation(async (chaves: string[]) => chaves.forEach((chave) => arquivos.delete(chave)));
+  inspecionar.mockImplementation(async (chave: string) => arquivos.has(chave) ? { tamanho: bytes.length, primeirosBytes: bytes } : null);
+  lerArquivoLocal.mockImplementation(async (chave: string) => arquivos.has(chave) ? bytes : null);
+  return compartilhada;
+}
+
+it.each(['PATCH', 'DELETE'] as const)('%s genérico preserva uma capa compartilhada e a publicação da captura', async (method) => {
+  const compartilhada = prepararChavesCompartilhadas();
+  const resposta = method === 'PATCH'
+    ? await editarProduto(produtoRequest(method, { fotoFrenteChave: novaChave }), contextoEditado)
+    : await excluirProduto(produtoRequest(method), contextoEditado);
+
+  expect(resposta.status).toBe(200);
+  if (method === 'PATCH') {
+    await expect(resposta.json()).resolves.toMatchObject({ id: idEditado, fotoFrenteChave: novaChave });
+  } else {
+    await expect(resposta.json()).resolves.toMatchObject({ sucesso: true });
+  }
+  const antes = await carregarCatalogo(slug);
+  expect(antes?.produtos.find((p) => p.id === idEditado)?.fotoFrenteChave).toBe(method === 'PATCH' ? novaChave : undefined);
+  expect((await publicar()).status).toBe(200);
+  const depois = await carregarCatalogo(slug);
+  for (const id of [idSobrevivente, produtoId]) {
+    const url = depois?.produtos.find((p) => p.id === id)?.urlFotoFrente;
+    expect(url).toBe(`https://fotos.exemplo.test/${compartilhada}`);
+    const respostaFoto = await lerArquivo(new NextRequest(url!), { params: Promise.resolve({ chave: new URL(url!).pathname.slice(1) }) });
+    expect(respostaFoto.status).toBe(200);
+    expect(respostaFoto.headers.get('content-type')).toBe('image/jpeg');
+  }
+});
+
+it.each(['PATCH', 'DELETE'] as const)('%s genérico mantém o 404 de outra loja sem alterar fotos', async (method) => {
+  const compartilhada = prepararChavesCompartilhadas();
+  sessao.mockResolvedValue({ ok: true, loja: { id: '00000000-0000-4000-8000-000000000020' } });
+  const res = method === 'PATCH'
+    ? await editarProduto(produtoRequest(method, { fotoFrenteChave: novaChave }), contextoEditado)
+    : await excluirProduto(produtoRequest(method), contextoEditado);
+  expect(res.status).toBe(404);
+  expect(outraArmacao?.foto_frente_chave).toBe(compartilhada);
+  expect(inspecionar).not.toHaveBeenCalled();
+  expect(remover).not.toHaveBeenCalled();
+});
+
+it.each([
+  { nome: 'formato incompatível', corpo: { glbChave: foto('frente') }, status: 422 },
+  { nome: 'outro campo rejeitado', corpo: { fotoFrenteChave: foto('frente'), fotoLadoChave: foto('inexistente') }, status: 422 },
+  { nome: 'escrita rejeitada', corpo: { fotoFrenteChave: foto('frente') }, status: 400 },
+])('PATCH com $nome conserva chaves fornecidas pelo lojista', async ({ nome, corpo, status }) => {
+  const compartilhada = prepararChavesCompartilhadas();
+  outraArmacao!.foto_frente_chave = novaChave;
+  negarEdicao = nome === 'escrita rejeitada';
+  const res = await editarProduto(produtoRequest('PATCH', corpo), contextoEditado);
+  expect(res.status).toBe(status);
+  expect(remover).not.toHaveBeenCalled();
+  expect(await lerArquivoLocal(compartilhada)).toBeTruthy();
+});
+
+it.each([
+  { caso: 'ID malformado', id: 'invalido', status: 404 },
+  { caso: 'inexistente', id: produtoId, status: 404 },
+  { caso: 'outra loja', id: produtoId, status: 404 },
+  { caso: 'gerando', id: produtoId, status: 409 },
+  { caso: 'pronta', id: produtoId, status: 409 },
+  { caso: 'publicada', id: produtoId, status: 409 },
+])('recusa captura de cadastro $caso antes do upload', async ({ caso, id, status }) => {
+  if (caso === 'inexistente') produtoExiste = false;
+  if (caso === 'outra loja') sessao.mockResolvedValue({ ok: true, loja: { id: 'outra-loja' } });
+  if (status === 409) produto.cadastro_status = caso;
+
+  expect((await trocarFrente(id)).status).toBe(status);
+  expect(upload).not.toHaveBeenCalled();
+  if (caso === 'ID malformado') expect(consultar).not.toHaveBeenCalled();
+});
+
+it.each(['excluído', 'publicada', 'gerando'] as const)('revalida cadastro %s durante o upload de captura', async (caso) => {
+  upload.mockImplementationOnce(async () => {
+    if (caso === 'excluído') produtoExiste = false;
+    else produto.cadastro_status = caso;
+    return { ok: true, chave: novaChave };
+  });
+  const res = await trocarFrente();
+  expect(res.status).toBe(caso === 'excluído' ? 404 : 409);
+  expect(upload).toHaveBeenCalledOnce();
+  expect(consultar.mock.calls.some(([, sql]) => sql.includes('FOR UPDATE'))).toBe(true);
+  expect(capturas[0].chave).toBe(foto('frente'));
+  expect(remover).not.toHaveBeenCalled();
 });

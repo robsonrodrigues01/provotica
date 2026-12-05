@@ -17,6 +17,8 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+const inspecaoDaEdicao = { preservarObjeto: true };
+
 export async function GET(_request: NextRequest, context: RouteContext) {
   const auth = await lojaDaSessao();
   if (!auth.ok) {
@@ -56,11 +58,8 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     );
   }
 
-  const { chavesRemovidas } = await removerProduto(loja.id, id);
-  const armazenamento = obterArmazenamento();
-  if (chavesRemovidas && chavesRemovidas.length > 0) {
-    await armazenamento.remover(chavesRemovidas).catch(() => {});
-  }
+  // Desvincular do produto não prova que a chave pode ser apagada do armazenamento.
+  await removerProduto(loja.id, id);
 
   return NextResponse.json(
     { sucesso: true, mensagem: 'Produto removido com sucesso' },
@@ -138,7 +137,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const armazenamento = obterArmazenamento();
   const errosArquivos: Record<string, string> = {};
-  const novasChavesInspecionadas: string[] = [];
 
   // Se alterou fotoFrenteChave
   if (
@@ -149,12 +147,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       validacao.dados.fotoFrenteChave,
       loja.id,
       'foto_frente',
-      armazenamento
+      armazenamento,
+      inspecaoDaEdicao,
     );
     if (!res.valido) {
       errosArquivos.fotoFrenteChave = res.erro!;
-    } else {
-      novasChavesInspecionadas.push(validacao.dados.fotoFrenteChave);
     }
   }
 
@@ -167,12 +164,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       validacao.dados.fotoLadoChave,
       loja.id,
       'foto_lado',
-      armazenamento
+      armazenamento,
+      inspecaoDaEdicao,
     );
     if (!res.valido) {
       errosArquivos.fotoLadoChave = res.erro!;
-    } else {
-      novasChavesInspecionadas.push(validacao.dados.fotoLadoChave);
     }
   }
 
@@ -184,13 +180,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         validacao.dados.glbChave,
         loja.id,
         'glb',
-        armazenamento
+        armazenamento,
+        inspecaoDaEdicao,
       );
       if (!res.valido) {
         errosArquivos.glbChave = res.erro!;
       } else {
         novoGlbTamanho = res.tamanho ?? null;
-        novasChavesInspecionadas.push(validacao.dados.glbChave);
       }
     }
   }
@@ -205,21 +201,17 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           extra.chave,
           loja.id,
           'foto_extra',
-          armazenamento
+          armazenamento,
+          inspecaoDaEdicao,
         );
         if (!res.valido) {
           errosArquivos[`fotosExtras[${i}]`] = res.erro!;
-        } else {
-          novasChavesInspecionadas.push(extra.chave);
         }
       }
     }
   }
 
   if (Object.keys(errosArquivos).length > 0) {
-    if (novasChavesInspecionadas.length > 0) {
-      await armazenamento.remover(novasChavesInspecionadas).catch(() => {});
-    }
     return NextResponse.json({ erros: errosArquivos }, { status: 422 });
   }
 
@@ -262,10 +254,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       dadosAtualizar.fotosExtras = validacao.dados.fotosExtras;
     }
 
-    const { chavesRemovidas } = await atualizarProduto(loja.id, id, dadosAtualizar);
-    if (chavesRemovidas && chavesRemovidas.length > 0) {
-      await armazenamento.remover(chavesRemovidas).catch(() => {});
-    }
+    await atualizarProduto(loja.id, id, dadosAtualizar);
 
     const produtoAtualizado = await obterProduto(loja.id, id);
     if (!produtoAtualizado) {
@@ -277,10 +266,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       { status: 200 }
     );
   } catch (err: any) {
-    if (novasChavesInspecionadas.length > 0) {
-      await armazenamento.remover(novasChavesInspecionadas).catch(() => {});
-    }
-
     if (err instanceof ErroLoja) {
       return NextResponse.json(
         { erros: { geral: err.message || err.codigo } },

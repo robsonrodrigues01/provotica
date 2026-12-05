@@ -27,6 +27,7 @@ import {
   reservarGeracao,
   salvarFichaParcial,
   salvarCaptura,
+  validarCadastroParaCaptura,
   salvarDescricao,
   salvarFichaGuiada,
   salvarResultadoGeracao,
@@ -83,6 +84,18 @@ describe("Cadastro guiado (@provotica/db)", () => {
     expect(cadastro?.capturas).toEqual([
       expect.objectContaining({ posicao: "frente", chave: `lojas/${lojaA}/captura/2.jpg`, chaveTratada: null }),
     ]);
+  });
+
+  it("consulta a elegibilidade pela loja e a revalida na escrita", async () => {
+    const id = await criarRascunho(lojaA);
+    await expect(validarCadastroParaCaptura(lojaA, id)).resolves.toBeUndefined();
+    await expect(validarCadastroParaCaptura(lojaB, id)).rejects.toMatchObject({ codigo: "produto_nao_encontrado" });
+
+    await definirEstadoCadastro(lojaA, id, { status: "gerando", tentativa: 1 });
+    await expect(validarCadastroParaCaptura(lojaA, id)).rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    await expect(salvarCaptura(lojaA, id, "frente", `lojas/${lojaA}/captura/f.jpg`))
+      .rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    expect((await obterCadastro(lojaA, id))?.capturas).toEqual([]);
   });
 
   it("reconhece a mesma captura depois da publicação e rejeita uma nova troca", async () => {

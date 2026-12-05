@@ -85,13 +85,14 @@ export function formatarConfiguracoes<T extends { logoChave?: string | null }>(
  * - Tamanho real <= limite da finalidade
  * - Magic bytes compativeis com a finalidade
  *
- * Se houver falha de tamanho ou magic bytes, remove o objeto e reporta erro.
+ * A edição preserva a chave inspecionada, que pode estar em uso em outro cadastro.
  */
 export async function validarEInspecionarChave(
   chave: string,
   lojaId: string,
   finalidade: FinalidadeUpload,
-  armazenamento: Armazenamento
+  armazenamento: Armazenamento,
+  { preservarObjeto = false }: { preservarObjeto?: boolean } = {},
 ): Promise<{ valido: boolean; erro?: string; tamanho?: number }> {
   if (!chavePertenceALoja(chave, lojaId)) {
     return {
@@ -117,7 +118,7 @@ export async function validarEInspecionarChave(
   }
 
   if (inspecao.tamanho > config.limiteBytes) {
-    await armazenamento.remover([chave]).catch(() => {});
+    if (!preservarObjeto) await armazenamento.remover([chave]).catch(() => {});
     return {
       valido: false,
       erro: `Tamanho do arquivo (${inspecao.tamanho} bytes) excede o limite permitido`,
@@ -126,7 +127,7 @@ export async function validarEInspecionarChave(
 
   const tipoDetectado = detectarTipoArquivo(inspecao.primeirosBytes);
   if (!tipoDetectado || !config.tipoMagic.includes(tipoDetectado)) {
-    await armazenamento.remover([chave]).catch(() => {});
+    if (!preservarObjeto) await armazenamento.remover([chave]).catch(() => {});
     return {
       valido: false,
       erro: 'Conteúdo do arquivo não corresponde ao formato esperado para esta finalidade',

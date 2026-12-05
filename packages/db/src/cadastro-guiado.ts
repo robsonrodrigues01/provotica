@@ -188,7 +188,24 @@ export async function listarCadastros(lojaId: string): Promise<CadastroResumo[]>
   });
 }
 
-/** Guarda a foto de uma posicao. Devolve as chaves de arquivo que deixaram de ser usadas. */
+function exigirCadastroEditavelParaCaptura(status: StatusCadastroDb | undefined): void {
+  if (!status) throw new ErroLoja("produto_nao_encontrado");
+  if (!["rascunho", "fotos_ok", "refazer_foto"].includes(status)) {
+    throw new ErroLoja("cadastro_fechado");
+  }
+}
+
+/** Verifica se vale iniciar o upload. A gravação repete a verificação sob bloqueio. */
+export async function validarCadastroParaCaptura(lojaId: string, produtoId: string): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    const [produto] = await sql<{ cadastro_status: StatusCadastroDb }[]>`
+      SELECT cadastro_status FROM produtos WHERE id = ${produtoId}
+    `;
+    exigirCadastroEditavelParaCaptura(produto?.cadastro_status);
+  });
+}
+
+/** Guarda a foto de uma posição e retorna as chaves que a captura deixou de usar. */
 export async function salvarCaptura(
   lojaId: string,
   produtoId: string,
@@ -218,9 +235,7 @@ export async function salvarCaptura(
         && (chaveAtual !== (primeiraLeitura?.chave ?? null) || anterior?.versao !== primeiraLeitura?.versao)) {
         throw new ErroLoja("captura_substituida");
       }
-      if (!["rascunho", "fotos_ok", "refazer_foto"].includes(produto[0].cadastro_status)) {
-        throw new ErroLoja("cadastro_fechado");
-      }
+      exigirCadastroEditavelParaCaptura(produto[0].cadastro_status);
       primeiraLeitura ??= anterior ?? null;
 
       await sql`
