@@ -24,8 +24,8 @@ export default async function PainelPage() {
     indicadoresDaLoja(loja.id, 7),
   ]);
   const plano = PLANOS[loja.plano ?? 'vitrine'] ?? PLANOS.vitrine;
-  const passos = primeirosPassos({ planoAtivo: acesso === 'liberado', cadastros });
   const gerar3d = gerar3dHabilitado();
+  const passos = primeirosPassos({ planoAtivo: acesso === 'liberado', gerar3d, cadastros });
   const com3d = produtos.filter((produto) => produto.temGlb).length;
   const { provasCamera, provasFoto, cliquesQueroEste } = indicadores.totais;
   const catalogo = urlCatalogo(loja.slug);

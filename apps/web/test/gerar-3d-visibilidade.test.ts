@@ -15,7 +15,7 @@ import { ContratarCliente } from '@/app/(painel)/painel/contratar/contratar-clie
 import { IndicadoresCliente } from '@/app/(painel)/painel/indicadores/indicadores-cliente';
 import { PlanoCliente } from '@/app/(painel)/painel/plano-e-cobranca/plano-cliente';
 import { POSICOES_FOTO } from '@provotica/shared';
-import { TEXTO_POLITICA_REEMBOLSO } from '@provotica/billing';
+import { elegivelReembolso, TEXTO_POLITICA_REEMBOLSO } from '@provotica/billing';
 
 vi.mock('next/font/google', () => ({
   Exo_2: () => ({ style: { fontFamily: 'sans-serif' } }),
@@ -33,7 +33,7 @@ it.each([Inicio, Precos, Lojistas, ComoFunciona, Duvidas, Cadastro, Entrar])(
   'oculta anúncios de créditos de 3D em %s e os mantém com a flag ligada',
   (Pagina) => {
     vi.stubEnv('GERAR_3D_HABILITADO', 'nao');
-    expect(renderToStaticMarkup(React.createElement(Pagina))).not.toMatch(/(?<!cartão de )\bcréditos?\b/i);
+    expect(renderToStaticMarkup(React.createElement(Pagina))).not.toMatch(/10 créditos|1 crédito por armação|créditos a partir de|créditos de 3D|comprar créditos|o 3D é cobrado/i);
     vi.stubEnv('GERAR_3D_HABILITADO', 'sim');
     expect(renderToStaticMarkup(React.createElement(Pagina))).toMatch(/créditos?/i);
   },
@@ -47,18 +47,17 @@ it('mantém a tabela de preços e a assinatura com a flag desligada', () => {
   expect(html).toContain('Cobrança por Pix ou cartão');
 });
 
-it('oculta as condições explícitas sobre créditos nas páginas legais e mantém os prazos e meios de pagamento', () => {
-  vi.stubEnv('GERAR_3D_HABILITADO', 'nao');
-  const termos = renderToStaticMarkup(React.createElement(Termos));
+it.each(['nao', 'sim'])('exibe as condições históricas de reembolso com flag %s', (flag) => {
+  vi.stubEnv('GERAR_3D_HABILITADO', flag);
+  for (const Pagina of [Termos, Reembolso, Duvidas, Precos]) {
+    const html = renderToStaticMarkup(React.createElement(Pagina));
+    expect(html).toMatch(/créditos? comprados?/i);
+    expect(html).toMatch(/créditos de boas-vindas/i);
+  }
   const reembolso = renderToStaticMarkup(React.createElement(Reembolso));
-  expect(termos).not.toContain('Créditos de 3D');
-  expect(termos).toContain('Cartão de crédito');
-  expect(reembolso).not.toContain('Créditos comprados');
-  expect(reembolso).toContain('7 (sete) dias corridos');
-
-  vi.stubEnv('GERAR_3D_HABILITADO', 'sim');
-  expect(renderToStaticMarkup(React.createElement(Termos))).toContain('Créditos de 3D');
-  expect(renderToStaticMarkup(React.createElement(Reembolso))).toContain(TEXTO_POLITICA_REEMBOLSO);
+  expect(reembolso).toContain('pacotes avulsos já pagos');
+  expect(reembolso).toContain('falha técnica no sistema que tenha impedido');
+  expect(reembolso).toContain(TEXTO_POLITICA_REEMBOLSO);
 });
 
 it('mantém a compra da assinatura e as métricas do plano com a flag desligada', () => {
@@ -81,18 +80,29 @@ it('mantém a compra da assinatura e as métricas do plano com a flag desligada'
   expect(indicadores(true)).toContain('Saldo de créditos de 3D');
 });
 
-it('mantém o histórico financeiro e oculta a compra de créditos e o saldo no painel', () => {
+it.each([
+  { historico: 'só boas-vindas', comprou: false, consumiu: 0, elegivel: true },
+  { historico: 'pacote anterior sem consumo', comprou: true, consumiu: 0, elegivel: true },
+  { historico: 'pacote anterior consumido', comprou: true, consumiu: 1, elegivel: false },
+])('mantém a política e a ação de reembolso para $historico', ({ comprou, consumiu, elegivel }) => {
+  const { elegivel: reembolsoElegivel } = elegivelReembolso({
+    primeiraCobrancaPagaEm: '2026-12-01T12:00:00Z',
+    agora: '2026-12-05T12:00:00Z',
+    creditosCompradosConsumidos: consumiu,
+  });
   const plano = (gerar3d: boolean) => renderToStaticMarkup(React.createElement(PlanoCliente, {
     assinatura: { id: 'a', status: 'ativa', planoId: 'vitrine', formaPagamento: 'pix' },
     planoId: 'vitrine', status: 'ativa', acesso: 'liberado', proximaCobrancaEm: null,
     saldo: { boasVindas: 10, pack: 1, total: 11 },
-    cobrancas: [{ id: 'compra-anterior', tipo: 'pack', status: 'paga', valorCentavos: 990, criadaEm: '2026-12-05' }],
+    cobrancas: comprou ? [{ id: 'compra-anterior', tipo: 'pack', status: 'paga', valorCentavos: 990, criadaEm: '2026-12-05' }] : [],
     pedidosReembolso: [], extrato: [], urlReembolso: '/reembolso',
-    reembolsoElegivel: false, textoPoliticaReembolso: TEXTO_POLITICA_REEMBOLSO, ehModoTeste: false, gerar3d,
+    reembolsoElegivel, textoPoliticaReembolso: TEXTO_POLITICA_REEMBOLSO, ehModoTeste: false, gerar3d,
   }));
   const desligado = plano(false);
-  expect(desligado).toContain('Compra avulsa');
-  expect(desligado).toContain('R$ 9,90');
+  expect(desligado.includes('Compra avulsa')).toBe(comprou);
+  expect(desligado).toContain(TEXTO_POLITICA_REEMBOLSO);
+  expect(desligado.includes('>Pedir reembolso<')).toBe(elegivel);
+  expect(plano(true).includes('>Pedir reembolso<')).toBe(elegivel);
   expect(desligado).not.toContain('Comprar pacote com Pix');
   expect(desligado).not.toContain('Saldo:');
   expect(plano(true)).toContain('Comprar pacote com Pix');

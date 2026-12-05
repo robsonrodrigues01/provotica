@@ -150,9 +150,8 @@ export default function TermosPage() {
         <h2>8. Reembolso</h2>
         <p>
           O contratante poderá solicitar o reembolso integral dos valores pagos em até 7 (sete)
-          dias corridos após a primeira cobrança{gerar3d
-            ? ', desde que nenhum crédito de 3D tenha sido utilizado na plataforma.'
-            : ', conforme os critérios de elegibilidade.'}
+          dias corridos após a primeira cobrança, desde que nenhum dos créditos comprados tenha sido usado para gerar 3D.
+          Usar apenas créditos de boas-vindas mantém a elegibilidade.
         </p>
         <p>
           Para consultar o procedimento de solicitação e as regras detalhadas, acesse nossa{' '}

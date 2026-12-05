@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { lojaDaSessao } from '@/lib/loja-da-sessao';
 import { POSICOES_FOTO, type PosicaoFoto } from '@provotica/shared';
-import { ErroLoja, salvarCaptura } from '@provotica/db';
+import { ErroLoja, obterCadastro, salvarCaptura } from '@provotica/db';
 import { criarArmazenamento } from '@provotica/storage';
 import { guardarFotoDoCorpo } from '@/lib/foto-upload';
 import { cadastroParaApi, recalcularStatus } from '@/lib/cadastro-guiado';
@@ -25,21 +25,34 @@ export async function POST(request: NextRequest, contexto: { params: Promise<{ i
   if (!guardada.ok) return guardada.resposta;
   const chave = guardada.chave;
 
+  let antigas: string[] = [];
   try {
     const { chaveAnterior, chaveTratadaAnterior } = await salvarCaptura(loja.id, id, posicao, chave);
-    const antigas = [chaveAnterior, chaveTratadaAnterior].filter((c): c is string => Boolean(c));
-    if (antigas.length > 0) await armazenamento.remover(antigas);
+    antigas = [chaveAnterior, chaveTratadaAnterior].filter((c): c is string => Boolean(c) && c !== chave);
   } catch (err) {
-    await armazenamento.remover([chave]);
-    if (err instanceof ErroLoja && err.codigo === 'produto_nao_encontrado') {
-      return NextResponse.json({ erro: 'Armação não encontrada' }, { status: 404 });
+    // O banco pode ter confirmado a troca antes de a conexão falhar.
+    const atual = await obterCadastro(loja.id, id).catch(() => undefined);
+    if (!atual?.capturas.some((foto) => foto.posicao === posicao && foto.chave === chave)) {
+      const rejeicaoConfirmada = err instanceof ErroLoja
+        || (err instanceof Error && 'code' in err && typeof err.code === 'string' && /^(22|23)[0-9A-Z]{3}$/.test(err.code));
+      if (rejeicaoConfirmada && atual !== undefined) {
+        await armazenamento.remover([chave]).catch(() => console.warn('Falha ao limpar a captura rejeitada.'));
+      }
+      if (err instanceof ErroLoja && err.codigo === 'produto_nao_encontrado') {
+        return NextResponse.json({ erro: 'Armação não encontrada' }, { status: 404 });
+      }
+      if (err instanceof ErroLoja && err.codigo === 'cadastro_fechado') {
+        return NextResponse.json({ erro: 'Esta armação já está sendo gerada ou pronta: não dá para trocar as fotos.' }, { status: 409 });
+      }
+      throw err;
     }
-    if (err instanceof ErroLoja && err.codigo === 'cadastro_fechado') {
-      return NextResponse.json({ erro: 'Esta armação já está sendo gerada ou pronta: não dá para trocar as fotos.' }, { status: 409 });
-    }
-    throw err;
+  }
+
+  if (antigas.length > 0) {
+    await armazenamento.remover(antigas).catch(() => console.warn('Falha ao limpar as capturas substituídas.'));
   }
 
   const cadastro = await recalcularStatus(loja.id, id, { aoTrocarFoto: true });
-  return NextResponse.json(cadastroParaApi(cadastro!), { status: 201 });
+  if (!cadastro) return NextResponse.json({ erro: 'Armação não encontrada' }, { status: 404 });
+  return NextResponse.json(cadastroParaApi(cadastro), { status: 201 });
 }

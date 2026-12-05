@@ -452,7 +452,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
       <section className="card pn-pilha">
         <h2>Cancelar o plano</h2>
         <p className="text-muted">
-          {props.gerar3d ? props.textoPoliticaReembolso : 'Solicite a análise do reembolso em até 7 dias corridos após a primeira cobrança.'}
+          {props.textoPoliticaReembolso}
         </p>
         <div className="pn-linha">
           {statusAssinatura === 'ativa' && (

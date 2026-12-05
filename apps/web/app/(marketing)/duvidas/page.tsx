@@ -55,7 +55,8 @@ const grupos = (gerar3d: boolean): { titulo: string; itens: [string, React.React
       [
         'Posso pedir reembolso?',
         <>
-          Sim, em até 7 dias{gerar3d ? ', mesmo usando os créditos de boas-vindas. Usar créditos comprados encerra esse direito.' : '.'}{' '}
+          O prazo é de 7 dias após a primeira cobrança. O uso de créditos comprados para gerar 3D impede o reembolso.
+          Usar apenas créditos de boas-vindas mantém a elegibilidade.{' '}
           <a href={links.reembolso} style={azul}>
             Veja a regra
           </a>

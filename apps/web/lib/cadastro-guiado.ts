@@ -1,12 +1,14 @@
 // Cadastro guiado no servidor: liga o banco, o armazenamento, a cobranca e o motor 3D.
 // A regra em si (quando cobrar, devolver e gravar) fica em @provotica/motor; aqui so as ligacoes.
 
+import { randomUUID } from 'node:crypto';
 import { chaveParaLoja, criarArmazenamento } from '@provotica/storage';
 import { MotorFalso, type Motor, type PortasGeracao } from '@provotica/motor';
 import {
   ErroLoja,
   definirEstadoCadastro,
   obterCadastro,
+  liberarReservaGeracao,
   reservarGeracao,
   salvarDescricao,
   salvarResultadoGeracao,
@@ -35,6 +37,7 @@ export function fichaDoCadastro(c: Cadastro) {
 export function portasDoCadastro(lojaId: string, produtoId: string): PortasGeracao {
   const armazenamento = criarArmazenamento();
   const billing = obterDependenciasBilling();
+  const reserva = randomUUID();
 
   return {
     obterCadastro: () => obterCadastro(lojaId, produtoId),
@@ -65,8 +68,8 @@ export function portasDoCadastro(lojaId: string, produtoId: string): PortasGerac
     devolver: async (chaveDebito) => {
       await billing.repo.devolverCreditos({ lojaId, chaveDebito, chaveDevolucao: `${chaveDebito}:devolucao` });
     },
-    reservarTentativa: (tentativa) => reservarGeracao(lojaId, produtoId, tentativa),
-    definirEstado: (estado) => definirEstadoCadastro(lojaId, produtoId, estado),
+    reservarTentativa: (tentativa) => reservarGeracao(lojaId, produtoId, tentativa, reserva),
+    liberarReserva: (tentativa, estado) => liberarReservaGeracao(lojaId, produtoId, tentativa, reserva, estado),
     salvarResultado: (r) => salvarResultadoGeracao(lojaId, produtoId, r),
     salvarDescricao: (d) => salvarDescricao(lojaId, produtoId, d),
   };

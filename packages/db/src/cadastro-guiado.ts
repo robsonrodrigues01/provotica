@@ -118,7 +118,7 @@ function mapearCadastro(row: Record<string, any>, capturas: Captura[], extras: F
     fotoFrenteChave: row.foto_frente_chave ?? null,
     fotoLadoChave: row.foto_lado_chave ?? null,
     geracaoTentativa: Number(row.geracao_tentativa ?? 0),
-    geracaoErro: row.geracao_erro ?? null,
+    geracaoErro: row.cadastro_status === "gerando" ? null : row.geracao_erro ?? null,
     criadoEm: row.criado_em,
     capturas,
     extras,
@@ -397,24 +397,52 @@ export async function salvarDescricao(
 }
 
 /**
- * Reserva a proxima tentativa de geracao de forma atomica. So uma chamada recebe true;
- * as outras (duplo clique, duas abas) recebem false e nao devem rodar o motor.
+ * Reserva a próxima tentativa de forma atômica. Só o mesmo identificador pode repetir a reserva;
+ * chamadas concorrentes com identificadores diferentes recebem false.
  */
-export async function reservarGeracao(lojaId: string, produtoId: string, tentativa: number): Promise<boolean> {
+export async function reservarGeracao(
+  lojaId: string,
+  produtoId: string,
+  tentativa: number,
+  reserva: string | null = null,
+): Promise<boolean> {
   return withLoja(lojaId, async (sql) => {
     try {
+      // Durante 'gerando', geracao_erro guarda o identificador privado da reserva para repetir um commit ambíguo.
       const rows = await sql<{ id: string }[]>`
         UPDATE produtos SET
           cadastro_status = 'gerando',
           geracao_tentativa = ${tentativa},
-          geracao_erro = NULL,
+          geracao_erro = ${reserva},
           atualizado_em = now()
         WHERE id = ${produtoId}
-          AND cadastro_status IN ('rascunho', 'fotos_ok', 'refazer_foto')
-          AND geracao_tentativa = ${tentativa - 1}
+          AND (
+            (cadastro_status IN ('rascunho', 'fotos_ok', 'refazer_foto') AND geracao_tentativa = ${tentativa - 1})
+            OR (cadastro_status = 'gerando' AND geracao_tentativa = ${tentativa} AND geracao_erro = ${reserva})
+          )
         RETURNING id
       `;
       return rows.length > 0;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+export async function liberarReservaGeracao(
+  lojaId: string,
+  produtoId: string,
+  tentativa: number,
+  reserva: string,
+  estado: { status: "rascunho" | "fotos_ok" | "refazer_foto"; erro?: string | null },
+): Promise<void> {
+  return withLoja(lojaId, async (sql) => {
+    try {
+      await sql`
+        UPDATE produtos SET cadastro_status = ${estado.status}, geracao_erro = ${estado.erro ?? null}, atualizado_em = now()
+        WHERE id = ${produtoId} AND cadastro_status = 'gerando'
+          AND geracao_tentativa = ${tentativa} AND geracao_erro = ${reserva}
+      `;
     } catch (err) {
       tratarErroPostgres(err);
     }

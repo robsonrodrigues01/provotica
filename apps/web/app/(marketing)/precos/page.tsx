@@ -153,8 +153,8 @@ export default function PrecosPage() {
           <details>
             <summary>Posso pedir reembolso?</summary>
             <p>
-              Sim, em até 7 dias.
-              {gerar3d && ' Os créditos de boas-vindas não tiram esse direito; usar créditos comprados tira.'}{' '}
+              O prazo é de 7 dias após a primeira cobrança. O uso de créditos comprados para gerar 3D impede o reembolso.
+              Usar apenas créditos de boas-vindas mantém a elegibilidade.{' '}
               <a href={links.reembolso} style={{ color: 'var(--blue)', fontWeight: 600 }}>
                 Veja a regra completa
               </a>

@@ -17,6 +17,7 @@ import {
   obterCadastro,
   criarRascunho,
   definirEstadoCadastro,
+  liberarReservaGeracao,
   listarCadastros,
   listarProdutos,
   contarProdutos,
@@ -216,6 +217,31 @@ describe("Cadastro guiado (@provotica/db)", () => {
     const resultados = await Promise.all([reservarGeracao(lojaA, id, 1), reservarGeracao(lojaA, id, 1), reservarGeracao(lojaA, id, 1)]);
     expect(resultados.filter(Boolean)).toHaveLength(1);
     expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "gerando", geracaoTentativa: 1 });
+  });
+
+  it("só a dona repete e libera a reserva, e a publicação disputa a mesma linha", async () => {
+    const id = await criarRascunho(lojaA);
+    await salvarFichaGuiada(lojaA, id, {
+      marca: "Exemplo", modelo: "Solar", material: "acetato", frenteMm: 52, ponteMm: 18, hasteMm: 140,
+    });
+    for (const posicao of ["frente", "lateral_esquerda", "lateral_direita", "tras", "cima"] as const) {
+      await salvarCaptura(lojaA, id, posicao, `lojas/${lojaA}/captura/${posicao}.jpg`);
+    }
+    const primeira = randomUUID();
+    const outra = randomUUID();
+    const validarFicha = (c: NonNullable<Awaited<ReturnType<typeof obterCadastro>>>) => c.nome === "Solar";
+
+    expect(await reservarGeracao(lojaA, id, 1, primeira)).toBe(true);
+    expect(await reservarGeracao(lojaA, id, 1, primeira)).toBe(true);
+    expect(await reservarGeracao(lojaA, id, 1, outra)).toBe(false);
+    await liberarReservaGeracao(lojaA, id, 1, outra, { status: "fotos_ok" });
+    expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "gerando", geracaoErro: null });
+    await expect(publicarCadastro(lojaA, id, validarFicha)).rejects.toMatchObject({ codigo: "cadastro_nao_pronto" });
+
+    await liberarReservaGeracao(lojaA, id, 1, primeira, { status: "fotos_ok" });
+    await publicarCadastro(lojaA, id, validarFicha);
+    expect(await reservarGeracao(lojaA, id, 2, outra)).toBe(false);
+    expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "publicada", geracaoTentativa: 1, geracaoErro: null });
   });
 
   it("nao reserva tentativa velha nem cadastro que ja esta gerando, pronto ou publicado", async () => {
