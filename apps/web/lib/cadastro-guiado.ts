@@ -70,7 +70,7 @@ export function portasDoCadastro(lojaId: string, produtoId: string): PortasGerac
     },
     reservarTentativa: (tentativa) => reservarGeracao(lojaId, produtoId, tentativa, reserva),
     liberarReserva: (tentativa, estado) => liberarReservaGeracao(lojaId, produtoId, tentativa, reserva, estado),
-    salvarResultado: (r) => salvarResultadoGeracao(lojaId, produtoId, r),
+    salvarResultado: (r, tentativa) => salvarResultadoGeracao(lojaId, produtoId, r, { tentativa, reserva }),
     salvarDescricao: (d) => salvarDescricao(lojaId, produtoId, d),
   };
 }

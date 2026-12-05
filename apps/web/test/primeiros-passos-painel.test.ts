@@ -48,7 +48,7 @@ it('com a flag desligada, leva a cadastrar e publicar e encerra após a primeira
 
 it('com a flag ligada, exige um GLB no passo de geração e preserva o link para publicar', async () => {
   const apenasFotos = await painel('sim', [cadastro('publicada')]);
-  expect(apenasFotos).toContain('3 de 4 passos concluídos');
+  expect(apenasFotos).toContain('2 de 4 passos concluídos');
   expect(apenasFotos).toMatch(/Gerar o 3D.*href="\/painel\/armacoes"[^>]*>Continuar/);
 
   const pronta = await painel('sim', [cadastro('pronta', true)]);
@@ -56,4 +56,12 @@ it('com a flag ligada, exige um GLB no passo de geração e preserva o link para
 
   const publicada = await painel('sim', [cadastro('publicada', true)]);
   expect(publicada).not.toContain('Vamos colocar sua loja no ar');
+});
+
+it('com 3D ligado, oferece a publicação da armação com GLB mesmo se outra já está publicada só com fotos', async () => {
+  const cadastros = [cadastro('publicada'), { ...cadastro('pronta', true), id: 'segunda-armacao' }];
+  const html = await painel('sim', cadastros);
+  expect(html).toContain('3 de 4 passos concluídos');
+  expect(html).toMatch(/Publicar na loja.*href="\/painel\/armacoes\?filtro=prontas"[^>]*>Continuar/);
+  expect(await painel('nao', cadastros)).not.toContain('Vamos colocar sua loja no ar');
 });

@@ -60,7 +60,7 @@ export function primeirosPassos({ planoAtivo, gerar3d, cadastros }: EntradaPrime
     titulo: 'Publicar na loja',
     descricao: gerar3d ? 'A armação aparece no seu catálogo, com o provador.' : 'A armação aparece no catálogo com suas fotos e ficha.',
     href: gerar3d ? '/painel/armacoes?filtro=prontas' : '/painel/armacoes',
-    feito: publicada,
+    feito: cadastros.some((c) => c.status === 'publicada' && (!gerar3d || c.temGlb)),
   });
 
   const concluidos = passos.filter((p) => p.feito).length;

@@ -20,7 +20,7 @@ import { Visualizador3D } from '@/app/(loja)/loja-site/[slug]/p/[id]/visualizado
 import { Camera, arquivoParaJpeg } from './camera';
 
 type CadastroApi = ReturnType<typeof cadastroParaApi>;
-type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'extras' | 'revisao' | 'gerando' | 'pronta';
+type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'extras' | 'revisao' | 'gerando' | 'pendente' | 'pronta';
 type TipoExtra = 'em_uso' | 'na_caixa' | 'detalhe' | 'ambiente';
 const TIPOS_EXTRA: [TipoExtra, string][] = [
   ['em_uso', 'Em uso'],
@@ -31,7 +31,7 @@ const TIPOS_EXTRA: [TipoExtra, string][] = [
 type SubDados = 'marca' | 'material' | 'medidas' | 'preco';
 
 const NOME_MATERIAL: Record<string, string> = { acetato: 'Acetato', metal: 'Metal', titanio: 'Titânio', nylon: 'Nylon', misto: 'Misto' };
-const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, extras: 78, revisao: 85, gerando: 95, pronta: 100 };
+const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, extras: 78, revisao: 85, gerando: 95, pendente: 95, pronta: 100 };
 const ETAPAS_GERANDO = ['Fotos recebidas', 'Tratando as fotos', 'Montando o 3D', 'Conferindo'];
 
 function fichaPreenchida(c: CadastroApi): boolean {
@@ -47,7 +47,7 @@ function fichaPreenchida(c: CadastroApi): boolean {
 
 function etapaInicial(c: CadastroApi, gerar3d: boolean): Etapa {
   const tiradas = c.capturas.map((x) => x.posicao);
-  if (c.status === 'gerando') return 'gerando';
+  if (c.status === 'gerando') return 'pendente';
   if (c.status === 'pronta' || c.status === 'publicada') return 'pronta';
   if (gerar3d && c.status === 'refazer_foto') return 'fotos';
   if (!fotosCompletas(tiradas)) return tiradas.length === 0 ? 'preparar' : 'fotos';
@@ -136,6 +136,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   // Descricao e geracao
   const [texto, setTexto] = useState(inicial.descricao ?? '');
+  const reservaObservada = useRef(inicial.status === 'gerando');
   const [escrevendo, setEscrevendo] = useState(false);
   const [semCreditos, setSemCreditos] = useState(false);
   const [passoGeracao, setPassoGeracao] = useState(0);
@@ -331,16 +332,27 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   // ---------- Geracao ----------
   const gerar = async () => {
+    reservaObservada.current = false;
     setAviso(null);
     setSemCreditos(false);
     setPassoGeracao(0);
     setEtapa('gerando');
-    const res = await api('/gerar', { method: 'POST' });
+    const res = await api('/gerar', { method: 'POST' }).catch(() => null);
+    if (!res) {
+      setEtapa('pendente');
+      return;
+    }
     if (res.dados.cadastro) setCadastro(res.dados.cadastro);
 
-    if (res.ok) {
+    if (res.ok && res.dados.cadastro) {
       setSaldoAtual((s) => Math.max(0, s - 1));
       setEtapa('pronta');
+      return;
+    }
+    if (res.dados.cadastro?.status === 'gerando'
+      || (!res.dados.cadastro && (res.ok || res.status >= 500) && res.dados.erro !== 'gerar_3d_indisponivel')) {
+      reservaObservada.current = res.dados.cadastro?.status === 'gerando';
+      setEtapa('pendente');
       return;
     }
     if (res.status === 402) {
@@ -354,7 +366,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       setEtapa('fotos');
       return;
     }
-    setAviso({ tipo: 'erro', texto: res.dados.cadastro?.geracaoErro ?? 'Não foi possível gerar o 3D agora. Seu crédito não foi cobrado.' });
+    setAviso({ tipo: 'erro', texto: res.dados.cadastro?.geracaoErro ?? res.dados.mensagem ?? 'Não foi possível gerar o 3D agora. Confira o saldo antes de tentar novamente.' });
     setEtapa('revisao');
   };
 
@@ -365,18 +377,32 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
     return () => clearInterval(t);
   }, [etapa]);
 
-  // Se a tela abriu com o 3D ainda sendo gerado, espera terminar.
+  // O estado confirmado pode chegar depois da resposta da geração.
   useEffect(() => {
-    if (etapa !== 'gerando' || cadastro.status !== 'gerando') return;
+    if (etapa !== 'pendente') return;
+    let ativo = true;
     const t = setInterval(async () => {
-      const res = await api('');
-      if (res.ok && res.dados.status !== 'gerando') {
-        setCadastro(res.dados);
-        setEtapa(etapaInicial(res.dados, gerar3d));
+      const res = await api('').catch(() => null);
+      if (!ativo || !res?.ok || !res.dados.status) return;
+      if (res.dados.status === 'gerando') {
+        reservaObservada.current = true;
+        return;
       }
+      const proxima = etapaInicial(res.dados, gerar3d);
+      // Um rascunho ainda pode ser o estado anterior à chegada do POST.
+      if (proxima !== 'pronta' && !reservaObservada.current) return;
+      ativo = false;
+      setCadastro(res.dados);
+      if (proxima !== 'pronta') {
+        setAviso({
+          tipo: 'erro',
+          texto: res.dados.geracaoErro ?? 'A geração não está em andamento. Confira o saldo antes de tentar novamente.',
+        });
+      }
+      setEtapa(proxima);
     }, 3000);
-    return () => clearInterval(t);
-  }, [etapa, cadastro.status, api, gerar3d]);
+    return () => { ativo = false; clearInterval(t); };
+  }, [etapa, api, gerar3d]);
 
   const publicar = async () => {
     setSalvando(true);
@@ -838,6 +864,14 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
           <Link href="/painel/armacoes" className="ar-link">
             Ver a lista
           </Link>
+        </section>
+      )}
+
+      {etapa === 'pendente' && (
+        <section className="ar-card" aria-labelledby="t-pendente" aria-live="polite">
+          <h1 id="t-pendente">Confirmação pendente</h1>
+          <p>O resultado da geração e a cobrança do crédito ainda precisam de confirmação. A tela consulta o cadastro automaticamente.</p>
+          <Link href="/painel/armacoes" className="ar-link">Ver a lista de armações</Link>
         </section>
       )}
 

@@ -108,19 +108,28 @@ it.each([
   expect(plano(true)).toContain('Comprar pacote com Pix');
 });
 
-it('oferece descrição manual e publicação direta no assistente com a flag desligada', () => {
-  const assistente = (gerar3d: boolean, descricao: string | null) => renderToStaticMarkup(React.createElement(Assistente, {
+const assistente = (gerar3d: boolean, descricao: string | null, status: 'fotos_ok' | 'gerando' = 'fotos_ok') => renderToStaticMarkup(React.createElement(Assistente, {
     gerar3d, saldo: 4, urlLoja: 'https://loja.exemplo.test',
     inicial: {
-      id: 'armacao', status: 'fotos_ok', marca: 'Exemplo', modelo: 'Solar', descricao,
+      id: 'armacao', status, marca: 'Exemplo', modelo: 'Solar', descricao,
       material: 'acetato', precoCentavos: null, frenteMm: 52, ponteMm: 18, hasteMm: 140,
       corArmacao: null, corLente: null, geracaoErro: null, glbUrl: null, extras: [],
       capturas: POSICOES_FOTO.map((posicao) => ({ posicao, url: `https://fotos.exemplo.test/${posicao}.jpg`, urlTratada: null })),
     },
   }));
+
+it('oferece descrição manual e publicação direta no assistente com a flag desligada', () => {
   expect(assistente(false, null)).toContain('Escreva a descrição para o catálogo');
   expect(assistente(false, null)).not.toContain('Refazer com a IA');
   expect(assistente(false, 'Descrição da loja.')).toContain('Publicar na loja');
   expect(assistente(false, 'Descrição da loja.')).not.toContain('créditos');
   expect(assistente(true, 'Descrição da loja.')).toContain('Gerar 3D (1 crédito)');
+});
+
+it.each([false, true])('mostra a pendência de geração e de cobrança ao reabrir o assistente, flag %s', (flag) => {
+  const html = assistente(flag, 'Descrição', 'gerando');
+  expect(html).toContain('Confirmação pendente');
+  expect(html).toContain('a cobrança do crédito');
+  expect(html).not.toContain('Seu crédito não foi cobrado');
+  expect(html).not.toContain('Gerar 3D (1 crédito)');
 });

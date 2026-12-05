@@ -195,6 +195,8 @@ export async function salvarCaptura(
   posicao: PosicaoCaptura,
   chave: string,
 ): Promise<{ chaveAnterior: string | null; chaveTratadaAnterior: string | null }> {
+  type FotoAnterior = { chave: string; chave_tratada: string | null; versao: string };
+  let primeiraLeitura: FotoAnterior | null | undefined;
   return withLoja(lojaId, async (sql) => {
     try {
       // FOR UPDATE: a geracao e a troca de foto nao andam juntas.
@@ -202,14 +204,24 @@ export async function salvarCaptura(
         SELECT cadastro_status FROM produtos WHERE id = ${produtoId} FOR UPDATE
       `;
       if (produto.length === 0) throw new ErroLoja("produto_nao_encontrado");
+      const [anterior] = await sql<FotoAnterior[]>`
+        SELECT chave, chave_tratada, xmin::text AS versao FROM produto_capturas
+        WHERE produto_id = ${produtoId} AND posicao = ${posicao}
+      `;
+      const chaveAtual = anterior?.chave ?? null;
+      if (chaveAtual === chave) {
+        const original = primeiraLeitura === undefined ? anterior : primeiraLeitura;
+        return { chaveAnterior: original?.chave ?? null, chaveTratadaAnterior: original?.chave_tratada ?? null };
+      }
+      // Uma repetição de withLoja não reaplica o upload sobre uma troca posterior.
+      if (primeiraLeitura !== undefined
+        && (chaveAtual !== (primeiraLeitura?.chave ?? null) || anterior?.versao !== primeiraLeitura?.versao)) {
+        throw new ErroLoja("captura_substituida");
+      }
       if (!["rascunho", "fotos_ok", "refazer_foto"].includes(produto[0].cadastro_status)) {
         throw new ErroLoja("cadastro_fechado");
       }
-
-      const anterior = await sql<{ chave: string; chave_tratada: string | null }[]>`
-        SELECT chave, chave_tratada FROM produto_capturas
-        WHERE produto_id = ${produtoId} AND posicao = ${posicao}
-      `;
+      primeiraLeitura ??= anterior ?? null;
 
       await sql`
         INSERT INTO produto_capturas (loja_id, produto_id, posicao, chave)
@@ -219,8 +231,8 @@ export async function salvarCaptura(
       `;
 
       return {
-        chaveAnterior: anterior[0]?.chave ?? null,
-        chaveTratadaAnterior: anterior[0]?.chave_tratada ?? null,
+        chaveAnterior: chaveAtual,
+        chaveTratadaAnterior: anterior?.chave_tratada ?? null,
       };
     } catch (err) {
       if (err instanceof ErroLoja) throw err;
@@ -291,10 +303,27 @@ export async function salvarResultadoGeracao(
   lojaId: string,
   produtoId: string,
   r: ResultadoGeracaoDados,
+  dona: { tentativa: number; reserva: string },
 ): Promise<void> {
   return withLoja(lojaId, async (sql) => {
     try {
-      const rows = await sql<{ id: string }[]>`
+      const [produto] = await sql<{
+        cadastro_status: StatusCadastroDb;
+        geracao_tentativa: number;
+        geracao_erro: string | null;
+        glb_chave: string | null;
+      }[]>`
+        SELECT cadastro_status, geracao_tentativa, geracao_erro, glb_chave
+        FROM produtos WHERE id = ${produtoId} FOR UPDATE
+      `;
+      if (!produto) throw new ErroLoja("produto_nao_encontrado");
+      const mesmaTentativa = produto.geracao_tentativa === dona.tentativa;
+      if (mesmaTentativa && produto.glb_chave === r.glbChave
+        && (produto.cadastro_status === "pronta" || produto.cadastro_status === "publicada")) return;
+      if (!mesmaTentativa || produto.cadastro_status !== "gerando" || produto.geracao_erro !== dona.reserva) {
+        throw new ErroLoja("cadastro_fechado");
+      }
+      await sql`
         UPDATE produtos SET
           glb_chave = ${r.glbChave},
           glb_tamanho_bytes = ${r.glbTamanhoBytes},
@@ -307,9 +336,7 @@ export async function salvarResultadoGeracao(
           geracao_erro = NULL,
           atualizado_em = now()
         WHERE id = ${produtoId}
-        RETURNING id
       `;
-      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
 
       for (const [posicao, chaveTratada] of Object.entries(r.tratadas)) {
         await sql`

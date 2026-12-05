@@ -24,6 +24,7 @@ export interface CadastroParaMotor {
   descricao: string | null;
   geracaoTentativa: number;
   geracaoErro?: string | null;
+  glbChave?: string | null;
   capturas: { posicao: PosicaoFoto; chave: string }[];
 }
 
@@ -48,7 +49,7 @@ export interface PortasGeracao {
   /** Reserva a tentativa de forma atomica: so uma chamada vira dona dela. Devolve false para as outras. */
   reservarTentativa(tentativa: number): Promise<boolean>;
   liberarReserva(tentativa: number, estado: { status: 'rascunho' | 'refazer_foto' | 'fotos_ok'; erro?: string | null }): Promise<void>;
-  salvarResultado(resultado: ResultadoParaGravar): Promise<void>;
+  salvarResultado(resultado: ResultadoParaGravar, tentativa: number): Promise<void>;
   salvarDescricao(descritor: DescritorIA): Promise<void>;
 }
 
@@ -160,7 +161,7 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
     return { ok: false, erro: 'saldo_insuficiente' };
   }
 
-  let gravandoResultado = false;
+  let chaveResultado: string | undefined;
   try {
     const saida = await motor.gerar(await montarEntrada(portas, c));
 
@@ -168,7 +169,7 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
     for (const p of POSICOES_FOTO) tratadas[p] = await portas.armazenar('tratadas', saida.tratadas[p], 'png');
     const glbChave = await portas.armazenar('glb', saida.glb, 'glb');
 
-    gravandoResultado = true;
+    chaveResultado = glbChave;
     await portas.salvarResultado({
       glbChave,
       glbTamanhoBytes: saida.glb.length,
@@ -178,12 +179,13 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
       corArmacao: saida.descritor.corArmacao,
       corLente: saida.descritor.corLente,
       descricao: c.descricao ? null : saida.descritor.descricao,
-    });
+    }, tentativa);
     return { ok: true };
   } catch (err) {
-    if (gravandoResultado) {
+    if (chaveResultado !== undefined) {
       const atual = await portas.obterCadastro();
       if (atual?.geracaoTentativa === tentativa && ['pronta', 'publicada'].includes(atual.status)) {
+        if (atual.glbChave !== chaveResultado) throw err;
         return { ok: true };
       }
     }

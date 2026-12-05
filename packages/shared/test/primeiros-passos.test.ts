@@ -58,5 +58,5 @@ it('com 3D desligado, o cadastro leva à publicação e três passos completam o
 
 it('com 3D ligado, publicação só com fotos não conclui a geração', () => {
   const r = primeirosPassos({ gerar3d: true, planoAtivo: true, cadastros: [c('publicada', 5)] });
-  expect(r).toMatchObject({ total: 4, concluidos: 3, completo: false, atual: { chave: 'tres_d', href: '/painel/armacoes' } });
+  expect(r).toMatchObject({ total: 4, concluidos: 2, completo: false, atual: { chave: 'tres_d', href: '/painel/armacoes' } });
 });

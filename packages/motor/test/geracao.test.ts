@@ -241,14 +241,26 @@ describe('gerarArmacao: falhas e concorrencia', () => {
   it('mantém a cobrança se perdeu a resposta, mas o resultado foi gravado', async () => {
     const { portas, estado } = portasFalsas(cadastroCompleto());
     const salvar = portas.salvarResultado;
-    portas.salvarResultado = async (resultado) => {
-      await salvar(resultado);
-      estado.cadastro = { ...estado.cadastro, status: 'pronta', geracaoTentativa: 1 };
+    portas.salvarResultado = async (resultado, tentativa) => {
+      await salvar(resultado, tentativa);
+      estado.cadastro = { ...estado.cadastro, status: 'pronta', geracaoTentativa: tentativa, glbChave: resultado.glbChave };
       throw new Error('confirmação do resultado perdida');
     };
 
     await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).resolves.toEqual({ ok: true });
     expect(estado.saldo).toBe(4);
+    expect(estado.devolvidos.size).toBe(0);
+    expect(estado.estadoFinal).toBeNull();
+  });
+
+  it('não confirma nem estorna se a leitura da mesma tentativa aponta para outro resultado', async () => {
+    const { portas, estado } = portasFalsas(cadastroCompleto());
+    portas.salvarResultado = async () => {
+      estado.cadastro = { ...estado.cadastro, status: 'publicada', geracaoTentativa: 1, glbChave: 'outro.glb' };
+      throw new Error('resultado sem confirmação');
+    };
+
+    await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).rejects.toThrow('resultado sem confirmação');
     expect(estado.devolvidos.size).toBe(0);
     expect(estado.estadoFinal).toBeNull();
   });
