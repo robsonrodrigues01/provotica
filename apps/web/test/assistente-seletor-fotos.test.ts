@@ -111,7 +111,10 @@ it.each(['captura', 'rede', 'http', 'extras'] as const)('mantém a continuidade 
         expect(destino.querySelector('[aria-label="Conferir a foto"] img')?.getAttribute('src')).toBe('blob:previa');
         await click('Ficou boa');
         expect(fetch).toHaveBeenCalledTimes(2);
-        expect(fetch.mock.calls[1]).toEqual(fetch.mock.calls[0]);
+        // Cada tentativa tem o seu próprio sinal de cancelamento; o resto do pedido (caminho, método, cabeçalhos e corpo) é idêntico.
+        const semSinal = ([caminho, init]: [string, RequestInit?]) => [caminho, { ...init, signal: undefined }];
+        expect(semSinal(fetch.mock.calls[1])).toEqual(semSinal(fetch.mock.calls[0]));
+        expect(fetch.mock.calls[1][1]?.signal).not.toBe(fetch.mock.calls[0][1]?.signal);
       }
       expect(botao('Tirar ou escolher a foto')?.disabled).toBe(true);
       expect(campo.disabled).toBe(true);

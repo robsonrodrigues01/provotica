@@ -32,6 +32,8 @@ type SubDados = 'marca' | 'material' | 'medidas' | 'preco';
 
 const NOME_MATERIAL: Record<string, string> = { acetato: 'Acetato', metal: 'Metal', titanio: 'Titânio', nylon: 'Nylon', misto: 'Misto' };
 const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, extras: 78, revisao: 85, gerando: 95, pendente: 95, pronta: 100 };
+const SO_LEITOR: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', margin: -1 };
+const ENVIO_FOTO_MS = 45_000;
 const ETAPAS_GERANDO = ['Fotos recebidas', 'Tratando as fotos', 'Montando o 3D', 'Conferindo'];
 
 function fichaPreenchida(c: CadastroApi): boolean {
@@ -160,9 +162,14 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   const api = useCallback(
     async (caminho: string, init?: RequestInit) => {
-      const res = await fetch(`/api/cadastro-guiado/${cadastro.id}${caminho}`, init);
-      const dados = await res.json().catch(() => ({}));
-      return { ok: res.ok, status: res.status, dados };
+      try {
+        const res = await fetch(`/api/cadastro-guiado/${cadastro.id}${caminho}`, init);
+        const dados = await res.json().catch(() => ({}));
+        return { ok: res.ok, status: res.status, dados, rede: false };
+      } catch {
+        // Falha de rede não lança: quem chama mostra o erro e destrava a tela. `rede` separa "sem resposta" de erro HTTP.
+        return { ok: false, status: 0, dados: { erro: 'Sem conexão. Tente de novo.' } as Record<string, any>, rede: true };
+      }
     },
     [cadastro.id],
   );
@@ -213,18 +220,29 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
     if (!previa || enviando) return;
     setEnviando(true);
     setAviso(null);
+    const controle = new AbortController();
+    let expirou = false;
+    const timer = setTimeout(() => { expirou = true; controle.abort(); }, ENVIO_FOTO_MS);
     let res;
     try {
       res = await api(`/captura?posicao=${previa.posicao}`, {
         method: 'POST',
         headers: { 'Content-Type': 'image/jpeg' },
         body: previa.blob,
+        signal: controle.signal,
       });
-    } catch {
-      setAviso({ tipo: 'erro', texto: 'Não foi possível enviar a foto. Confira a conexão e tente de novo.' });
-      return;
     } finally {
+      clearTimeout(timer);
       setEnviando(false);
+    }
+    if (res.rede) {
+      setAviso({
+        tipo: 'erro',
+        texto: expirou
+          ? 'O envio da foto demorou demais e foi interrompido. Tente de novo ou tire a foto de novo.'
+          : 'Não foi possível enviar a foto. Confira a conexão e tente de novo.',
+      });
+      return;
     }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto. Tente de novo.' });
@@ -285,12 +303,16 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
     if (sub === 'medidas') return setSub('preco');
 
     setSalvando(true);
-    const res = await api('/ficha', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(ficha),
-    });
-    setSalvando(false);
+    let res;
+    try {
+      res = await api('/ficha', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ficha),
+      });
+    } finally {
+      setSalvando(false);
+    }
     if (!res.ok) {
       setErrosFicha(res.dados.erros ?? {});
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Confira os dados e tente de novo.' });
@@ -311,8 +333,12 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   const escrever = useCallback(async () => {
     setEscrevendo(true);
     setAviso(null);
-    const res = await api('/descrever', { method: 'POST' });
-    setEscrevendo(false);
+    let res;
+    try {
+      res = await api('/descrever', { method: 'POST' });
+    } finally {
+      setEscrevendo(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: 'A IA não conseguiu escrever agora. Você pode escrever a descrição.' });
       return;
@@ -331,12 +357,16 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   const salvarDescricao = async () => {
     setSalvando(true);
-    const res = await api('/descricao', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ descricao: texto }),
-    });
-    setSalvando(false);
+    let res;
+    try {
+      res = await api('/descricao', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ descricao: texto }),
+      });
+    } finally {
+      setSalvando(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível salvar a descrição.' });
       return;
@@ -354,12 +384,16 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
     setEnviandoExtra(true);
     setAviso(null);
     try {
-      const { blob } = await arquivoParaJpeg(arquivo);
+      let blob: Blob;
+      try {
+        ({ blob } = await arquivoParaJpeg(arquivo));
+      } catch {
+        setAviso({ tipo: 'erro', texto: 'Não consegui ler essa imagem. Escolha outra foto.' });
+        return;
+      }
       const res = await api(`/extras?tipo=${tipoExtra}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!res.ok) setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto.' });
       else setCadastro(res.dados);
-    } catch {
-      setAviso({ tipo: 'erro', texto: 'Não consegui ler essa imagem. Escolha outra foto.' });
     } finally {
       setEnviandoExtra(false);
     }
@@ -368,6 +402,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   const removerExtra = async (fotoId: string) => {
     const res = await api(`/extras/${fotoId}`, { method: 'DELETE' });
     if (res.ok) setCadastro(res.dados);
+    else setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível remover a foto.' });
   };
 
   // ---------- Geracao ----------
@@ -377,8 +412,9 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
     setSemCreditos(false);
     setPassoGeracao(0);
     setEtapa('gerando');
-    const res = await api('/gerar', { method: 'POST' }).catch(() => null);
-    if (!res) {
+    const res = await api('/gerar', { method: 'POST' });
+    // Sem resposta, a cobrança pode ter ocorrido: segue como pendente, não como erro.
+    if (res.rede) {
       setEtapa('pendente');
       return;
     }
@@ -446,8 +482,12 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   const publicar = async () => {
     setSalvando(true);
-    const res = await api('/publicar', { method: 'POST' });
-    setSalvando(false);
+    let res;
+    try {
+      res = await api('/publicar', { method: 'POST' });
+    } finally {
+      setSalvando(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível publicar.' });
       return;
@@ -643,6 +683,8 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
           className="ar-cam"
           aria-modal="true"
           aria-label="Conferir a foto"
+          // Fechamento nativo com a prévia ainda aberta esconderia o erro do envio: reabre.
+          onClose={(event) => { if (!event.currentTarget.open) event.currentTarget.showModal(); }}
           onCancel={(event) => {
             event.preventDefault();
             if (!enviando) descartarPrevia();
@@ -665,6 +707,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
             <img src={previa.url} alt={`Foto tirada: ${ROTULO_POSICAO[previa.posicao]}`} />
           </div>
           <div ref={controlesPrevia} tabIndex={-1} className="ar-cam-acoes" style={{ flexDirection: 'column' }}>
+            <p role="status" style={SO_LEITOR}>{enviando ? 'Enviando a foto' : ''}</p>
             {aviso && <p role="alert" className="ar-alerta ar-alerta-erro">{aviso.texto}</p>}
             {!previa.nitida ? (
               <p role="alert" className="ar-alerta ar-alerta-erro">
