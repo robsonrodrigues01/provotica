@@ -45,21 +45,14 @@ function fichaPreenchida(c: CadastroApi): boolean {
   }).ok;
 }
 
-function etapaInicial(c: CadastroApi): Etapa {
+function etapaInicial(c: CadastroApi, gerar3d: boolean): Etapa {
   const tiradas = c.capturas.map((x) => x.posicao);
-  switch (c.status) {
-    case 'gerando':
-      return 'gerando';
-    case 'pronta':
-    case 'publicada':
-      return 'pronta';
-    case 'refazer_foto':
-      return 'fotos';
-    default:
-      if (!fotosCompletas(tiradas)) return tiradas.length === 0 ? 'preparar' : 'fotos';
-      if (!fichaPreenchida(c)) return 'dados';
-      return c.descricao ? 'revisao' : 'descricao';
-  }
+  if (c.status === 'gerando') return 'gerando';
+  if (c.status === 'pronta' || c.status === 'publicada') return 'pronta';
+  if (gerar3d && c.status === 'refazer_foto') return 'fotos';
+  if (!fotosCompletas(tiradas)) return tiradas.length === 0 ? 'preparar' : 'fotos';
+  if (!fichaPreenchida(c)) return 'dados';
+  return c.descricao ? 'revisao' : 'descricao';
 }
 
 /** Ao reabrir um rascunho, volta para o primeiro passo da ficha que ainda falta. */
@@ -116,10 +109,10 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   const router = useRouter();
   const [saindo, setSaindo] = useState(false);
   const [cadastro, setCadastro] = useState(inicial);
-  const [etapa, setEtapa] = useState<Etapa>(() => etapaInicial(inicial));
+  const [etapa, setEtapa] = useState<Etapa>(() => etapaInicial(inicial, gerar3d));
   const [saldoAtual, setSaldoAtual] = useState(saldo);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(
-    inicial.status === 'refazer_foto' && inicial.geracaoErro ? { tipo: 'erro', texto: inicial.geracaoErro } : null,
+    gerar3d && inicial.status === 'refazer_foto' && inicial.geracaoErro ? { tipo: 'erro', texto: inicial.geracaoErro } : null,
   );
 
   // Fotos
@@ -289,11 +282,11 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   const jaEscreveu = useRef(false);
   useEffect(() => {
-    if (etapa === 'descricao' && !cadastro.descricao && !jaEscreveu.current) {
+    if (gerar3d && etapa === 'descricao' && !cadastro.descricao && !jaEscreveu.current) {
       jaEscreveu.current = true;
       void escrever();
     }
-  }, [etapa, cadastro.descricao, escrever]);
+  }, [gerar3d, etapa, cadastro.descricao, escrever]);
 
   const salvarDescricao = async () => {
     setSalvando(true);
@@ -379,11 +372,11 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       const res = await api('');
       if (res.ok && res.dados.status !== 'gerando') {
         setCadastro(res.dados);
-        setEtapa(etapaInicial(res.dados));
+        setEtapa(etapaInicial(res.dados, gerar3d));
       }
     }, 3000);
     return () => clearInterval(t);
-  }, [etapa, cadastro.status, api]);
+  }, [etapa, cadastro.status, api, gerar3d]);
 
   const publicar = async () => {
     setSalvando(true);
@@ -395,6 +388,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
     }
     setAviso({ tipo: 'ok', texto: 'Publicada! A armação já aparece na sua loja.' });
     setCadastro(res.dados);
+    setEtapa('pronta');
   };
 
   // "Salvar e sair" grava o que esta na tela (ficha em andamento ou descricao editada) antes de ir embora.
@@ -463,7 +457,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       {etapa === 'preparar' && (
         <section className="ar-card" aria-labelledby="t-preparar">
           <h1 id="t-preparar">Prepare a armação</h1>
-          <p className="ar-muted">Quatro cuidados que deixam o 3D bem melhor.</p>
+          <p className="ar-muted">{gerar3d ? 'Quatro cuidados que deixam o 3D bem melhor.' : 'Quatro cuidados para fotografar a armação.'}</p>
           <ul className="ar-lista">
             {[
               ['Celular deitado (horizontal)', 'As fotos são tiradas com o celular na horizontal.'],
@@ -685,13 +679,17 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
           ) : (
             <>
               <div className="ar-campo">
-                <label htmlFor="f-desc">Toque no texto para editar</label>
+                <label htmlFor="f-desc">{gerar3d ? 'Toque no texto para editar' : 'Escreva a descrição para o catálogo'}</label>
                 <textarea id="f-desc" value={texto} maxLength={1000} onChange={(e) => setTexto(e.target.value)} />
               </div>
-              <p className="ar-dica">Texto gerado por IA a partir das suas fotos. Revise antes de publicar.</p>
-              <button type="button" className="ar-link" onClick={() => void escrever()}>
-                Refazer com a IA
-              </button>
+              {gerar3d && (
+                <>
+                  {cadastro.descricao && <p className="ar-dica">Revise o texto antes de publicar.</p>}
+                  <button type="button" className="ar-link" onClick={() => void escrever()}>
+                    Refazer com a IA
+                  </button>
+                </>
+              )}
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 <button type="button" className="ar-btn ar-btn-o" onClick={() => { setSub('preco'); setEtapa('dados'); }}>
                   Voltar
@@ -710,7 +708,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
         <section className="ar-card" aria-labelledby="t-extras">
           <h1 id="t-extras">Quer mostrar mais fotos?</h1>
           <p className="ar-muted">
-            Opcional. Mostre a armação em uma modelo, em uso, na caixa ou em detalhe. Elas aparecem na loja depois das fotos tratadas e não entram na geração do 3D.
+            Opcional. Mostre a armação em uma modelo, em uso, na caixa ou em detalhe. Elas aparecem na loja{gerar3d ? ' depois das fotos tratadas e não entram na geração do 3D' : ' junto com as fotos principais'}.
           </p>
           <div className="ar-campo">
             <span id="f-tipo-extra" style={{ fontSize: 14, fontWeight: 600 }}>
@@ -797,7 +795,9 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
           </dl>
 
           {!gerar3d ? (
-            <p className="ar-muted">A geração do 3D ainda não está disponível. Seu cadastro fica salvo.</p>
+            <button type="button" className="ar-btn ar-btn-p ar-btn-bloco" onClick={publicar} disabled={salvando}>
+              {salvando ? 'Publicando...' : 'Publicar na loja'}
+            </button>
           ) : semCreditos || saldoAtual < 1 ? (
             <div className="ar-alerta ar-alerta-erro" role="alert">
               Você não tem créditos para gerar o 3D. Compre um pacote e volte: o cadastro fica salvo.
@@ -816,7 +816,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
             Corrigir dados
           </button>
           <Link href="/painel/armacoes" className="ar-link" style={{ textAlign: 'center' }}>
-            Salvar sem 3D por enquanto
+            {gerar3d ? 'Salvar sem 3D por enquanto' : 'Salvar como rascunho'}
           </Link>
         </section>
       )}
@@ -845,10 +845,10 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       {etapa === 'pronta' && (
         <section className="ar-card" aria-labelledby="t-pronta">
           <span className="ar-pill ar-pill-ok" style={{ alignSelf: 'flex-start', marginLeft: 0 }}>
-            3D pronto
+            {cadastro.glbUrl ? '3D pronto' : 'Publicada'}
           </span>
           <h1 id="t-pronta">{[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ') || 'Armação pronta'}</h1>
-          <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>
+          {cadastro.glbUrl && <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>}
           {cadastro.glbUrl ? (
             <div className="ar-viewer">
               <Visualizador3D src={cadastro.glbUrl} alt={`Modelo 3D de ${[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')}`} className="ar-viewer-int" />
@@ -860,7 +860,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
               const url = foto?.urlTratada ?? foto?.url;
               return (
                 <figure key={p} className="ar-foto" style={{ margin: 0 }}>
-                  {url ? <img src={url} alt={`Foto tratada: ${ROTULO_POSICAO[p]}`} /> : null}
+                  {url ? <img src={url} alt={`${foto?.urlTratada ? 'Foto tratada' : 'Foto'}: ${ROTULO_POSICAO[p]}`} /> : null}
                   <figcaption>{p === 'frente' ? 'Frente (capa)' : ROTULO_POSICAO[p]}</figcaption>
                 </figure>
               );

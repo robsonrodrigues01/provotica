@@ -23,7 +23,11 @@ export async function setup() {
   // Falha com mensagem clara (e o final do log do servidor) se nao conseguir subir.
   servidor = await subirServidor({
     porta,
-    env: { STORAGE_PUBLIC_BASE_URL: storageUrl },
+    env: {
+      STORAGE_PUBLIC_BASE_URL: storageUrl,
+      // As suítes HTTP existentes exercitam a geração de 3D e a compra de créditos.
+      GERAR_3D_HABILITADO: 'sim',
+    },
   });
   // Aquece as rotas (o next dev compila na primeira chamada) para os testes nao estourarem tempo.
   const rotas = [

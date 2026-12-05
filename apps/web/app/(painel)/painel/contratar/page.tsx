@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
 import { lojaDoUsuario } from '@provotica/db';
 import { obterDependenciasBilling, ehModoTeste } from '@/lib/billing';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { ContratarCliente } from './contratar-cliente';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,7 @@ export default async function ContratarPage() {
       cobrancaInicial={cobrancaInicial}
       ehModoTeste={ehModoTeste()}
       nomeLoja={loja.nome}
+      mostrarCreditos={gerar3dHabilitado()}
     />
   );
 }

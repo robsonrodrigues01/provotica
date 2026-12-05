@@ -46,7 +46,7 @@ Todas as variáveis devem ser cadastradas no painel da Vercel em:
 | `NEXT_PUBLIC_EMAIL_VENDAS` | E-mail de vendas mostrado no site. Sem ele, o contato não aparece. | E-mail aprovado pelo Robson. | Não | `vendas@exemplo.com.br` |
 | `NEXT_PUBLIC_GOOGLE_ENABLED` | Mostra o botão "entrar com Google" na tela de login. Só vale o texto `true`. | Ative somente depois de configurar o Google no Neon Auth. | Não | `true` |
 | `PREVIEW_HOST_PAINEL` | Host exato de uma prévia `*.vercel.app` que deve servir o painel (as demais prévias servem o site). Use só no ambiente Preview. | Host da prévia, sem `https://`. | Não | `provotica-git-teste.vercel.app` |
-| `GERAR_3D_HABILITADO` | Liga o "Gerar 3D" e a venda de pacotes de créditos de 3D (telas e rotas `/api/billing/pack`, `/api/cadastro-guiado/<id>/gerar` e `.../descrever`). Sem a variável, fica **desligado** em produção e ligado em desenvolvimento e testes. | Só ligue (`sim`) quando o motor 3D real estiver integrado: hoje "Gerar 3D" usa o motor falso e devolve uma caixa. | Não (deixe sem definir ou `nao` no lançamento) | `nao` |
+| `GERAR_3D_HABILITADO` | Ativa geração de 3D, descrição por IA e a oferta, os indicadores e a venda de créditos de 3D. Desligada por padrão em todos os ambientes. | Aceita `sim`, `1` ou `true`. Ligue depois da integração do motor real. Hoje “Gerar 3D” usa o motor falso e devolve uma caixa. | Não | Não definir no lançamento |
 | `BILLING_UF` | Sigla da unidade federativa para cálculo de feriados estaduais bancários. | Valor padrão: `SP`. | Sim | `SP` |
 | `BILLING_FERIADOS_EXTRAS` | Lista de datas de feriados municipais ou extras no formato AAAA-MM-DD separados por vírgula. | Vazio por padrão, preencher se necessário. | Não | `2026-11-20,2026-01-25` |
 
@@ -69,7 +69,13 @@ Por isso o ambiente Preview da Vercel também precisa dessas variáveis (use um 
 
 ### Variáveis `NEXT_PUBLIC_*` entram no build
 
-Todas as `NEXT_PUBLIC_*` são gravadas no código no momento do build. Mudar o valor na Vercel só vale depois de um **novo deploy** (redeploy). O mesmo vale para a página `/precos`, que lê `GERAR_3D_HABILITADO` no build.
+Todas as `NEXT_PUBLIC_*` são gravadas no código no momento do build. Mudar o valor na Vercel só vale depois de um **novo deploy** (redeploy).
+
+### Lançamento com a geração de 3D desligada
+
+O lojista publica uma armação com a ficha completa e as cinco fotos da captura guiada. Ele escreve a descrição no assistente. O catálogo usa as fotos frontal e lateral originais para os cadastros publicados sem GLB. A assinatura e seus meios de pagamento ficam disponíveis.
+
+Com a flag desligada, `POST /api/billing/pack`, `POST /api/cadastro-guiado/<id>/gerar` e `POST /api/cadastro-guiado/<id>/descrever` retornam HTTP 503 com o código `gerar_3d_indisponivel` antes de autenticar, cobrar ou chamar o motor. Essas rotas leem a flag a cada requisição. Para atualizar as páginas estáticas do site, como a página inicial, `/precos`, `/lojistas` e `/como-funciona`, faça um novo build e deploy com o valor atualizado.
 
 ### Variáveis que NÃO PODEM existir em Produção
 

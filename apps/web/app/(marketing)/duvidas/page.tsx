@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { links } from '../_site/links';
@@ -5,12 +6,15 @@ import { Pagina } from '../_site/moldura';
 
 export const metadata: Metadata = {
   title: 'Dúvidas frequentes',
-  description: 'Respostas sobre o provador virtual, a loja, os preços, os créditos de 3D e o reembolso.',
+  description: 'Respostas sobre o provador virtual, a loja, os preços e o reembolso.',
 };
 
 const azul: React.CSSProperties = { color: 'var(--blue)', fontWeight: 600 };
 
-const GRUPOS: { titulo: string; itens: [string, React.ReactNode][] }[] = [
+const validadeCreditos: [string, string] = ['Os créditos vencem?', 'Os créditos comprados vencem em 12 meses. Os 10 créditos de boas-vindas de cada loja valem por 90 dias.'];
+const cancelamento3d: [string, string] = ['E se eu cancelar?', 'Seus modelos 3D ficam guardados por 12 meses depois do cancelamento.'];
+
+const grupos = (gerar3d: boolean): { titulo: string; itens: [string, React.ReactNode][] }[] => [
   {
     titulo: 'Sobre o provador',
     itens: [
@@ -27,10 +31,9 @@ const GRUPOS: { titulo: string; itens: [string, React.ReactNode][] }[] = [
     itens: [
       ['Qual é o endereço da minha loja?', 'Você escolhe no cadastro, no formato sualoja.provotica.com.br. Pode trocar depois no painel.'],
       ['Posso mudar o visual?', 'Sim. São 10 layouts, e você define a cor e o WhatsApp da loja em Configurações.'],
-      [
-        'Como o 3D das armações é feito?',
-        'Pelo celular, a câmera guia as 5 fotos da armação e a Provótica gera o 3D. Cada armação usa 1 crédito, e você não envia arquivo nenhum.',
-      ],
+      gerar3d
+        ? ['Como o 3D das armações é feito?', 'Pelo celular, a câmera guia as 5 fotos da armação e a Provótica gera o 3D. Cada armação usa 1 crédito, e você não envia arquivo nenhum.']
+        : ['Como cadastro uma armação?', 'Tire as cinco fotos pelo celular, preencha a ficha e publique a armação no catálogo.'],
     ],
   },
   {
@@ -38,25 +41,28 @@ const GRUPOS: { titulo: string; itens: [string, React.ReactNode][] }[] = [
     itens: [
       [
         'Quanto custa?',
-        'O plano Vitrine custa R$129,90 por loja, por mês, com armações ilimitadas e o provador incluído. O 3D é cobrado em créditos, de R$9,90 (1 crédito) a R$742,50 (100 créditos).',
+        <>
+          O plano Vitrine custa R$129,90 por loja, por mês, com armações ilimitadas e o provador incluído.
+          {gerar3d && ' O 3D é cobrado em créditos, de R$9,90 (1 crédito) a R$742,50 (100 créditos).'}
+        </>,
       ],
       [
         'Existe desconto?',
         'Sim. A partir de 2 lojas, 10% de desconto em todas. No plano anual você paga 12 meses pelo preço de 10, e os dois descontos se somam.',
       ],
       ['Como pago?', 'Por Pix ou cartão, pela AbacatePay.'],
-      ['Os créditos vencem?', 'Os créditos comprados vencem em 12 meses. Os 10 créditos de boas-vindas de cada loja valem por 90 dias.'],
+      ...(gerar3d ? [validadeCreditos] : []),
       [
         'Posso pedir reembolso?',
         <>
-          Sim, em até 7 dias, mesmo usando os créditos de boas-vindas. Usar créditos comprados encerra esse direito.{' '}
+          Sim, em até 7 dias{gerar3d ? ', mesmo usando os créditos de boas-vindas. Usar créditos comprados encerra esse direito.' : '.'}{' '}
           <a href={links.reembolso} style={azul}>
             Veja a regra
           </a>
           .
         </>,
       ],
-      ['E se eu cancelar?', 'Seus modelos 3D ficam guardados por 12 meses depois do cancelamento.'],
+      ...(gerar3d ? [cancelamento3d] : []),
     ],
   },
 ];
@@ -82,7 +88,7 @@ export default function DuvidasPage() {
 
       <section className="sec" style={{ paddingTop: 56 }}>
         <div className="narrow faq" style={{ maxWidth: 820 }}>
-          {GRUPOS.map((grupo, g) => (
+          {grupos(gerar3dHabilitado()).map((grupo, g) => (
             <React.Fragment key={grupo.titulo}>
               <h2 className="h3" style={{ margin: g === 0 ? '0 0 8px' : '40px 0 8px' }}>
                 {grupo.titulo}

@@ -49,9 +49,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const { loja, produto } = dados;
   const titulo = `${produto.marca} ${produto.nome} | ${loja.nome}`;
+  const chamada = produto.glbChave ? 'Experimente em 3D e compre pelo WhatsApp.' : 'Fale com a loja pelo WhatsApp.';
   const descricao = produto.descricao
     ? produto.descricao.slice(0, 160)
-    : `${produto.marca} ${produto.nome} na ${loja.nome}. Experimente em 3D e compre pelo WhatsApp.`;
+    : `${produto.marca} ${produto.nome} na ${loja.nome}. ${chamada}`;
 
   const arm = criarArmazenamento();
   const urlFotoFrente = produto.fotoFrenteChave

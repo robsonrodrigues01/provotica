@@ -9,10 +9,11 @@ import { gerar3dHabilitado } from '@/lib/gerar-3d';
 
 export const metadata: Metadata = {
   title: 'Preços',
-  description: 'Plano Vitrine por loja, com armações ilimitadas e provador incluído. O 3D de cada armação é pago em créditos.',
+  description: 'Plano Vitrine por loja, com armações ilimitadas e provador incluído.',
 };
 
 export default function PrecosPage() {
+  const gerar3d = gerar3dHabilitado();
   const cartoes = precosCartoes();
   const linhas = tabelaLojas();
   const menor = PACKS[0];
@@ -28,7 +29,8 @@ export default function PrecosPage() {
             Um plano, armações ilimitadas
           </h1>
           <p className="lead" style={{ maxWidth: 640 }}>
-            Você paga a Vitrine por loja. O 3D de cada armação é cobrado à parte, em créditos. Sem taxa de adesão.
+            Você paga a Vitrine por loja.
+            {gerar3d && ' O 3D de cada armação é cobrado à parte, em créditos.'} Sem taxa de adesão.
           </p>
         </div>
       </section>
@@ -40,6 +42,7 @@ export default function PrecosPage() {
             anual={cartoes.anual}
             linkCadastro={links.cadastro()}
             linkContato={links.contato}
+            mostrarCreditos={gerar3d}
           />
           <div className="card card-w col">
             <h2 className="h3">Quanto fica por quantidade de lojas</h2>
@@ -69,7 +72,7 @@ export default function PrecosPage() {
         </div>
       </section>
 
-      {gerar3dHabilitado() && (
+      {gerar3d && (
       <section className="sec bg-s2">
         <div className="wrap col" style={{ gap: 40 }}>
           <div className="col-s" style={{ maxWidth: 720 }}>
@@ -140,17 +143,18 @@ export default function PrecosPage() {
             <summary>Como pago?</summary>
             <p>A cobrança é feita pela AbacatePay, por Pix ou cartão.</p>
           </details>
-          <details>
+          {gerar3d && <details>
             <summary>O que acontece se eu cancelar?</summary>
             <p>
               Seus modelos 3D ficam guardados por 12 meses depois do cancelamento. Se voltar nesse prazo, você não paga
               o 3D de novo.
             </p>
-          </details>
+          </details>}
           <details>
             <summary>Posso pedir reembolso?</summary>
             <p>
-              Sim, em até 7 dias. Os créditos de boas-vindas não tiram esse direito; usar créditos comprados tira.{' '}
+              Sim, em até 7 dias.
+              {gerar3d && ' Os créditos de boas-vindas não tiram esse direito; usar créditos comprados tira.'}{' '}
               <a href={links.reembolso} style={{ color: 'var(--blue)', fontWeight: 600 }}>
                 Veja a regra completa
               </a>
@@ -165,7 +169,7 @@ export default function PrecosPage() {
         </div>
       </section>
 
-      <FaixaFinal titulo="Comece com 10 créditos de 3D por nossa conta" />
+      <FaixaFinal titulo={gerar3d ? 'Comece com 10 créditos de 3D por nossa conta' : 'Coloque sua ótica no ar hoje'} />
     </Pagina>
   );
 }

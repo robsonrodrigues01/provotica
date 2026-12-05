@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { urlCatalogo, urlSite } from '@provotica/shared';
@@ -13,14 +14,14 @@ export default function CadastroPage() {
     <MolduraAcesso
       titulo="Crie a loja da sua ótica."
       texto="Leva poucos minutos. Você escolhe o endereço, cadastra as armações e divulga o link."
-      extra={
+      extra={gerar3dHabilitado() ? (
         <div className="callout">
           <span className="pill" style={{ background: 'var(--ink)', color: 'var(--lime)' }}>
             Boas-vindas
           </span>
           <p style={{ flex: '1 1 200px', fontWeight: 600 }}>10 créditos de 3D por loja, válidos por 90 dias.</p>
         </div>
-      }
+      ) : undefined}
       itens={['Reembolso em até 7 dias', 'Armações ilimitadas no plano Vitrine', 'Provador virtual incluído']}
     >
       <FormularioCadastro exemploEndereco={urlCatalogo('nome-da-loja').replace(/^https?:\/\//, '')} linksLegais={{

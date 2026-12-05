@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { TEXTO_POLITICA_REEMBOLSO } from '@provotica/billing';
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function ReembolsoPage() {
+  const gerar3d = gerar3dHabilitado();
   return (
     <PaginaLegal
       titulo="Política de Reembolso"
@@ -33,7 +35,9 @@ export default function ReembolsoPage() {
             margin: 0,
           }}
         >
-          {TEXTO_POLITICA_REEMBOLSO}
+          {gerar3d
+            ? TEXTO_POLITICA_REEMBOLSO
+            : 'O pedido de reembolso pode ser solicitado em até 7 dias corridos após a primeira cobrança e é analisado pela equipe.'}
         </p>
       </section>
 
@@ -49,19 +53,21 @@ export default function ReembolsoPage() {
 
       <section>
         <h2>2. Condições para elegibilidade</h2>
-        <p>
-          O reembolso integral da primeira cobrança depende de quais créditos de 3D foram usados:
-        </p>
+        {gerar3d && <p>O reembolso integral da primeira cobrança depende de quais créditos de 3D foram usados:</p>}
         <ul>
-          <li>
-            <strong>Créditos de boas-vindas:</strong> cada loja recebe 10 créditos gratuitos, válidos por
-            90 dias. Usar esses créditos não tira o direito ao reembolso.
-          </li>
-          <li>
-            <strong>Créditos comprados:</strong> se qualquer crédito comprado tiver sido usado para gerar
-            o 3D de uma armação, o serviço é considerado usufruído e a primeira cobrança não é
-            reembolsável.
-          </li>
+          {gerar3d && (
+            <>
+              <li>
+                <strong>Créditos de boas-vindas:</strong> cada loja recebe 10 créditos gratuitos, válidos por
+                90 dias. Usar esses créditos não tira o direito ao reembolso.
+              </li>
+              <li>
+                <strong>Créditos comprados:</strong> se qualquer crédito comprado tiver sido usado para gerar
+                o 3D de uma armação, o serviço é considerado usufruído e a primeira cobrança não é
+                reembolsável.
+              </li>
+            </>
+          )}
           <li>
             A solicitação deve ser realizada dentro do limite improrrogável de 7 dias corridos após o
             pagamento inicial.
@@ -70,10 +76,10 @@ export default function ReembolsoPage() {
       </section>
 
       <section>
-        <h2>3. Renovações mensais e pacotes avulsos</h2>
+        <h2>3. Renovações mensais{gerar3d && ' e pacotes avulsos'}</h2>
         <p>
           Cobranças referentes a renovações periódicas da assinatura (mensalidades subsequentes ao primeiro
-          mês) e pagamentos de pacotes avulsos de créditos adicionais (packs) não são passíveis de
+          mês){gerar3d && ' e pagamentos de pacotes avulsos de créditos adicionais (packs)'} não são passíveis de
           reembolso ou estorno, salvo em caso comprovado de falha técnica no sistema que tenha impedido
           completamente a utilização da plataforma contratada.
         </p>
@@ -108,8 +114,8 @@ export default function ReembolsoPage() {
           de operações no prazo de [prazo a definir].
         </p>
         <p>
-          Uma vez verificado o cumprimento dos requisitos (solicitação em até 7 dias corridos e nenhum
-          crédito comprado consumido), o estorno é autorizado e processado junto ao intermediador financeiro
+          Uma vez verificado o cumprimento dos requisitos (solicitação em até 7 dias corridos
+          {gerar3d && ' e nenhum crédito comprado consumido'}), o estorno é autorizado e processado junto ao intermediador financeiro
           AbacatePay.
         </p>
       </section>

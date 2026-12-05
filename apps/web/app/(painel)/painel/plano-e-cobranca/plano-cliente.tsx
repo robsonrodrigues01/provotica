@@ -437,7 +437,9 @@ export function PlanoCliente(props: EstadoPlanoProps) {
               <tbody>{cobrancas.map((c) => (
                 <tr key={c.id}>
                   <td>{formatarData(c.criadaEm)}</td>
-                  <td>{c.tipo === 'pack' ? 'Pacote de créditos' : 'Assinatura Vitrine'}</td>
+                  <td>{c.tipo === 'pack'
+                    ? (props.gerar3d ? 'Pacote de créditos' : 'Compra avulsa')
+                    : 'Assinatura Vitrine'}</td>
                   <td>{formatarMoeda(c.valorCentavos)}</td>
                   <td><span className={`pn-selo ${c.status === 'paga' ? 'pn-selo-ok' : c.status === 'pendente' ? 'pn-selo-alerta' : ''}`}>{ROTULO_COBRANCA[c.status] ?? c.status}</span></td>
                 </tr>
@@ -449,7 +451,9 @@ export function PlanoCliente(props: EstadoPlanoProps) {
 
       <section className="card pn-pilha">
         <h2>Cancelar o plano</h2>
-        <p className="text-muted">{props.textoPoliticaReembolso}</p>
+        <p className="text-muted">
+          {props.gerar3d ? props.textoPoliticaReembolso : 'Solicite a análise do reembolso em até 7 dias corridos após a primeira cobrança.'}
+        </p>
         <div className="pn-linha">
           {statusAssinatura === 'ativa' && (
             <button type="button" className="btn btn-secondary btn-cancelar" disabled={carregando} onClick={handleCancelar}>Cancelar no fim do ciclo</button>

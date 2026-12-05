@@ -20,6 +20,7 @@ interface ContratarClienteProps {
   cobrancaInicial: CobrancaDados | null;
   ehModoTeste: boolean;
   nomeLoja: string;
+  mostrarCreditos: boolean;
 }
 
 function formatarMoeda(centavos: number): string {
@@ -32,6 +33,7 @@ export function ContratarCliente({
   cobrancaInicial,
   ehModoTeste,
   nomeLoja,
+  mostrarCreditos,
 }: ContratarClienteProps) {
   const [planoId, setPlanoId] = useState<'vitrine' | 'vitrine_anual'>(
     planoInicialId === 'vitrine_anual' ? 'vitrine_anual' : 'vitrine'
@@ -251,7 +253,8 @@ export function ContratarCliente({
                 );
               })}
             </div>
-            <p className="text-muted">Armações ilimitadas, provador virtual e {CREDITOS_BOAS_VINDAS} créditos de 3D de boas-vindas na primeira cobrança paga.</p>
+            <p className="text-muted">Armações ilimitadas e provador virtual.
+              {mostrarCreditos && ` ${CREDITOS_BOAS_VINDAS} créditos de 3D de boas-vindas na primeira cobrança paga.`}</p>
           </fieldset>
 
           <section className="card pn-pilha">

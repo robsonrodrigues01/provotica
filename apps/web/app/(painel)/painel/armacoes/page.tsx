@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
 import { lojaDoUsuario, listarCadastros, type CadastroResumo } from '@provotica/db';
 import { criarArmazenamento } from '@provotica/storage';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { NovaArmacao } from './nova-armacao';
 import './armacoes.css';
 
@@ -39,6 +40,7 @@ export default async function ArmacoesPage({ searchParams }: { searchParams: Pro
   const todas = await listarCadastros(loja.id);
   const lista = todas.filter(filtro.casa);
   const arm = criarArmazenamento();
+  const gerar3d = gerar3dHabilitado();
 
   return (
     <div className="ar">
@@ -70,7 +72,7 @@ export default async function ArmacoesPage({ searchParams }: { searchParams: Pro
           <h2>{todas.length === 0 ? 'Nenhuma armação ainda' : 'Nada por aqui'}</h2>
           <p className="ar-muted">
             {todas.length === 0
-              ? 'Comece pela primeira: leva uns minutos e o 3D sai pronto.'
+              ? (gerar3d ? 'Comece pela primeira: leva uns minutos e o 3D sai pronto.' : 'Comece pela primeira: tire as fotos e preencha a ficha.')
               : 'Nenhuma armação neste filtro.'}
           </p>
           {todas.length === 0 ? <NovaArmacao rotulo="Cadastrar a primeira armação" /> : null}

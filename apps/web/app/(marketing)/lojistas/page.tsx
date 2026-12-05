@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { Armacao, Icone, Tick } from '../../_identidade/icones';
@@ -7,7 +8,7 @@ import { formatarReais, PRECO_VITRINE_MENSAL } from '../_site/precos';
 
 export const metadata: Metadata = {
   title: 'Para óticas',
-  description: 'Catálogo da sua ótica na web, com armações em 3D e provador virtual. O cliente escolhe, prova e chama você no WhatsApp.',
+  description: 'Catálogo da sua ótica na web, com provador virtual. O cliente escolhe, prova e chama você no WhatsApp.',
 };
 
 const MOSAICO: [string, string][] = [
@@ -18,6 +19,7 @@ const MOSAICO: [string, string][] = [
 ];
 
 export default function LojistasPage() {
+  const gerar3d = gerar3dHabilitado();
   return (
     <Pagina ativo={links.oticas}>
       <section className="bg-ink" style={{ padding: '80px 0' }}>
@@ -28,7 +30,7 @@ export default function LojistasPage() {
             </span>
             <h1 className="h1">Seu cliente prova o óculos antes de ir à loja.</h1>
             <p className="lead" style={{ maxWidth: 560 }}>
-              Monte o catálogo da sua ótica na web, com armações em 3D e provador virtual. O cliente escolhe, prova e
+              Monte o catálogo da sua ótica na web, com {gerar3d && 'armações em 3D e '}provador virtual. O cliente escolhe, prova e
               chama você no WhatsApp.
             </p>
             <div className="row">
@@ -40,8 +42,8 @@ export default function LojistasPage() {
               </a>
             </div>
             <p className="small" style={{ color: '#C9D0F5' }}>
-              Plano Vitrine por {formatarReais(PRECO_VITRINE_MENSAL)} por loja, por mês. 10 créditos de 3D de
-              boas-vindas.
+              Plano Vitrine por {formatarReais(PRECO_VITRINE_MENSAL)} por loja, por mês.
+              {gerar3d && ' 10 créditos de 3D de boas-vindas.'}
             </p>
             <p className="small">
               Já tem conta?{' '}
@@ -98,7 +100,9 @@ export default function LojistasPage() {
           </div>
           <div style={{ flex: '1 1 440px' }} className="grid g2">
             {[
-              ['i-cube', 'Armações e 3D', 'A câmera do celular guia as fotos. O 3D é gerado pela Provótica, a 1 crédito por armação.'],
+              gerar3d
+                ? ['i-cube', 'Armações e 3D', 'A câmera do celular guia as fotos. O 3D é gerado pela Provótica, a 1 crédito por armação.']
+                : ['i-cam', 'Cadastro de armações', 'Tire as fotos pelo celular e preencha a ficha para publicar.'],
               ['i-chart', 'Indicadores', 'Veja as armações mais provadas e os cliques no WhatsApp.'],
               ['i-store', 'Várias lojas', 'Gerencie mais de uma loja com cobrança única e 10% de desconto.'],
               ['i-card', 'Cobrança fácil', 'Pix ou cartão, pela AbacatePay.'],
@@ -118,7 +122,7 @@ export default function LojistasPage() {
           <div className="col" style={{ flex: '1 1 380px', gap: 16 }}>
             <span className="eyebrow">Preço</span>
             <h2 className="h2">Armações ilimitadas, preço fixo</h2>
-            <p className="lead">O 3D é à parte, em créditos. Você só paga pelas armações que quiser provar.</p>
+            {gerar3d && <p className="lead">O 3D é à parte, em créditos. Você só paga pelas armações que quiser provar.</p>}
           </div>
           <div className="card card-w" style={{ flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
@@ -130,7 +134,7 @@ export default function LojistasPage() {
                 '10% de desconto a partir de 2 lojas',
                 'Anual: 12 meses pelo preço de 10',
                 'Reembolso em até 7 dias',
-                'Modelos 3D guardados por 12 meses depois do cancelamento',
+                ...(gerar3d ? ['Modelos 3D guardados por 12 meses depois do cancelamento'] : []),
               ]}
             />
             <div className="row">
@@ -147,7 +151,7 @@ export default function LojistasPage() {
 
       <FaixaFinal
         titulo="Coloque sua ótica no ar hoje"
-        texto="Crie a conta e ganhe 10 créditos de 3D de boas-vindas, válidos por 90 dias."
+        texto={gerar3d ? 'Crie a conta e ganhe 10 créditos de 3D de boas-vindas, válidos por 90 dias.' : undefined}
       />
     </Pagina>
   );

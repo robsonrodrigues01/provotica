@@ -2,6 +2,7 @@
 // Todas as funcoes rodam sob withLoja (RLS). O estado do cadastro e calculado em apps/web
 // (statusDoCadastro, em @provotica/shared); aqui so se grava o que ja foi decidido.
 
+import type { Sql } from "postgres";
 import { withLoja } from "./connection";
 import { ErroLoja, tratarErroPostgres } from "./lojas";
 
@@ -87,6 +88,15 @@ export interface ResultadoGeracaoDados {
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
+async function lerCapturas(sql: Sql, produtoId: string): Promise<Captura[]> {
+  const capturas = await sql<{ posicao: PosicaoCaptura; chave: string; chave_tratada: string | null }[]>`
+    SELECT posicao, chave, chave_tratada FROM produto_capturas WHERE produto_id = ${produtoId}
+  `;
+  return capturas
+    .map((c) => ({ posicao: c.posicao, chave: c.chave, chaveTratada: c.chave_tratada }))
+    .sort((a, b) => ORDEM_POSICOES.indexOf(a.posicao) - ORDEM_POSICOES.indexOf(b.posicao));
+}
+
 function mapearCadastro(row: Record<string, any>, capturas: Captura[], extras: FotoExtraCadastro[]): Cadastro {
   return {
     id: row.id,
@@ -136,12 +146,7 @@ export async function obterCadastro(lojaId: string, id: string): Promise<Cadastr
       const rows = await sql<Record<string, any>[]>`SELECT * FROM produtos WHERE id = ${id}`;
       if (rows.length === 0) return null;
 
-      const capturas = await sql<{ posicao: PosicaoCaptura; chave: string; chave_tratada: string | null }[]>`
-        SELECT posicao, chave, chave_tratada FROM produto_capturas WHERE produto_id = ${id}
-      `;
-      const ordenadas = capturas
-        .map((c) => ({ posicao: c.posicao, chave: c.chave, chaveTratada: c.chave_tratada }))
-        .sort((a, b) => ORDEM_POSICOES.indexOf(a.posicao) - ORDEM_POSICOES.indexOf(b.posicao));
+      const capturas = await lerCapturas(sql, id);
 
       const extras = await sql<{ id: string; chave: string; tipo: TipoFotoExtra | null; ordem: number }[]>`
         SELECT id, chave, tipo, ordem FROM produto_fotos WHERE produto_id = ${id} ORDER BY ordem, id
@@ -149,7 +154,7 @@ export async function obterCadastro(lojaId: string, id: string): Promise<Cadastr
 
       return mapearCadastro(
         rows[0],
-        ordenadas,
+        capturas,
         extras.map((e) => ({ id: e.id, chave: e.chave, tipo: e.tipo, ordem: Number(e.ordem) })),
       );
     } catch (err) {
@@ -256,6 +261,8 @@ export async function definirEstadoCadastro(
 ): Promise<void> {
   return withLoja(lojaId, async (sql) => {
     try {
+      const recalculo = (estado.status === "rascunho" || estado.status === "fotos_ok")
+        && estado.tentativa === undefined && estado.erro === undefined;
       const rows = await sql<{ id: string }[]>`
         UPDATE produtos SET
           cadastro_status = ${estado.status},
@@ -263,9 +270,15 @@ export async function definirEstadoCadastro(
           geracao_erro = ${estado.erro ?? null},
           atualizado_em = now()
         WHERE id = ${produtoId}
+          AND (cadastro_status <> 'publicada' OR ${estado.status} = 'publicada')
+          AND (NOT ${recalculo} OR cadastro_status IN ('rascunho', 'fotos_ok', 'refazer_foto'))
         RETURNING id
       `;
-      if (rows.length === 0) throw new ErroLoja("produto_nao_encontrado");
+      // Um recálculo atrasado pode chegar depois da publicação ou da reserva do motor.
+      if (rows.length === 0) {
+        const existe = await sql`SELECT id FROM produtos WHERE id = ${produtoId}`;
+        if (existe.length === 0) throw new ErroLoja("produto_nao_encontrado");
+      }
     } catch (err) {
       if (err instanceof ErroLoja) throw err;
       tratarErroPostgres(err);
@@ -311,15 +324,46 @@ export async function salvarResultadoGeracao(
   });
 }
 
-export async function publicarCadastro(lojaId: string, produtoId: string): Promise<void> {
+export async function publicarCadastro(
+  lojaId: string,
+  produtoId: string,
+  validarFichaSem3d?: (cadastro: Cadastro) => boolean,
+): Promise<void> {
   return withLoja(lojaId, async (sql) => {
     try {
-      const rows = await sql<{ id: string }[]>`
-        UPDATE produtos SET cadastro_status = 'publicada', atualizado_em = now()
-        WHERE id = ${produtoId} AND cadastro_status IN ('pronta', 'publicada')
-        RETURNING id
+      // A captura também bloqueia esta linha antes de trocar a chave da foto.
+      const [produto] = await sql<(Record<string, any> & {
+        cadastro_status: StatusCadastroDb;
+        foto_frente_chave: string | null;
+        foto_lado_chave: string | null;
+        glb_chave: string | null;
+      })[]>`
+        SELECT * FROM produtos WHERE id = ${produtoId} FOR UPDATE
       `;
-      if (rows.length === 0) throw new ErroLoja("cadastro_nao_pronto");
+      if (!produto) throw new ErroLoja("cadastro_nao_pronto");
+      if (produto.cadastro_status === "publicada") return;
+
+      let frente = produto.foto_frente_chave;
+      let lado = produto.foto_lado_chave;
+      if (validarFichaSem3d) {
+        if (produto.cadastro_status === "gerando") throw new ErroLoja("cadastro_nao_pronto");
+        const capturas = await lerCapturas(sql, produtoId);
+        const fotos = new Map(capturas.map((c) => [c.posicao, c.chave]));
+        if (!ORDEM_POSICOES.every((posicao) => fotos.get(posicao)?.trim())
+          || !validarFichaSem3d(mapearCadastro(produto, capturas, []))) {
+          throw new ErroLoja("cadastro_nao_pronto");
+        }
+        frente = (produto.glb_chave ? frente : null) ?? fotos.get("frente")!;
+        lado = (produto.glb_chave ? lado : null) ?? fotos.get("lateral_esquerda")!;
+      } else if (produto.cadastro_status !== "pronta") {
+        throw new ErroLoja("cadastro_nao_pronto");
+      }
+
+      await sql`
+        UPDATE produtos SET cadastro_status = 'publicada', foto_frente_chave = ${frente},
+          foto_lado_chave = ${lado}, atualizado_em = now()
+        WHERE id = ${produtoId}
+      `;
     } catch (err) {
       if (err instanceof ErroLoja) throw err;
       tratarErroPostgres(err);

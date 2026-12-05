@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
 import { lojaDoUsuario } from '@provotica/db';
 import { obterAcessoDaLoja, limiteArmacoes, PLANOS, type PlanoId } from '@/lib/billing';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { IndicadoresCliente } from './indicadores-cliente';
 import {
   obterIndicadoresDaLoja,
@@ -43,6 +44,7 @@ export default async function IndicadoresPage({ searchParams }: PageProps) {
   return (
     <IndicadoresCliente
       dados={dadosIniciais}
+      mostrarCreditos={gerar3dHabilitado()}
       slugLoja={loja.slug}
       nomePlano={planoInfo.nome}
       limiteArmacoes={limite}

@@ -6,14 +6,16 @@ describe('gerar3dHabilitado', () => {
     expect(gerar3dHabilitado({ NODE_ENV: 'production' })).toBe(false);
   });
 
-  it('em desenvolvimento e testes fica ligado por padrão', () => {
-    expect(gerar3dHabilitado({ NODE_ENV: 'development' })).toBe(true);
-    expect(gerar3dHabilitado({})).toBe(true);
+  it('em desenvolvimento e testes fica desligado por padrão', () => {
+    expect(gerar3dHabilitado({ NODE_ENV: 'development' })).toBe(false);
+    expect(gerar3dHabilitado({ NODE_ENV: 'test' })).toBe(false);
+    expect(gerar3dHabilitado({})).toBe(false);
   });
 
   it('a flag explícita vale em qualquer ambiente', () => {
     expect(gerar3dHabilitado({ NODE_ENV: 'production', GERAR_3D_HABILITADO: 'sim' })).toBe(true);
     expect(gerar3dHabilitado({ NODE_ENV: 'production', GERAR_3D_HABILITADO: '1' })).toBe(true);
+    expect(gerar3dHabilitado({ NODE_ENV: 'test', GERAR_3D_HABILITADO: ' TRUE ' })).toBe(true);
     expect(gerar3dHabilitado({ NODE_ENV: 'development', GERAR_3D_HABILITADO: 'nao' })).toBe(false);
     expect(gerar3dHabilitado({ NODE_ENV: 'production', GERAR_3D_HABILITADO: 'qualquer' })).toBe(false);
   });

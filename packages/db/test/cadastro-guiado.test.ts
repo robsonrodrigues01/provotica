@@ -155,6 +155,32 @@ describe("Cadastro guiado (@provotica/db)", () => {
     await expect(publicarCadastro(lojaA, id)).rejects.toThrow();
   });
 
+  it("publica as capturas originais uma vez e preserva o catálogo se o estado for recalculado", async () => {
+    const id = await criarRascunho(lojaA);
+    const validarFicha = (c: NonNullable<Awaited<ReturnType<typeof obterCadastro>>>) => c.nome === "Solar";
+    const chave = (posicao: string) => `lojas/${lojaA}/captura/${posicao}.jpg`;
+    await salvarFichaGuiada(lojaA, id, {
+      marca: "Exemplo", modelo: "Solar", material: "acetato", frenteMm: 52, ponteMm: 18, hasteMm: 140,
+    });
+    for (const posicao of ["frente", "lateral_esquerda", "lateral_direita", "tras"] as const) {
+      await salvarCaptura(lojaA, id, posicao, chave(posicao));
+    }
+    await expect(publicarCadastro(lojaA, id, validarFicha)).rejects.toMatchObject({ codigo: "cadastro_nao_pronto" });
+    await salvarCaptura(lojaA, id, "cima", chave("cima"));
+    await expect(publicarCadastro(lojaB, id, validarFicha)).rejects.toMatchObject({ codigo: "cadastro_nao_pronto" });
+
+    await Promise.all([
+      publicarCadastro(lojaA, id, validarFicha),
+      publicarCadastro(lojaA, id, validarFicha),
+    ]);
+    await definirEstadoCadastro(lojaA, id, { status: "fotos_ok" });
+
+    const catalogo = await obterCatalogoPorSlug(`${prefixo}-a`);
+    expect(catalogo?.produtos.find((p) => p.id === id)).toMatchObject({
+      fotoFrenteChave: chave("frente"), fotoLadoChave: chave("lateral_esquerda"), glbChave: null,
+    });
+  });
+
   it("falha na geracao guarda o motivo", async () => {
     const id = await criarRascunho(lojaA);
     await definirEstadoCadastro(lojaA, id, { status: "refazer_foto", erro: "Foto da frente desfocada" });

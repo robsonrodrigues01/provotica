@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { Armacao, Icone, Tick } from '../../_identidade/icones';
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 const linha: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' };
 
 export default function ComoFuncionaPage() {
+  const gerar3d = gerar3dHabilitado();
   return (
     <Pagina ativo={links.como}>
       <section className="bg-blue" style={{ padding: '72px 0' }}>
@@ -21,7 +23,7 @@ export default function ComoFuncionaPage() {
             Do cadastro à prova virtual, sem complicação
           </h1>
           <p className="lead" style={{ maxWidth: 640 }}>
-            Você cuida das armações. A Provótica cuida do catálogo, do 3D e do provador.
+            Você cuida das armações. A Provótica cuida do catálogo{gerar3d ? ', do 3D' : ''} e do provador.
           </p>
         </div>
       </section>
@@ -36,7 +38,7 @@ export default function ComoFuncionaPage() {
                 Informe o nome, o e-mail e o WhatsApp. Confirme o e-mail e escolha o endereço da sua loja, como
                 oticaexemplo.provotica.com.br.
               </p>
-              <Tick itens={['Leva poucos minutos', '10 créditos de 3D de boas-vindas por loja']} />
+              <Tick itens={gerar3d ? ['Leva poucos minutos', '10 créditos de 3D de boas-vindas por loja'] : ['Leva poucos minutos']} />
             </div>
             <div className="card card-w col" style={{ flex: '1 1 380px' }}>
               <div className="field">
@@ -74,28 +76,37 @@ export default function ComoFuncionaPage() {
                 </div>
                 <span className="small muted center">5 fotos guiadas pela câmera</span>
               </div>
-              <Icone nome="i-arrow" style={{ width: 32, height: 32, color: 'var(--blue)' }} />
-              <div className="col-s" style={{ flex: '1 1 180px' }}>
-                <div className="v3d" style={{ aspectRatio: '4/5', width: '100%' }}>
-                  <span className="pill pill-lime t3">3D</span>
-                  <span className="sh" />
-                  <Armacao className="gl v3s" style={{ width: '74%', height: 'auto' }} />
-                  <span className="hn">
-                    <Icone nome="i-rot" style={{ width: 16, height: 16 }} />
-                    Gire
-                  </span>
-                </div>
-                <span className="small muted center">Modelo 3D gerado</span>
-              </div>
+              {gerar3d && (
+                <>
+                  <Icone nome="i-arrow" style={{ width: 32, height: 32, color: 'var(--blue)' }} />
+                  <div className="col-s" style={{ flex: '1 1 180px' }}>
+                    <div className="v3d" style={{ aspectRatio: '4/5', width: '100%' }}>
+                      <span className="pill pill-lime t3">3D</span>
+                      <span className="sh" />
+                      <Armacao className="gl v3s" style={{ width: '74%', height: 'auto' }} />
+                      <span className="hn">
+                        <Icone nome="i-rot" style={{ width: 16, height: 16 }} />
+                        Gire
+                      </span>
+                    </div>
+                    <span className="small muted center">Modelo 3D gerado</span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="col" style={{ flex: '1 1 380px', gap: 16 }}>
               <span className="step-n">2</span>
               <h2 className="h2">Cadastre as armações pelo celular</h2>
               <p className="lead">
-                A câmera guia as 5 fotos de cada armação: frente, os dois lados, trás e cima. A IA preenche os dados e
-                escreve a descrição, e a Provótica gera o 3D por 1 crédito. Você não envia arquivo nenhum.
+                A câmera guia as 5 fotos de cada armação: frente, os dois lados, trás e cima.
+                {gerar3d
+                  ? ' A IA preenche os dados e escreve a descrição, e a Provótica gera o 3D por 1 crédito. Você não envia arquivo nenhum.'
+                  : ' Preencha a ficha e escreva a descrição para publicar a armação no catálogo.'}
               </p>
-              <Tick itens={['Armações ilimitadas no plano Vitrine', 'Fotos tratadas com fundo branco', 'Créditos a partir de R$9,90']} />
+              <Tick itens={[
+                'Armações ilimitadas no plano Vitrine',
+                ...(gerar3d ? ['Fotos tratadas com fundo branco', 'Créditos a partir de R$9,90'] : []),
+              ]} />
             </div>
           </div>
 

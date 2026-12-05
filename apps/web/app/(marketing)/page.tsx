@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { Armacao, Icone, Tick } from '../_identidade/icones';
@@ -8,7 +9,7 @@ import { formatarReais, PRECO_VITRINE_MENSAL } from './_site/precos';
 export const metadata: Metadata = {
   title: { absolute: 'Provótica | Vitrine virtual para óticas, com prova virtual' },
   description:
-    'Catálogo próprio para a sua ótica, com armações em 3D e prova virtual de óculos no celular. O cliente prova e chama a loja pelo WhatsApp.',
+    'Catálogo próprio para a sua ótica, com prova virtual de óculos no celular. O cliente prova e chama a loja pelo WhatsApp.',
 };
 
 const PROBLEMAS = [
@@ -18,14 +19,18 @@ const PROBLEMAS = [
   'O cliente vem à loja só para provar e sai sem decidir.',
 ];
 
-const PASSOS = [
-  ['Cadastre sua ótica', 'Crie a conta, escolha o endereço da loja e o layout. Leva poucos minutos.'],
-  [
-    'Cadastre as armações',
-    'Pelo celular, a câmera guia as 5 fotos de cada armação. A Provótica gera o 3D, a 1 crédito por armação.',
-  ],
-  ['Divulgue o link', 'Sua loja fica em sualoja.provotica.com.br. O cliente prova e chama você pelo WhatsApp.'],
-];
+function passos(gerar3d: boolean) {
+  return [
+    ['Cadastre sua ótica', 'Crie a conta, escolha o endereço da loja e o layout. Leva poucos minutos.'],
+    [
+      'Cadastre as armações',
+      gerar3d
+        ? 'Pelo celular, a câmera guia as 5 fotos de cada armação. A Provótica gera o 3D, a 1 crédito por armação.'
+        : 'Tire as cinco fotos pelo celular, preencha a ficha e publique a armação no catálogo.',
+    ],
+    ['Divulgue o link', 'Sua loja fica em sualoja.provotica.com.br. O cliente prova e chama você pelo WhatsApp.'],
+  ];
+}
 
 const RECURSOS = [
   ['i-store', 'Catálogo próprio', 'Endereço da sua ótica e 10 layouts para escolher. As cores são as da sua marca.'],
@@ -37,6 +42,7 @@ const RECURSOS = [
 ];
 
 export default function InicioPage() {
+  const gerar3d = gerar3dHabilitado();
   return (
     <Pagina>
       <section
@@ -73,7 +79,7 @@ export default function InicioPage() {
             </span>
             <h1 className="h1">Sua ótica no ar, com prova virtual, em poucos minutos.</h1>
             <p className="lead">
-              Cada loja ganha um catálogo próprio com armações em 3D. O cliente prova o óculos no celular, pela câmera
+              Cada loja ganha um catálogo próprio{gerar3d ? ' com armações em 3D' : ''}. O cliente prova o óculos no celular, pela câmera
               ou por foto, e fala com você pelo WhatsApp.
             </p>
             <div className="row">
@@ -85,7 +91,7 @@ export default function InicioPage() {
               </a>
             </div>
             <p className="small" style={{ color: '#E4E8FF' }}>
-              10 créditos de 3D de boas-vindas por loja. Reembolso em até 7 dias.
+              {gerar3d && '10 créditos de 3D de boas-vindas por loja. '}Reembolso em até 7 dias.
             </p>
           </div>
         </div>
@@ -132,7 +138,7 @@ export default function InicioPage() {
             <h2 className="h2">Da armação ao WhatsApp em 3 passos</h2>
           </div>
           <div className="grid g3">
-            {PASSOS.map(([titulo, texto], i) => (
+            {passos(gerar3d).map(([titulo, texto], i) => (
               <div key={titulo} className="card col">
                 <span className="step-n">{i + 1}</span>
                 <h3 className="h3">{titulo}</h3>
@@ -155,7 +161,7 @@ export default function InicioPage() {
             <h2 className="h2">Tudo que o cliente precisa para escolher</h2>
           </div>
           <div className="grid g3">
-            {RECURSOS.map(([icone, titulo, texto]) => (
+            {RECURSOS.filter(([icone]) => gerar3d || icone !== 'i-cube').map(([icone, titulo, texto]) => (
               <div key={titulo} className="card card-w col">
                 <Icone nome={icone} style={{ width: 32, height: 32, color: 'var(--blue)' }} />
                 <h3 className="h4">{titulo}</h3>
@@ -201,8 +207,8 @@ export default function InicioPage() {
             <span className="eyebrow">Preço simples</span>
             <h2 className="h2">Um plano, armações ilimitadas</h2>
             <p className="lead">
-              O plano Vitrine inclui catálogo, provador e quantas armações você quiser. O 3D é cobrado à parte, por
-              crédito.
+              O plano Vitrine inclui catálogo, provador e quantas armações você quiser.
+              {gerar3d && ' O 3D é cobrado à parte, por crédito.'}
             </p>
           </div>
           <div className="card card-w" style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -226,7 +232,7 @@ export default function InicioPage() {
 
       <FaixaFinal
         titulo="Coloque sua ótica no ar hoje"
-        texto="Crie a conta e ganhe 10 créditos de 3D de boas-vindas, válidos por 90 dias."
+        texto={gerar3d ? 'Crie a conta e ganhe 10 créditos de 3D de boas-vindas, válidos por 90 dias.' : undefined}
       />
     </Pagina>
   );

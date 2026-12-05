@@ -1,3 +1,4 @@
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import React from 'react';
 import type { Metadata } from 'next';
 import { urlSite } from '@provotica/shared';
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function TermosPage() {
+  const gerar3d = gerar3dHabilitado();
   return (
     <PaginaLegal
       titulo="Termos de Uso"
@@ -55,7 +57,7 @@ export default function TermosPage() {
         <h2>4. Planos e cobrança</h2>
         <p>
           A Provótica oferece planos mensais de assinatura com limites de armações cadastradas
-          e franquias de créditos para geração de modelos 3D.
+          {gerar3d ? ' e franquias de créditos para geração de modelos 3D.' : '.'}
         </p>
         <p>
           Os pagamentos são processados por meio da instituição parceira AbacatePay, nas modalidades:
@@ -113,41 +115,44 @@ export default function TermosPage() {
         </p>
       </section>
 
-      <section>
-        <h2>7. Créditos de 3D</h2>
-        <p>
-          A geração de modelos 3D a partir de armações ópticas utiliza créditos da plataforma:
-        </p>
-        <ul>
-          <li>
-            <strong>Créditos inclusos no plano:</strong> disponibilizados uma única vez na
-            confirmação da primeira cobrança paga da assinatura. São válidos enquanto o plano
-            permanecer ativo e são cancelados caso o plano seja encerrado.
-          </li>
-          <li>
-            <strong>Créditos avulsos (packs):</strong> pacotes adquiridos separadamente. Não
-            possuem data de validade com a assinatura ativa. Caso a conta seja cancelada, os
-            créditos de pack restantes são guardados por até 12 (doze) meses contados do
-            cancelamento, podendo ser reaproveitados em eventual reativação.
-          </li>
-          <li>
-            <strong>Ordem de consumo:</strong> o sistema consome primeiramente os créditos inclusos
-            no plano e, apenas após o esgotamento destes, utiliza os créditos de pacotes avulsos.
-          </li>
-          <li>
-            <strong>Devolução por falha técnica:</strong> se ocorrer uma falha técnica comprovada no
-            processamento do modelo 3D detectada pelos sistemas da Provótica, o crédito consumido
-            é estornado de forma automática para o mesmo saldo de origem.
-          </li>
-        </ul>
-      </section>
+      {gerar3d && (
+        <section>
+          <h2>7. Créditos de 3D</h2>
+          <p>
+            A geração de modelos 3D a partir de armações ópticas utiliza créditos da plataforma:
+          </p>
+          <ul>
+            <li>
+              <strong>Créditos inclusos no plano:</strong> disponibilizados uma única vez na
+              confirmação da primeira cobrança paga da assinatura. São válidos enquanto o plano
+              permanecer ativo e são cancelados caso o plano seja encerrado.
+            </li>
+            <li>
+              <strong>Créditos avulsos (packs):</strong> pacotes adquiridos separadamente. Não
+              possuem data de validade com a assinatura ativa. Caso a conta seja cancelada, os
+              créditos de pack restantes são guardados por até 12 (doze) meses contados do
+              cancelamento, podendo ser reaproveitados em eventual reativação.
+            </li>
+            <li>
+              <strong>Ordem de consumo:</strong> o sistema consome primeiramente os créditos inclusos
+              no plano e, apenas após o esgotamento destes, utiliza os créditos de pacotes avulsos.
+            </li>
+            <li>
+              <strong>Devolução por falha técnica:</strong> se ocorrer uma falha técnica comprovada no
+              processamento do modelo 3D detectada pelos sistemas da Provótica, o crédito consumido
+              é estornado de forma automática para o mesmo saldo de origem.
+            </li>
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2>8. Reembolso</h2>
         <p>
           O contratante poderá solicitar o reembolso integral dos valores pagos em até 7 (sete)
-          dias corridos após a primeira cobrança, desde que nenhum crédito de 3D tenha sido
-          utilizado na plataforma.
+          dias corridos após a primeira cobrança{gerar3d
+            ? ', desde que nenhum crédito de 3D tenha sido utilizado na plataforma.'
+            : ', conforme os critérios de elegibilidade.'}
         </p>
         <p>
           Para consultar o procedimento de solicitação e as regras detalhadas, acesse nossa{' '}
