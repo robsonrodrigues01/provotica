@@ -72,6 +72,9 @@
 .ar-vazio{text-align:center;padding:36px 20px}
 /* Camera em tela cheia */
 .ar-cam{position:fixed;inset:0;z-index:80;background:#06113D;color:#fff;display:flex;flex-direction:column}
+dialog.ar-cam{margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none}
+dialog.ar-cam:not([open]){display:none}
+.ar dialog.ar-cam button:focus-visible{outline-color:#0028FD}
 .ar-cam-palco{position:relative;flex:1;min-height:0;background:radial-gradient(circle at 50% 50%,#2A3A7A,#0B1230);overflow:hidden}
 .ar-cam-palco video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ar-cam-silhueta{position:absolute;left:14%;right:14%;top:50%;transform:translateY(-50%);width:72%;height:auto;color:rgba(255,255,255,.75);pointer-events:none}

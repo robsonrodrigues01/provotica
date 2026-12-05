@@ -24,11 +24,25 @@ const inicial = {
   capturas: POSICOES_FOTO.map((posicao) => ({ posicao, url: `https://exemplo.test/${posicao}.jpg`, urlTratada: null })),
 };
 
-it.each(['captura', 'extras'] as const)('oferece botões focáveis para o seletor de %s', async (etapa) => {
+it.each(['captura', 'rede', 'http', 'extras'] as const)('mantém a continuidade dos seletores de foto no cenário %s', async (etapa) => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   let concluirUpload!: (resposta: Response) => void;
   const upload = new Promise<Response>((resolve) => { concluirUpload = resolve; });
-  vi.stubGlobal('fetch', vi.fn(async (caminho: string) => caminho.endsWith('/descricao') ? Response.json(inicial) : upload));
+  let falhou = false;
+  const fetch = vi.fn(async (caminho: string, _init?: RequestInit) => {
+    if ((etapa === 'rede' || etapa === 'http') && !falhou) {
+      falhou = true;
+      if (etapa === 'rede') throw new Error('conexão caiu');
+      return Response.json({ erro: 'Foto recusada' }, { status: 409 });
+    }
+    return caminho.endsWith('/descricao') ? Response.json(inicial) : upload;
+  });
+  vi.stubGlobal('fetch', fetch);
+  // O jsdom não implementa o topo modal do navegador.
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
   vi.stubGlobal('URL', class extends URL {
     static createObjectURL() { return 'blob:previa'; }
     static revokeObjectURL() {}
@@ -52,25 +66,59 @@ it.each(['captura', 'extras'] as const)('oferece botões focáveis para o seleto
     return campo;
   };
   const selecionarFoto = (campo: HTMLInputElement) => act(async () => {
-    Object.defineProperty(campo, 'files', { value: [new File(['foto'], 'foto.jpg', { type: 'image/jpeg' })] });
+    Object.defineProperty(campo, 'files', { configurable: true, value: [new File(['foto'], 'foto.jpg', { type: 'image/jpeg' })] });
     campo.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
   try {
-    const cadastro = etapa === 'captura' ? { ...inicial, capturas: inicial.capturas.slice(0, 1) } : inicial;
+    const cadastro = etapa === 'extras' ? inicial : { ...inicial, capturas: inicial.capturas.slice(0, -1) };
     await act(async () => {
       raiz.render(React.createElement(Assistente, { inicial: cadastro, gerar3d: false, saldo: 0, urlLoja: 'https://exemplo.test' }));
     });
-    if (etapa === 'captura') {
+    if (etapa !== 'extras') {
       await conferirSeletor('Escolher uma foto da galeria', null);
+      botao('Abrir a câmera')!.focus();
       await click('Abrir a câmera');
+      botao('Negar câmera')!.focus();
       await click('Negar câmera');
+      if (etapa === 'captura') expect(document.activeElement).toBe(botao('Tirar ou escolher a foto'));
       const campo = await conferirSeletor('Tirar ou escolher a foto', 'environment');
       await selecionarFoto(campo);
       expect(destino.querySelector('[aria-label="Conferir a foto"] img')?.getAttribute('src')).toBe('blob:previa');
-      await click('Ficou boa');
+      if (etapa === 'captura') {
+        const dialogo = destino.querySelector('dialog[open]')!;
+        expect(dialogo).not.toBeNull();
+        expect(document.activeElement).toBe(botao('Ficou boa'));
+        const tab = (shiftKey: boolean) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }));
+        expect(tab(false)).toBe(false);
+        expect(document.activeElement).toBe(botao('Tirar de novo'));
+        expect(tab(true)).toBe(false);
+        expect(document.activeElement).toBe(botao('Ficou boa'));
+        await click('Tirar de novo');
+        expect(document.activeElement).toBe(botao('Tirar ou escolher a foto'));
+        await selecionarFoto(campo);
+        const reaberto = destino.querySelector('dialog[open]')!;
+        await act(async () => { reaberto.dispatchEvent(new Event('cancel', { cancelable: true })); });
+        expect(document.activeElement).toBe(botao('Tirar ou escolher a foto'));
+        await selecionarFoto(campo);
+        await click('Ficou boa');
+      } else {
+        await click('Ficou boa');
+        expect(destino.querySelector('[aria-label="Conferir a foto"] [role="alert"]')?.textContent)
+          .toContain(etapa === 'rede' ? 'conexão' : 'Foto recusada');
+        expect(botao('Ficou boa')?.disabled).toBe(false);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(destino.querySelector('[aria-label="Conferir a foto"] img')?.getAttribute('src')).toBe('blob:previa');
+        await click('Ficou boa');
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch.mock.calls[1]).toEqual(fetch.mock.calls[0]);
+      }
       expect(botao('Tirar ou escolher a foto')?.disabled).toBe(true);
       expect(campo.disabled).toBe(true);
+      await act(async () => { concluirUpload(Response.json(inicial)); });
+      expect(document.activeElement).toBe(botao('Continuar'));
+      await click('Continuar');
+      expect(document.activeElement).toBe(destino.querySelector('#t-desc'));
     } else {
       const texto = destino.querySelector('textarea')!;
       await act(async () => {

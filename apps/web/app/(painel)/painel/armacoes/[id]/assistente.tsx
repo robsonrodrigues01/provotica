@@ -122,6 +122,14 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   const [previa, setPrevia] = useState<{ blob: Blob; url: string; nitida: boolean; posicao: PosicaoFoto } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const arquivoCaptura = useRef<HTMLInputElement>(null);
+  const botaoCaptura = useRef<HTMLButtonElement>(null);
+  const continuarFotos = useRef<HTMLButtonElement>(null);
+  const tituloAposFotos = useRef<HTMLHeadingElement>(null);
+  const controlesCamera = useRef<HTMLDivElement>(null);
+  const dialogoPrevia = useRef<HTMLDialogElement>(null);
+  const confirmarPrevia = useRef<HTMLButtonElement>(null);
+  const controlesPrevia = useRef<HTMLDivElement>(null);
+  const retomarFoco = useRef(false);
 
   // Ficha
   const [sub, setSub] = useState<SubDados>(() => subInicial(inicial));
@@ -160,10 +168,30 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   );
 
   // ---------- Fotos ----------
+  useEffect(() => {
+    if (!previa) return;
+    const dialogo = dialogoPrevia.current!;
+    dialogo.showModal();
+    return () => dialogo.close();
+  }, [previa]);
+
+  useEffect(() => {
+    if (previa) {
+      (enviando ? controlesPrevia.current : confirmarPrevia.current)?.focus();
+      return;
+    }
+    if (!retomarFoco.current) return;
+    retomarFoco.current = false;
+    const proximo = controlesCamera.current?.querySelector('button')
+      ?? botaoCaptura.current ?? continuarFotos.current ?? tituloAposFotos.current;
+    proximo?.focus();
+  }, [previa, enviando, cameraAberta, semCamera, etapa]);
+
   const receberFoto = useCallback(
     (foto: { blob: Blob; nitida: boolean }) => {
       if (!posicaoAtual) return;
       setCameraAberta(false);
+      setAviso(null);
       setPrevia({ ...foto, url: URL.createObjectURL(foto.blob), posicao: posicaoAtual });
     },
     [posicaoAtual],
@@ -171,6 +199,8 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
   const descartarPrevia = () => {
     if (previa) URL.revokeObjectURL(previa.url);
+    retomarFoco.current = true;
+    setAviso(null);
     setPrevia(null);
   };
 
@@ -180,15 +210,22 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   };
 
   const confirmarFoto = async () => {
-    if (!previa) return;
+    if (!previa || enviando) return;
     setEnviando(true);
     setAviso(null);
-    const res = await api(`/captura?posicao=${previa.posicao}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'image/jpeg' },
-      body: previa.blob,
-    });
-    setEnviando(false);
+    let res;
+    try {
+      res = await api(`/captura?posicao=${previa.posicao}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/jpeg' },
+        body: previa.blob,
+      });
+    } catch {
+      setAviso({ tipo: 'erro', texto: 'Não foi possível enviar a foto. Confira a conexão e tente de novo.' });
+      return;
+    } finally {
+      setEnviando(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto. Tente de novo.' });
       return;
@@ -474,7 +511,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
         </div>
       </div>
 
-      {aviso ? (
+      {aviso && !previa ? (
         <div role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={`ar-alerta ${aviso.tipo === 'erro' ? 'ar-alerta-erro' : 'ar-alerta-ok'}`}>
           {aviso.texto}
         </div>
@@ -552,6 +589,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
                 </p>
               )}
               <button
+                ref={botaoCaptura}
                 type="button"
                 className={`ar-btn ${semCamera ? 'ar-btn-p' : 'ar-btn-o'} ar-btn-bloco`}
                 disabled={enviando}
@@ -565,9 +603,13 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
 
           {fotosCompletas(tiradas) ? (
             <button
+              ref={continuarFotos}
               type="button"
               className="ar-btn ar-btn-l ar-btn-bloco"
-              onClick={() => setEtapa(!fichaPreenchida(cadastro) ? 'dados' : cadastro.descricao ? 'revisao' : 'descricao')}
+              onClick={() => {
+                retomarFoco.current = true;
+                setEtapa(!fichaPreenchida(cadastro) ? 'dados' : cadastro.descricao ? 'revisao' : 'descricao');
+              }}
             >
               Continuar
             </button>
@@ -576,25 +618,54 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       )}
 
       {cameraAberta && posicaoAtual && !previa ? (
-        <Camera
-          posicao={posicaoAtual}
-          numero={POSICOES_FOTO.indexOf(posicaoAtual) + 1}
-          total={5}
-          onFoto={receberFoto}
-          onFechar={() => setCameraAberta(false)}
-          onSemCamera={() => {
-            setCameraAberta(false);
-            setSemCamera(true);
-          }}
-        />
+        <div ref={controlesCamera}>
+          <Camera
+            posicao={posicaoAtual}
+            numero={POSICOES_FOTO.indexOf(posicaoAtual) + 1}
+            total={5}
+            onFoto={receberFoto}
+            onFechar={() => {
+              retomarFoco.current = true;
+              setCameraAberta(false);
+            }}
+            onSemCamera={() => {
+              retomarFoco.current = true;
+              setCameraAberta(false);
+              setSemCamera(true);
+            }}
+          />
+        </div>
       ) : null}
 
       {previa ? (
-        <div className="ar-cam" role="dialog" aria-modal="true" aria-label="Conferir a foto">
+        <dialog
+          ref={dialogoPrevia}
+          className="ar-cam"
+          aria-modal="true"
+          aria-label="Conferir a foto"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!enviando) descartarPrevia();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab') return;
+            if (enviando) {
+              event.preventDefault();
+              return;
+            }
+            const primeiro = event.currentTarget.querySelector<HTMLButtonElement>('button:not(:disabled)');
+            const ultimo = confirmarPrevia.current;
+            if (event.shiftKey ? event.target === primeiro : event.target === ultimo) {
+              event.preventDefault();
+              (event.shiftKey ? ultimo : primeiro)?.focus();
+            }
+          }}
+        >
           <div className="ar-cam-prev">
             <img src={previa.url} alt={`Foto tirada: ${ROTULO_POSICAO[previa.posicao]}`} />
           </div>
-          <div className="ar-cam-acoes" style={{ flexDirection: 'column' }}>
+          <div ref={controlesPrevia} tabIndex={-1} className="ar-cam-acoes" style={{ flexDirection: 'column' }}>
+            {aviso && <p role="alert" className="ar-alerta ar-alerta-erro">{aviso.texto}</p>}
             {!previa.nitida ? (
               <p role="alert" className="ar-alerta ar-alerta-erro">
                 Foto desfocada. Apoie o celular e espere o foco antes do disparo.
@@ -608,19 +679,19 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
               <button type="button" className="ar-btn ar-btn-o" onClick={refazerFoto} disabled={enviando}>
                 Tirar de novo
               </button>
-              <button type="button" className={`ar-btn ${previa.nitida ? 'ar-btn-p' : 'ar-btn-o'}`} onClick={confirmarFoto} disabled={enviando}>
+              <button ref={confirmarPrevia} type="button" className={`ar-btn ${previa.nitida ? 'ar-btn-p' : 'ar-btn-o'}`} onClick={confirmarFoto} disabled={enviando}>
                 {enviando ? 'Enviando...' : previa.nitida ? 'Ficou boa' : 'Usar mesmo assim'}
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       ) : null}
 
       {/* ---------- Dados ---------- */}
       {etapa === 'dados' && (
         <section className="ar-card" aria-labelledby="t-dados">
           <p className="ar-muted">Dados da armação, {['marca', 'material', 'medidas', 'preco'].indexOf(sub) + 1} de 4</p>
-          <h1 id="t-dados">{tituloSub[sub]}</h1>
+          <h1 ref={tituloAposFotos} tabIndex={-1} id="t-dados">{tituloSub[sub]}</h1>
 
           {sub === 'marca' && (
             <>
@@ -705,7 +776,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       {/* ---------- Descricao ---------- */}
       {etapa === 'descricao' && (
         <section className="ar-card" aria-labelledby="t-desc">
-          <h1 id="t-desc">Descrição da armação</h1>
+          <h1 ref={tituloAposFotos} tabIndex={-1} id="t-desc">Descrição da armação</h1>
           {escrevendo ? (
             <p role="status" className="ar-alerta ar-alerta-ia">
               A IA está olhando as fotos e escrevendo…
@@ -797,7 +868,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       {/* ---------- Revisao ---------- */}
       {etapa === 'revisao' && (
         <section className="ar-card" aria-labelledby="t-rev">
-          <h1 id="t-rev">Revisão e envio</h1>
+          <h1 ref={tituloAposFotos} tabIndex={-1} id="t-rev">Revisão e envio</h1>
           <div className="ar-grade">
             {POSICOES_FOTO.map((p) => {
               const foto = fotoDe(p);
