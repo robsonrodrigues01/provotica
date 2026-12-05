@@ -53,19 +53,19 @@ export async function POST(request: NextRequest) {
 
   const armazenamento = obterArmazenamento();
   const errosArquivos: Record<string, string> = {};
-  const chavesValidasParaRemoverEmFalha: string[] = [];
+  // Uma chave recebida pode estar referenciada por outro cadastro.
+  const inspecaoDaCriacao = { preservarObjeto: true };
 
   // 2. Inspeciona foto de frente
   const resFrente = await validarEInspecionarChave(
     validacao.dados.fotoFrenteChave,
     loja.id,
     'foto_frente',
-    armazenamento
+    armazenamento,
+    inspecaoDaCriacao,
   );
   if (!resFrente.valido) {
     errosArquivos.fotoFrenteChave = resFrente.erro!;
-  } else {
-    chavesValidasParaRemoverEmFalha.push(validacao.dados.fotoFrenteChave);
   }
 
   // 3. Inspeciona foto de lado
@@ -73,12 +73,11 @@ export async function POST(request: NextRequest) {
     validacao.dados.fotoLadoChave,
     loja.id,
     'foto_lado',
-    armazenamento
+    armazenamento,
+    inspecaoDaCriacao,
   );
   if (!resLado.valido) {
     errosArquivos.fotoLadoChave = resLado.erro!;
-  } else {
-    chavesValidasParaRemoverEmFalha.push(validacao.dados.fotoLadoChave);
   }
 
   // 4. Inspeciona GLB se enviado
@@ -88,13 +87,13 @@ export async function POST(request: NextRequest) {
       validacao.dados.glbChave,
       loja.id,
       'glb',
-      armazenamento
+      armazenamento,
+      inspecaoDaCriacao,
     );
     if (!resGlb.valido) {
       errosArquivos.glbChave = resGlb.erro!;
     } else {
       glbTamanhoReal = resGlb.tamanho ?? null;
-      chavesValidasParaRemoverEmFalha.push(validacao.dados.glbChave);
     }
   }
 
@@ -106,21 +105,16 @@ export async function POST(request: NextRequest) {
         extra.chave,
         loja.id,
         'foto_extra',
-        armazenamento
+        armazenamento,
+        inspecaoDaCriacao,
       );
       if (!resExtra.valido) {
         errosArquivos[`fotosExtras[${i}]`] = resExtra.erro!;
-      } else {
-        chavesValidasParaRemoverEmFalha.push(extra.chave);
       }
     }
   }
 
-  // Se houve qualquer erro em arquivos, apaga os validos enviados e devolve 422
   if (Object.keys(errosArquivos).length > 0) {
-    if (chavesValidasParaRemoverEmFalha.length > 0) {
-      await armazenamento.remover(chavesValidasParaRemoverEmFalha).catch(() => {});
-    }
     return NextResponse.json({ erros: errosArquivos }, { status: 422 });
   }
 
@@ -143,10 +137,6 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (err: any) {
-    // Apaga os arquivos enviados em caso de erro no banco
-    if (chavesValidasParaRemoverEmFalha.length > 0) {
-      await armazenamento.remover(chavesValidasParaRemoverEmFalha).catch(() => {});
-    }
 
     if (err instanceof ErroLoja && err.codigo === 'limite_do_plano') {
       return NextResponse.json(

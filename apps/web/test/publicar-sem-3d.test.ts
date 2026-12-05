@@ -5,6 +5,7 @@ import { salvarCaptura, salvarResultadoGeracao } from '@provotica/db';
 import { POSICOES_FOTO } from '@provotica/shared';
 import { POST } from '@/app/api/cadastro-guiado/[id]/publicar/route';
 import { GET as lerArquivo } from '@/app/api/arquivos/[...chave]/route';
+import { POST as criarProdutoViaApi } from '@/app/api/produtos/route';
 import { DELETE as excluirProduto, PATCH as editarProduto } from '@/app/api/produtos/[id]/route';
 import { POST as capturar } from '@/app/api/cadastro-guiado/[id]/captura/route';
 import { carregarCatalogo } from '@/lib/catalogo-publico';
@@ -88,6 +89,8 @@ let outraArmacao: typeof cadastro | undefined;
 let capaSobrevivente: typeof cadastro | undefined;
 let produtoExiste: boolean;
 let negarEdicao: boolean;
+let falhaCriacao: 'escrita' | 'leitura' | undefined;
+const idCriado = '00000000-0000-4000-8000-000000000099';
 let capturas: { posicao: string; chave: string; chave_tratada: string | null; versao: number }[];
 let escritas: number;
 let falhaCaptura: 'antes' | 'depois' | 'indefinida' | null;
@@ -110,6 +113,7 @@ beforeEach(() => {
   capaSobrevivente = undefined;
   produtoExiste = true;
   negarEdicao = false;
+  falhaCriacao = undefined;
   capturas = POSICOES_FOTO.map((posicao) => ({ posicao, chave: foto(posicao), chave_tratada: null, versao: 1 }));
   escritas = 0;
   falhaCaptura = null;
@@ -125,6 +129,10 @@ beforeEach(() => {
     if (sql.includes('FROM configuracoes_loja')) return [];
     if (sql.includes('FROM produto_fotos')) return [];
     if (loja !== produto.loja_id) return [];
+    if (sql.startsWith('INSERT INTO produtos')) {
+      if (falhaCriacao === 'escrita') throw new Error('falha de criação');
+      return [{ id: idCriado }];
+    }
     if (sql.startsWith('DELETE FROM produto_fotos')) return [];
     if (sql.startsWith('DELETE FROM produtos')) {
       if (valores[0] === idEditado) outraArmacao = undefined;
@@ -169,6 +177,7 @@ beforeEach(() => {
       return [{ id: produtoId }];
     }
     if (sql.includes('FROM produtos')) {
+      if (valores[0] === idCriado && falhaCriacao === 'leitura') throw new Error('falha de leitura');
       const registros = [produtoExiste ? produto : undefined, outraArmacao, capaSobrevivente].filter((p) => p != null);
       const visiveis = sql.includes("cadastro_status = 'publicada'")
         ? registros.filter((p) => p.cadastro_status === 'publicada')
@@ -440,4 +449,31 @@ it.each(['excluído', 'publicada', 'gerando'] as const)('revalida cadastro %s du
   expect(consultar.mock.calls.some(([, sql]) => sql.includes('FOR UPDATE'))).toBe(true);
   expect(capturas[0].chave).toBe(foto('frente'));
   expect(remover).not.toHaveBeenCalled();
+});
+
+
+it.each([
+  { caso: 'outro campo inválido', status: 422 },
+  { caso: 'formato incompatível', status: 422 },
+  { caso: 'escrita', status: 400 },
+  { caso: 'leitura', status: 400 },
+] as const)('POST preserva a capa compartilhada após falha de $caso', async ({ caso, status }) => {
+  const compartilhada = prepararChavesCompartilhadas();
+  if (caso === 'escrita' || caso === 'leitura') falhaCriacao = caso;
+  const resposta = await criarProdutoViaApi(new NextRequest('https://exemplo.test/api/produtos', {
+    method: 'POST',
+    body: JSON.stringify({
+      marca: 'Exemplo', nome: 'Solar', fotoFrenteChave: compartilhada,
+      fotoLadoChave: caso === 'outro campo inválido' ? foto('inexistente') : foto('lateral_esquerda'),
+      ...(caso === 'formato incompatível' ? { glbChave: compartilhada } : {}),
+    }),
+  }));
+
+  expect(resposta.status).toBe(status);
+  expect(remover).not.toHaveBeenCalled();
+  const catalogo = await carregarCatalogo(slug);
+  const url = catalogo?.produtos.find((p) => p.id === idSobrevivente)?.urlFotoFrente;
+  expect(url).toBe(`https://fotos.exemplo.test/${compartilhada}`);
+  const arquivo = await lerArquivo(new NextRequest(url!), { params: Promise.resolve({ chave: compartilhada }) });
+  expect(arquivo.status).toBe(200);
 });

@@ -121,6 +121,7 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   const [foco, setFoco] = useState<PosicaoFoto | null>(null);
   const [previa, setPrevia] = useState<{ blob: Blob; url: string; nitida: boolean; posicao: PosicaoFoto } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const arquivoCaptura = useRef<HTMLInputElement>(null);
 
   // Ficha
   const [sub, setSub] = useState<SubDados>(() => subInicial(inicial));
@@ -142,6 +143,8 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
   const [passoGeracao, setPassoGeracao] = useState(0);
   const [tipoExtra, setTipoExtra] = useState<TipoExtra>('em_uso');
   const [enviandoExtra, setEnviandoExtra] = useState(false);
+  const arquivoExtraCamera = useRef<HTMLInputElement>(null);
+  const arquivoExtraGaleria = useRef<HTMLInputElement>(null);
 
   const tiradas = cadastro.capturas.map((c) => c.posicao);
   const posicaoAtual: PosicaoFoto | null = foco ?? proximaPosicao(tiradas);
@@ -548,10 +551,15 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
                   A câmera não abriu. Use o botão abaixo para tirar a foto com o aplicativo de câmera do celular.
                 </p>
               )}
-              <label className={`ar-btn ${semCamera ? 'ar-btn-p' : 'ar-btn-o'} ar-btn-bloco`}>
+              <button
+                type="button"
+                className={`ar-btn ${semCamera ? 'ar-btn-p' : 'ar-btn-o'} ar-btn-bloco`}
+                disabled={enviando}
+                onClick={() => arquivoCaptura.current?.click()}
+              >
                 {semCamera ? 'Tirar ou escolher a foto' : 'Escolher uma foto da galeria'}
-                <input type="file" accept="image/*" capture={semCamera ? 'environment' : undefined} hidden onChange={aoEscolherArquivo} />
-              </label>
+              </button>
+              <input ref={arquivoCaptura} type="file" accept="image/*" capture={semCamera ? 'environment' : undefined} hidden disabled={enviando} onChange={aoEscolherArquivo} />
             </>
           ) : null}
 
@@ -749,14 +757,14 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <label className="ar-btn ar-btn-p" style={{ flex: '1 1 160px' }}>
+            <button type="button" className="ar-btn ar-btn-p" style={{ flex: '1 1 160px' }} disabled={enviandoExtra} onClick={() => arquivoExtraCamera.current?.click()}>
               {enviandoExtra ? 'Enviando...' : 'Tirar foto'}
-              <input type="file" accept="image/*" capture="environment" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
-            </label>
-            <label className="ar-btn ar-btn-o" style={{ flex: '1 1 160px' }}>
+            </button>
+            <input ref={arquivoExtraCamera} type="file" accept="image/*" capture="environment" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
+            <button type="button" className="ar-btn ar-btn-o" style={{ flex: '1 1 160px' }} disabled={enviandoExtra} onClick={() => arquivoExtraGaleria.current?.click()}>
               Da galeria
-              <input type="file" accept="image/*" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
-            </label>
+            </button>
+            <input ref={arquivoExtraGaleria} type="file" accept="image/*" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
           </div>
 
           {cadastro.extras.length > 0 ? (
