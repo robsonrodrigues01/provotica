@@ -1,6 +1,6 @@
 # Planos e cobrança
 
-Decidido em 27/10/2026, em entrevista com o Robson. Substitui o modelo da Fase 5 (planos Essencial, Profissional, Rede e Ilimitado, com limite de armações e créditos inclusos). O código ainda segue o modelo antigo; esta é a especificação a implementar.
+Decidido em 27/10/2026, em entrevista com o Robson. Substitui o modelo da Fase 5 (planos Essencial, Profissional, Rede e Ilimitado, com limite de armações e créditos inclusos). O código já segue este modelo (plano Vitrine e créditos de 3D).
 
 ## Ideia
 

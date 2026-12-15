@@ -15,6 +15,7 @@ interface SeletorPlanosProps {
   anual: Ciclo;
   linkCadastro: string;
   linkContato: string;
+  mostrarCreditos: boolean;
 }
 
 const ITENS_PLANO = [
@@ -22,7 +23,6 @@ const ITENS_PLANO = [
   'Provador virtual incluído',
   'Catálogo com 10 layouts',
   'Cobrança por Pix ou cartão',
-  '10 créditos de 3D de boas-vindas',
 ];
 
 const ITENS_VARIAS = [
@@ -47,7 +47,7 @@ function Lista({ itens }: { itens: string[] }) {
   );
 }
 
-export function SeletorPlanos({ mensal, anual, linkCadastro, linkContato }: SeletorPlanosProps) {
+export function SeletorPlanos({ mensal, anual, linkCadastro, linkContato, mostrarCreditos }: SeletorPlanosProps) {
   const [ehAnual, setEhAnual] = useState(true);
   const ciclo = ehAnual ? anual : mensal;
 
@@ -77,7 +77,7 @@ export function SeletorPlanos({ mensal, anual, linkCadastro, linkContato }: Sele
             <span className="small muted">{ciclo.notaUma}</span>
           </div>
           <hr className="divider" />
-          <Lista itens={ITENS_PLANO} />
+          <Lista itens={mostrarCreditos ? [...ITENS_PLANO, '10 créditos de 3D de boas-vindas'] : ITENS_PLANO} />
           <a className="btn btn-p btn-lg btn-block" style={{ marginTop: 'auto' }} href={linkCadastro}>
             Criar minha loja
           </a>

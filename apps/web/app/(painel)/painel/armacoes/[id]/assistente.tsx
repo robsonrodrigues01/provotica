@@ -20,7 +20,7 @@ import { Visualizador3D } from '@/app/(loja)/loja-site/[slug]/p/[id]/visualizado
 import { Camera, arquivoParaJpeg } from './camera';
 
 type CadastroApi = ReturnType<typeof cadastroParaApi>;
-type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'extras' | 'revisao' | 'gerando' | 'pronta';
+type Etapa = 'preparar' | 'fotos' | 'dados' | 'descricao' | 'extras' | 'revisao' | 'gerando' | 'pendente' | 'pronta';
 type TipoExtra = 'em_uso' | 'na_caixa' | 'detalhe' | 'ambiente';
 const TIPOS_EXTRA: [TipoExtra, string][] = [
   ['em_uso', 'Em uso'],
@@ -31,7 +31,9 @@ const TIPOS_EXTRA: [TipoExtra, string][] = [
 type SubDados = 'marca' | 'material' | 'medidas' | 'preco';
 
 const NOME_MATERIAL: Record<string, string> = { acetato: 'Acetato', metal: 'Metal', titanio: 'Titânio', nylon: 'Nylon', misto: 'Misto' };
-const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, extras: 78, revisao: 85, gerando: 95, pronta: 100 };
+const PROGRESSO: Record<Etapa, number> = { preparar: 5, fotos: 25, dados: 50, descricao: 70, extras: 78, revisao: 85, gerando: 95, pendente: 95, pronta: 100 };
+const SO_LEITOR: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', margin: -1 };
+const ENVIO_FOTO_MS = 45_000;
 const ETAPAS_GERANDO = ['Fotos recebidas', 'Tratando as fotos', 'Montando o 3D', 'Conferindo'];
 
 function fichaPreenchida(c: CadastroApi): boolean {
@@ -45,21 +47,14 @@ function fichaPreenchida(c: CadastroApi): boolean {
   }).ok;
 }
 
-function etapaInicial(c: CadastroApi): Etapa {
+function etapaInicial(c: CadastroApi, gerar3d: boolean): Etapa {
   const tiradas = c.capturas.map((x) => x.posicao);
-  switch (c.status) {
-    case 'gerando':
-      return 'gerando';
-    case 'pronta':
-    case 'publicada':
-      return 'pronta';
-    case 'refazer_foto':
-      return 'fotos';
-    default:
-      if (!fotosCompletas(tiradas)) return tiradas.length === 0 ? 'preparar' : 'fotos';
-      if (!fichaPreenchida(c)) return 'dados';
-      return c.descricao ? 'revisao' : 'descricao';
-  }
+  if (c.status === 'gerando') return 'pendente';
+  if (c.status === 'pronta' || c.status === 'publicada') return 'pronta';
+  if (gerar3d && c.status === 'refazer_foto') return 'fotos';
+  if (!fotosCompletas(tiradas)) return tiradas.length === 0 ? 'preparar' : 'fotos';
+  if (!fichaPreenchida(c)) return 'dados';
+  return c.descricao ? 'revisao' : 'descricao';
 }
 
 /** Ao reabrir um rascunho, volta para o primeiro passo da ficha que ainda falta. */
@@ -112,14 +107,14 @@ function ContinuarNoCelular() {
   );
 }
 
-export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; saldo: number; urlLoja: string }) {
+export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: CadastroApi; saldo: number; urlLoja: string; gerar3d: boolean }) {
   const router = useRouter();
   const [saindo, setSaindo] = useState(false);
   const [cadastro, setCadastro] = useState(inicial);
-  const [etapa, setEtapa] = useState<Etapa>(() => etapaInicial(inicial));
+  const [etapa, setEtapa] = useState<Etapa>(() => etapaInicial(inicial, gerar3d));
   const [saldoAtual, setSaldoAtual] = useState(saldo);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(
-    inicial.status === 'refazer_foto' && inicial.geracaoErro ? { tipo: 'erro', texto: inicial.geracaoErro } : null,
+    gerar3d && inicial.status === 'refazer_foto' && inicial.geracaoErro ? { tipo: 'erro', texto: inicial.geracaoErro } : null,
   );
 
   // Fotos
@@ -128,6 +123,15 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   const [foco, setFoco] = useState<PosicaoFoto | null>(null);
   const [previa, setPrevia] = useState<{ blob: Blob; url: string; nitida: boolean; posicao: PosicaoFoto } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const arquivoCaptura = useRef<HTMLInputElement>(null);
+  const botaoCaptura = useRef<HTMLButtonElement>(null);
+  const continuarFotos = useRef<HTMLButtonElement>(null);
+  const tituloAposFotos = useRef<HTMLHeadingElement>(null);
+  const controlesCamera = useRef<HTMLDivElement>(null);
+  const dialogoPrevia = useRef<HTMLDialogElement>(null);
+  const confirmarPrevia = useRef<HTMLButtonElement>(null);
+  const controlesPrevia = useRef<HTMLDivElement>(null);
+  const retomarFoco = useRef(false);
 
   // Ficha
   const [sub, setSub] = useState<SubDados>(() => subInicial(inicial));
@@ -143,11 +147,14 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
 
   // Descricao e geracao
   const [texto, setTexto] = useState(inicial.descricao ?? '');
+  const reservaObservada = useRef(inicial.status === 'gerando');
   const [escrevendo, setEscrevendo] = useState(false);
   const [semCreditos, setSemCreditos] = useState(false);
   const [passoGeracao, setPassoGeracao] = useState(0);
   const [tipoExtra, setTipoExtra] = useState<TipoExtra>('em_uso');
   const [enviandoExtra, setEnviandoExtra] = useState(false);
+  const arquivoExtraCamera = useRef<HTMLInputElement>(null);
+  const arquivoExtraGaleria = useRef<HTMLInputElement>(null);
 
   const tiradas = cadastro.capturas.map((c) => c.posicao);
   const posicaoAtual: PosicaoFoto | null = foco ?? proximaPosicao(tiradas);
@@ -155,18 +162,43 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
 
   const api = useCallback(
     async (caminho: string, init?: RequestInit) => {
-      const res = await fetch(`/api/cadastro-guiado/${cadastro.id}${caminho}`, init);
-      const dados = await res.json().catch(() => ({}));
-      return { ok: res.ok, status: res.status, dados };
+      try {
+        const res = await fetch(`/api/cadastro-guiado/${cadastro.id}${caminho}`, init);
+        const dados = await res.json().catch(() => ({}));
+        return { ok: res.ok, status: res.status, dados, rede: false };
+      } catch {
+        // Falha de rede não lança: quem chama mostra o erro e destrava a tela. `rede` separa "sem resposta" de erro HTTP.
+        return { ok: false, status: 0, dados: { erro: 'Sem conexão. Tente de novo.' } as Record<string, any>, rede: true };
+      }
     },
     [cadastro.id],
   );
 
   // ---------- Fotos ----------
+  useEffect(() => {
+    if (!previa) return;
+    const dialogo = dialogoPrevia.current!;
+    dialogo.showModal();
+    return () => dialogo.close();
+  }, [previa]);
+
+  useEffect(() => {
+    if (previa) {
+      (enviando ? controlesPrevia.current : confirmarPrevia.current)?.focus();
+      return;
+    }
+    if (!retomarFoco.current) return;
+    retomarFoco.current = false;
+    const proximo = controlesCamera.current?.querySelector('button')
+      ?? botaoCaptura.current ?? continuarFotos.current ?? tituloAposFotos.current;
+    proximo?.focus();
+  }, [previa, enviando, cameraAberta, semCamera, etapa]);
+
   const receberFoto = useCallback(
     (foto: { blob: Blob; nitida: boolean }) => {
       if (!posicaoAtual) return;
       setCameraAberta(false);
+      setAviso(null);
       setPrevia({ ...foto, url: URL.createObjectURL(foto.blob), posicao: posicaoAtual });
     },
     [posicaoAtual],
@@ -174,6 +206,8 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
 
   const descartarPrevia = () => {
     if (previa) URL.revokeObjectURL(previa.url);
+    retomarFoco.current = true;
+    setAviso(null);
     setPrevia(null);
   };
 
@@ -183,15 +217,33 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   };
 
   const confirmarFoto = async () => {
-    if (!previa) return;
+    if (!previa || enviando) return;
     setEnviando(true);
     setAviso(null);
-    const res = await api(`/captura?posicao=${previa.posicao}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'image/jpeg' },
-      body: previa.blob,
-    });
-    setEnviando(false);
+    const controle = new AbortController();
+    let expirou = false;
+    const timer = setTimeout(() => { expirou = true; controle.abort(); }, ENVIO_FOTO_MS);
+    let res;
+    try {
+      res = await api(`/captura?posicao=${previa.posicao}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/jpeg' },
+        body: previa.blob,
+        signal: controle.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+      setEnviando(false);
+    }
+    if (res.rede) {
+      setAviso({
+        tipo: 'erro',
+        texto: expirou
+          ? 'O envio da foto demorou demais e foi interrompido. Tente de novo ou tire a foto de novo.'
+          : 'Não foi possível enviar a foto. Confira a conexão e tente de novo.',
+      });
+      return;
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto. Tente de novo.' });
       return;
@@ -251,12 +303,16 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
     if (sub === 'medidas') return setSub('preco');
 
     setSalvando(true);
-    const res = await api('/ficha', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(ficha),
-    });
-    setSalvando(false);
+    let res;
+    try {
+      res = await api('/ficha', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ficha),
+      });
+    } finally {
+      setSalvando(false);
+    }
     if (!res.ok) {
       setErrosFicha(res.dados.erros ?? {});
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Confira os dados e tente de novo.' });
@@ -277,8 +333,12 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   const escrever = useCallback(async () => {
     setEscrevendo(true);
     setAviso(null);
-    const res = await api('/descrever', { method: 'POST' });
-    setEscrevendo(false);
+    let res;
+    try {
+      res = await api('/descrever', { method: 'POST' });
+    } finally {
+      setEscrevendo(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: 'A IA não conseguiu escrever agora. Você pode escrever a descrição.' });
       return;
@@ -289,20 +349,24 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
 
   const jaEscreveu = useRef(false);
   useEffect(() => {
-    if (etapa === 'descricao' && !cadastro.descricao && !jaEscreveu.current) {
+    if (gerar3d && etapa === 'descricao' && !cadastro.descricao && !jaEscreveu.current) {
       jaEscreveu.current = true;
       void escrever();
     }
-  }, [etapa, cadastro.descricao, escrever]);
+  }, [gerar3d, etapa, cadastro.descricao, escrever]);
 
   const salvarDescricao = async () => {
     setSalvando(true);
-    const res = await api('/descricao', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ descricao: texto }),
-    });
-    setSalvando(false);
+    let res;
+    try {
+      res = await api('/descricao', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ descricao: texto }),
+      });
+    } finally {
+      setSalvando(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível salvar a descrição.' });
       return;
@@ -320,12 +384,16 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
     setEnviandoExtra(true);
     setAviso(null);
     try {
-      const { blob } = await arquivoParaJpeg(arquivo);
+      let blob: Blob;
+      try {
+        ({ blob } = await arquivoParaJpeg(arquivo));
+      } catch {
+        setAviso({ tipo: 'erro', texto: 'Não consegui ler essa imagem. Escolha outra foto.' });
+        return;
+      }
       const res = await api(`/extras?tipo=${tipoExtra}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!res.ok) setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível enviar a foto.' });
       else setCadastro(res.dados);
-    } catch {
-      setAviso({ tipo: 'erro', texto: 'Não consegui ler essa imagem. Escolha outra foto.' });
     } finally {
       setEnviandoExtra(false);
     }
@@ -334,20 +402,33 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
   const removerExtra = async (fotoId: string) => {
     const res = await api(`/extras/${fotoId}`, { method: 'DELETE' });
     if (res.ok) setCadastro(res.dados);
+    else setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível remover a foto.' });
   };
 
   // ---------- Geracao ----------
   const gerar = async () => {
+    reservaObservada.current = false;
     setAviso(null);
     setSemCreditos(false);
     setPassoGeracao(0);
     setEtapa('gerando');
     const res = await api('/gerar', { method: 'POST' });
+    // Sem resposta, a cobrança pode ter ocorrido: segue como pendente, não como erro.
+    if (res.rede) {
+      setEtapa('pendente');
+      return;
+    }
     if (res.dados.cadastro) setCadastro(res.dados.cadastro);
 
-    if (res.ok) {
+    if (res.ok && res.dados.cadastro) {
       setSaldoAtual((s) => Math.max(0, s - 1));
       setEtapa('pronta');
+      return;
+    }
+    if (res.dados.cadastro?.status === 'gerando'
+      || (!res.dados.cadastro && (res.ok || res.status >= 500) && res.dados.erro !== 'gerar_3d_indisponivel')) {
+      reservaObservada.current = res.dados.cadastro?.status === 'gerando';
+      setEtapa('pendente');
       return;
     }
     if (res.status === 402) {
@@ -361,7 +442,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
       setEtapa('fotos');
       return;
     }
-    setAviso({ tipo: 'erro', texto: res.dados.cadastro?.geracaoErro ?? 'Não foi possível gerar o 3D agora. Seu crédito não foi cobrado.' });
+    setAviso({ tipo: 'erro', texto: res.dados.cadastro?.geracaoErro ?? res.dados.mensagem ?? 'Não foi possível gerar o 3D agora. Confira o saldo antes de tentar novamente.' });
     setEtapa('revisao');
   };
 
@@ -372,29 +453,48 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
     return () => clearInterval(t);
   }, [etapa]);
 
-  // Se a tela abriu com o 3D ainda sendo gerado, espera terminar.
+  // O estado confirmado pode chegar depois da resposta da geração.
   useEffect(() => {
-    if (etapa !== 'gerando' || cadastro.status !== 'gerando') return;
+    if (etapa !== 'pendente') return;
+    let ativo = true;
     const t = setInterval(async () => {
-      const res = await api('');
-      if (res.ok && res.dados.status !== 'gerando') {
-        setCadastro(res.dados);
-        setEtapa(etapaInicial(res.dados));
+      const res = await api('').catch(() => null);
+      if (!ativo || !res?.ok || !res.dados.status) return;
+      if (res.dados.status === 'gerando') {
+        reservaObservada.current = true;
+        return;
       }
+      const proxima = etapaInicial(res.dados, gerar3d);
+      // Um rascunho ainda pode ser o estado anterior à chegada do POST.
+      if (proxima !== 'pronta' && !reservaObservada.current) return;
+      ativo = false;
+      setCadastro(res.dados);
+      if (proxima !== 'pronta') {
+        setAviso({
+          tipo: 'erro',
+          texto: res.dados.geracaoErro ?? 'A geração não está em andamento. Confira o saldo antes de tentar novamente.',
+        });
+      }
+      setEtapa(proxima);
     }, 3000);
-    return () => clearInterval(t);
-  }, [etapa, cadastro.status, api]);
+    return () => { ativo = false; clearInterval(t); };
+  }, [etapa, api, gerar3d]);
 
   const publicar = async () => {
     setSalvando(true);
-    const res = await api('/publicar', { method: 'POST' });
-    setSalvando(false);
+    let res;
+    try {
+      res = await api('/publicar', { method: 'POST' });
+    } finally {
+      setSalvando(false);
+    }
     if (!res.ok) {
       setAviso({ tipo: 'erro', texto: res.dados.erro || 'Não foi possível publicar.' });
       return;
     }
     setAviso({ tipo: 'ok', texto: 'Publicada! A armação já aparece na sua loja.' });
     setCadastro(res.dados);
+    setEtapa('pronta');
   };
 
   // "Salvar e sair" grava o que esta na tela (ficha em andamento ou descricao editada) antes de ir embora.
@@ -451,7 +551,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
         </div>
       </div>
 
-      {aviso ? (
+      {aviso && !previa ? (
         <div role={aviso.tipo === 'erro' ? 'alert' : 'status'} className={`ar-alerta ${aviso.tipo === 'erro' ? 'ar-alerta-erro' : 'ar-alerta-ok'}`}>
           {aviso.texto}
         </div>
@@ -463,7 +563,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
       {etapa === 'preparar' && (
         <section className="ar-card" aria-labelledby="t-preparar">
           <h1 id="t-preparar">Prepare a armação</h1>
-          <p className="ar-muted">Quatro cuidados que deixam o 3D bem melhor.</p>
+          <p className="ar-muted">{gerar3d ? 'Quatro cuidados que deixam o 3D bem melhor.' : 'Quatro cuidados para fotografar a armação.'}</p>
           <ul className="ar-lista">
             {[
               ['Celular deitado (horizontal)', 'As fotos são tiradas com o celular na horizontal.'],
@@ -528,18 +628,28 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
                   A câmera não abriu. Use o botão abaixo para tirar a foto com o aplicativo de câmera do celular.
                 </p>
               )}
-              <label className={`ar-btn ${semCamera ? 'ar-btn-p' : 'ar-btn-o'} ar-btn-bloco`}>
+              <button
+                ref={botaoCaptura}
+                type="button"
+                className={`ar-btn ${semCamera ? 'ar-btn-p' : 'ar-btn-o'} ar-btn-bloco`}
+                disabled={enviando}
+                onClick={() => arquivoCaptura.current?.click()}
+              >
                 {semCamera ? 'Tirar ou escolher a foto' : 'Escolher uma foto da galeria'}
-                <input type="file" accept="image/*" capture={semCamera ? 'environment' : undefined} hidden onChange={aoEscolherArquivo} />
-              </label>
+              </button>
+              <input ref={arquivoCaptura} type="file" accept="image/*" capture={semCamera ? 'environment' : undefined} hidden disabled={enviando} onChange={aoEscolherArquivo} />
             </>
           ) : null}
 
           {fotosCompletas(tiradas) ? (
             <button
+              ref={continuarFotos}
               type="button"
               className="ar-btn ar-btn-l ar-btn-bloco"
-              onClick={() => setEtapa(!fichaPreenchida(cadastro) ? 'dados' : cadastro.descricao ? 'revisao' : 'descricao')}
+              onClick={() => {
+                retomarFoco.current = true;
+                setEtapa(!fichaPreenchida(cadastro) ? 'dados' : cadastro.descricao ? 'revisao' : 'descricao');
+              }}
             >
               Continuar
             </button>
@@ -548,25 +658,57 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
       )}
 
       {cameraAberta && posicaoAtual && !previa ? (
-        <Camera
-          posicao={posicaoAtual}
-          numero={POSICOES_FOTO.indexOf(posicaoAtual) + 1}
-          total={5}
-          onFoto={receberFoto}
-          onFechar={() => setCameraAberta(false)}
-          onSemCamera={() => {
-            setCameraAberta(false);
-            setSemCamera(true);
-          }}
-        />
+        <div ref={controlesCamera}>
+          <Camera
+            posicao={posicaoAtual}
+            numero={POSICOES_FOTO.indexOf(posicaoAtual) + 1}
+            total={5}
+            onFoto={receberFoto}
+            onFechar={() => {
+              retomarFoco.current = true;
+              setCameraAberta(false);
+            }}
+            onSemCamera={() => {
+              retomarFoco.current = true;
+              setCameraAberta(false);
+              setSemCamera(true);
+            }}
+          />
+        </div>
       ) : null}
 
       {previa ? (
-        <div className="ar-cam" role="dialog" aria-modal="true" aria-label="Conferir a foto">
+        <dialog
+          ref={dialogoPrevia}
+          className="ar-cam"
+          aria-modal="true"
+          aria-label="Conferir a foto"
+          // Fechamento nativo com a prévia ainda aberta esconderia o erro do envio: reabre.
+          onClose={(event) => { if (!event.currentTarget.open) event.currentTarget.showModal(); }}
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!enviando) descartarPrevia();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab') return;
+            if (enviando) {
+              event.preventDefault();
+              return;
+            }
+            const primeiro = event.currentTarget.querySelector<HTMLButtonElement>('button:not(:disabled)');
+            const ultimo = confirmarPrevia.current;
+            if (event.shiftKey ? event.target === primeiro : event.target === ultimo) {
+              event.preventDefault();
+              (event.shiftKey ? ultimo : primeiro)?.focus();
+            }
+          }}
+        >
           <div className="ar-cam-prev">
             <img src={previa.url} alt={`Foto tirada: ${ROTULO_POSICAO[previa.posicao]}`} />
           </div>
-          <div className="ar-cam-acoes" style={{ flexDirection: 'column' }}>
+          <div ref={controlesPrevia} tabIndex={-1} className="ar-cam-acoes" style={{ flexDirection: 'column' }}>
+            <p role="status" style={SO_LEITOR}>{enviando ? 'Enviando a foto' : ''}</p>
+            {aviso && <p role="alert" className="ar-alerta ar-alerta-erro">{aviso.texto}</p>}
             {!previa.nitida ? (
               <p role="alert" className="ar-alerta ar-alerta-erro">
                 Foto desfocada. Apoie o celular e espere o foco antes do disparo.
@@ -580,19 +722,19 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
               <button type="button" className="ar-btn ar-btn-o" onClick={refazerFoto} disabled={enviando}>
                 Tirar de novo
               </button>
-              <button type="button" className={`ar-btn ${previa.nitida ? 'ar-btn-p' : 'ar-btn-o'}`} onClick={confirmarFoto} disabled={enviando}>
+              <button ref={confirmarPrevia} type="button" className={`ar-btn ${previa.nitida ? 'ar-btn-p' : 'ar-btn-o'}`} onClick={confirmarFoto} disabled={enviando}>
                 {enviando ? 'Enviando...' : previa.nitida ? 'Ficou boa' : 'Usar mesmo assim'}
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       ) : null}
 
       {/* ---------- Dados ---------- */}
       {etapa === 'dados' && (
         <section className="ar-card" aria-labelledby="t-dados">
           <p className="ar-muted">Dados da armação, {['marca', 'material', 'medidas', 'preco'].indexOf(sub) + 1} de 4</p>
-          <h1 id="t-dados">{tituloSub[sub]}</h1>
+          <h1 ref={tituloAposFotos} tabIndex={-1} id="t-dados">{tituloSub[sub]}</h1>
 
           {sub === 'marca' && (
             <>
@@ -677,7 +819,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
       {/* ---------- Descricao ---------- */}
       {etapa === 'descricao' && (
         <section className="ar-card" aria-labelledby="t-desc">
-          <h1 id="t-desc">Descrição da armação</h1>
+          <h1 ref={tituloAposFotos} tabIndex={-1} id="t-desc">Descrição da armação</h1>
           {escrevendo ? (
             <p role="status" className="ar-alerta ar-alerta-ia">
               A IA está olhando as fotos e escrevendo…
@@ -685,13 +827,17 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
           ) : (
             <>
               <div className="ar-campo">
-                <label htmlFor="f-desc">Toque no texto para editar</label>
+                <label htmlFor="f-desc">{gerar3d ? 'Toque no texto para editar' : 'Escreva a descrição para o catálogo'}</label>
                 <textarea id="f-desc" value={texto} maxLength={1000} onChange={(e) => setTexto(e.target.value)} />
               </div>
-              <p className="ar-dica">Texto gerado por IA a partir das suas fotos. Revise antes de publicar.</p>
-              <button type="button" className="ar-link" onClick={() => void escrever()}>
-                Refazer com a IA
-              </button>
+              {gerar3d && (
+                <>
+                  {cadastro.descricao && <p className="ar-dica">Revise o texto antes de publicar.</p>}
+                  <button type="button" className="ar-link" onClick={() => void escrever()}>
+                    Refazer com a IA
+                  </button>
+                </>
+              )}
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 <button type="button" className="ar-btn ar-btn-o" onClick={() => { setSub('preco'); setEtapa('dados'); }}>
                   Voltar
@@ -710,7 +856,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
         <section className="ar-card" aria-labelledby="t-extras">
           <h1 id="t-extras">Quer mostrar mais fotos?</h1>
           <p className="ar-muted">
-            Opcional. Mostre a armação em uma modelo, em uso, na caixa ou em detalhe. Elas aparecem na loja depois das fotos tratadas e não entram na geração do 3D.
+            Opcional. Mostre a armação em uma modelo, em uso, na caixa ou em detalhe. Elas aparecem na loja{gerar3d ? ' depois das fotos tratadas e não entram na geração do 3D' : ' junto com as fotos principais'}.
           </p>
           <div className="ar-campo">
             <span id="f-tipo-extra" style={{ fontSize: 14, fontWeight: 600 }}>
@@ -725,14 +871,14 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <label className="ar-btn ar-btn-p" style={{ flex: '1 1 160px' }}>
+            <button type="button" className="ar-btn ar-btn-p" style={{ flex: '1 1 160px' }} disabled={enviandoExtra} onClick={() => arquivoExtraCamera.current?.click()}>
               {enviandoExtra ? 'Enviando...' : 'Tirar foto'}
-              <input type="file" accept="image/*" capture="environment" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
-            </label>
-            <label className="ar-btn ar-btn-o" style={{ flex: '1 1 160px' }}>
+            </button>
+            <input ref={arquivoExtraCamera} type="file" accept="image/*" capture="environment" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
+            <button type="button" className="ar-btn ar-btn-o" style={{ flex: '1 1 160px' }} disabled={enviandoExtra} onClick={() => arquivoExtraGaleria.current?.click()}>
               Da galeria
-              <input type="file" accept="image/*" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
-            </label>
+            </button>
+            <input ref={arquivoExtraGaleria} type="file" accept="image/*" hidden disabled={enviandoExtra} onChange={aoEscolherExtra} />
           </div>
 
           {cadastro.extras.length > 0 ? (
@@ -765,7 +911,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
       {/* ---------- Revisao ---------- */}
       {etapa === 'revisao' && (
         <section className="ar-card" aria-labelledby="t-rev">
-          <h1 id="t-rev">Revisão e envio</h1>
+          <h1 ref={tituloAposFotos} tabIndex={-1} id="t-rev">Revisão e envio</h1>
           <div className="ar-grade">
             {POSICOES_FOTO.map((p) => {
               const foto = fotoDe(p);
@@ -788,13 +934,19 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
               <dt>Descrição</dt>
               <dd style={{ maxWidth: '60%' }}>{cadastro.descricao ? `${cadastro.descricao.slice(0, 80)}…` : '—'}</dd>
             </div>
-            <div>
-              <dt>Seu saldo</dt>
-              <dd>{saldoAtual === 1 ? '1 crédito' : `${saldoAtual} créditos`}</dd>
-            </div>
+            {gerar3d && (
+              <div>
+                <dt>Seu saldo</dt>
+                <dd>{saldoAtual === 1 ? '1 crédito' : `${saldoAtual} créditos`}</dd>
+              </div>
+            )}
           </dl>
 
-          {semCreditos || saldoAtual < 1 ? (
+          {!gerar3d ? (
+            <button type="button" className="ar-btn ar-btn-p ar-btn-bloco" onClick={publicar} disabled={salvando}>
+              {salvando ? 'Publicando...' : 'Publicar na loja'}
+            </button>
+          ) : semCreditos || saldoAtual < 1 ? (
             <div className="ar-alerta ar-alerta-erro" role="alert">
               Você não tem créditos para gerar o 3D. Compre um pacote e volte: o cadastro fica salvo.
               <div style={{ marginTop: 10 }}>
@@ -812,7 +964,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
             Corrigir dados
           </button>
           <Link href="/painel/armacoes" className="ar-link" style={{ textAlign: 'center' }}>
-            Salvar sem 3D por enquanto
+            {gerar3d ? 'Salvar sem 3D por enquanto' : 'Salvar como rascunho'}
           </Link>
         </section>
       )}
@@ -837,14 +989,22 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
         </section>
       )}
 
+      {etapa === 'pendente' && (
+        <section className="ar-card" aria-labelledby="t-pendente" aria-live="polite">
+          <h1 id="t-pendente">Confirmação pendente</h1>
+          <p>O resultado da geração e a cobrança do crédito ainda precisam de confirmação. A tela consulta o cadastro automaticamente.</p>
+          <Link href="/painel/armacoes" className="ar-link">Ver a lista de armações</Link>
+        </section>
+      )}
+
       {/* ---------- Pronta ---------- */}
       {etapa === 'pronta' && (
         <section className="ar-card" aria-labelledby="t-pronta">
           <span className="ar-pill ar-pill-ok" style={{ alignSelf: 'flex-start', marginLeft: 0 }}>
-            3D pronto
+            {cadastro.glbUrl ? '3D pronto' : 'Publicada'}
           </span>
           <h1 id="t-pronta">{[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ') || 'Armação pronta'}</h1>
-          <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>
+          {cadastro.glbUrl && <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>}
           {cadastro.glbUrl ? (
             <div className="ar-viewer">
               <Visualizador3D src={cadastro.glbUrl} alt={`Modelo 3D de ${[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')}`} className="ar-viewer-int" />
@@ -856,7 +1016,7 @@ export function Assistente({ inicial, saldo, urlLoja }: { inicial: CadastroApi; 
               const url = foto?.urlTratada ?? foto?.url;
               return (
                 <figure key={p} className="ar-foto" style={{ margin: 0 }}>
-                  {url ? <img src={url} alt={`Foto tratada: ${ROTULO_POSICAO[p]}`} /> : null}
+                  {url ? <img src={url} alt={`${foto?.urlTratada ? 'Foto tratada' : 'Foto'}: ${ROTULO_POSICAO[p]}`} /> : null}
                   <figcaption>{p === 'frente' ? 'Frente (capa)' : ROTULO_POSICAO[p]}</figcaption>
                 </figure>
               );

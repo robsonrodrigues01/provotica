@@ -6,6 +6,7 @@ import { lojaDoUsuario, obterCadastro } from '@provotica/db';
 import { urlCatalogo } from '@provotica/shared';
 import { obterDependenciasBilling } from '@/lib/billing';
 import { cadastroParaApi } from '@/lib/cadastro-guiado';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { Assistente } from './assistente';
 import '../armacoes.css';
 
@@ -23,5 +24,5 @@ export default async function CadastrarArmacaoPage({ params }: { params: Promise
 
   const saldo = await obterDependenciasBilling().repo.saldoDaLoja(loja.id);
 
-  return <Assistente inicial={cadastroParaApi(cadastro)} saldo={saldo.total} urlLoja={urlCatalogo(loja.slug)} />;
+  return <Assistente inicial={cadastroParaApi(cadastro)} saldo={saldo.total} gerar3d={gerar3dHabilitado()} urlLoja={urlCatalogo(loja.slug)} />;
 }

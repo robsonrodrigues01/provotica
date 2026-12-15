@@ -6,6 +6,7 @@ import { exigirSessao } from '@/lib/sessao';
 import { lojaDoUsuario } from '@provotica/db';
 import { obterDependenciasBilling } from '@/lib/billing';
 import { acessoDaAssinatura } from '@provotica/billing';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { BotaoSair } from './botao-sair';
 import { BotaoCopiarUrl } from './botao-copiar-url';
 import { PainelAbas, PainelMenuMovel, PainelNav } from './painel-nav';
@@ -78,7 +79,7 @@ export default async function PainelLayout({ children }: { children: React.React
           <b>{loja.nome}</b>
           <span>{enderecoLoja}</span>
         </div>
-        <PainelNav />
+        <PainelNav mostrarCreditos={gerar3dHabilitado()} />
         <div className="pn-pe">
           <BotaoCopiarUrl slug={loja.slug} url={urlDaLoja} />
           <BotaoSair />
@@ -152,7 +153,7 @@ export default async function PainelLayout({ children }: { children: React.React
 
         <main className="pn-main">{children}</main>
       </div>
-      <PainelAbas />
+      <PainelAbas mostrarCreditos={gerar3dHabilitado()} />
     </div>
   );
 }

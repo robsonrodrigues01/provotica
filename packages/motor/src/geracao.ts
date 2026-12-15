@@ -23,6 +23,8 @@ export interface CadastroParaMotor {
   medidaHasteMm: number | null;
   descricao: string | null;
   geracaoTentativa: number;
+  geracaoErro?: string | null;
+  glbChave?: string | null;
   capturas: { posicao: PosicaoFoto; chave: string }[];
 }
 
@@ -42,11 +44,12 @@ export interface PortasGeracao {
   lerArquivo(chave: string): Promise<Buffer>;
   armazenar(finalidade: 'tratadas' | 'glb', conteudo: Buffer, extensao: string): Promise<string>;
   debitar(chave: string): Promise<boolean>;
+  /** Compensa de forma idempotente somente se existir consumo confirmado com esta chave. */
   devolver(chave: string): Promise<void>;
   /** Reserva a tentativa de forma atomica: so uma chamada vira dona dela. Devolve false para as outras. */
   reservarTentativa(tentativa: number): Promise<boolean>;
-  definirEstado(estado: { status: 'gerando' | 'refazer_foto' | 'fotos_ok'; tentativa?: number; erro?: string | null }): Promise<void>;
-  salvarResultado(resultado: ResultadoParaGravar): Promise<void>;
+  liberarReserva(tentativa: number, estado: { status: 'rascunho' | 'refazer_foto' | 'fotos_ok'; erro?: string | null }): Promise<void>;
+  salvarResultado(resultado: ResultadoParaGravar, tentativa: number): Promise<void>;
   salvarDescricao(descritor: DescritorIA): Promise<void>;
 }
 
@@ -131,21 +134,42 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
   const tentativa = c.geracaoTentativa + 1;
   const chaveDebito = `gerar3d:${produtoId}:${tentativa}`;
 
-  if (!(await portas.debitar(chaveDebito))) return { ok: false, erro: 'saldo_insuficiente' };
+  const anterior: Parameters<PortasGeracao['liberarReserva']>[1] = {
+    status: c.status === 'refazer_foto' || c.status === 'rascunho' ? c.status : 'fotos_ok',
+    erro: c.geracaoErro,
+  };
 
-  // Tudo o que vem depois do debito fica dentro do try: qualquer falha devolve o credito.
-  let dona = false;
   try {
-    dona = await portas.reservarTentativa(tentativa);
-    // Outra chamada ja e dona desta tentativa e, com ela, do debito (a chave e a mesma): nao mexe em nada.
-    if (!dona) return { ok: false, erro: 'estado_invalido' };
+    if (!(await portas.reservarTentativa(tentativa))) return { ok: false, erro: 'estado_invalido' };
+  } catch (err) {
+    // Se a resposta do commit se perdeu, libera somente a reserva desta chamada.
+    await portas.liberarReserva(tentativa, anterior);
+    throw err;
+  }
 
+  let debitado: boolean;
+  try {
+    debitado = await portas.debitar(chaveDebito);
+  } catch {
+    // O commit pode ter ocorrido. A devolução verifica o consumo sob o mesmo lock da cobrança.
+    await portas.devolver(chaveDebito);
+    await portas.liberarReserva(tentativa, anterior);
+    return { ok: false, erro: 'motor_indisponivel' };
+  }
+  if (!debitado) {
+    await portas.liberarReserva(tentativa, anterior);
+    return { ok: false, erro: 'saldo_insuficiente' };
+  }
+
+  let chaveResultado: string | undefined;
+  try {
     const saida = await motor.gerar(await montarEntrada(portas, c));
 
     const tratadas: Partial<Record<PosicaoFoto, string>> = {};
     for (const p of POSICOES_FOTO) tratadas[p] = await portas.armazenar('tratadas', saida.tratadas[p], 'png');
     const glbChave = await portas.armazenar('glb', saida.glb, 'glb');
 
+    chaveResultado = glbChave;
     await portas.salvarResultado({
       glbChave,
       glbTamanhoBytes: saida.glb.length,
@@ -155,12 +179,17 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
       corArmacao: saida.descritor.corArmacao,
       corLente: saida.descritor.corLente,
       descricao: c.descricao ? null : saida.descritor.descricao,
-    });
+    }, tentativa);
     return { ok: true };
   } catch (err) {
+    if (chaveResultado !== undefined) {
+      const atual = await portas.obterCadastro();
+      if (atual?.geracaoTentativa === tentativa && ['pronta', 'publicada'].includes(atual.status)) {
+        if (atual.glbChave !== chaveResultado) throw err;
+        return { ok: true };
+      }
+    }
     await portas.devolver(chaveDebito);
-    // Sem a reserva nao ha estado para desfazer (a falha foi do banco antes de comecar): so propaga.
-    if (!dona) throw err;
 
     const falha = err instanceof ErroMotor && err.posicao ? err : null;
     const estado = falha
@@ -169,8 +198,7 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
           erro: `A foto "${ROTULO_POSICAO[falha.posicao!]}" ${falha.motivo === 'foto_ausente' ? 'faltou' : 'ficou ruim'}. Tire essa foto de novo.`,
         }
       : { status: 'fotos_ok' as const, erro: 'O gerador de 3D está indisponível. Tente de novo em instantes.' };
-    // O credito ja voltou; se este registro tambem falhar, nao esconde o resultado da geracao.
-    await portas.definirEstado(estado).catch(() => {});
+    await portas.liberarReserva(tentativa, estado);
 
     return falha
       ? { ok: false, erro: falha.motivo as ErroGeracao, posicao: falha.posicao }

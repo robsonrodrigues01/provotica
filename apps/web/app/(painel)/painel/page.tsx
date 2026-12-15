@@ -5,6 +5,7 @@ import { exigirSessao } from '@/lib/sessao';
 import { indicadoresDaLoja, lojaDoUsuario, listarProdutos, listarCadastros } from '@provotica/db';
 import { primeirosPassos, urlCatalogo } from '@provotica/shared';
 import { obterAcessoDaLoja } from '@/lib/billing';
+import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { PrimeirosPassos } from './primeiros-passos';
 import { PLANOS } from '@provotica/billing';
 import { obterArmazenamento, formatarProdutoResumo } from '@/lib/produtos-api';
@@ -23,15 +24,16 @@ export default async function PainelPage() {
     indicadoresDaLoja(loja.id, 7),
   ]);
   const plano = PLANOS[loja.plano ?? 'vitrine'] ?? PLANOS.vitrine;
-  const passos = primeirosPassos({ planoAtivo: acesso === 'liberado', cadastros });
+  const gerar3d = gerar3dHabilitado();
+  const passos = primeirosPassos({ planoAtivo: acesso === 'liberado', gerar3d, cadastros });
   const com3d = produtos.filter((produto) => produto.temGlb).length;
   const { provasCamera, provasFoto, cliquesQueroEste } = indicadores.totais;
   const catalogo = urlCatalogo(loja.slug);
   const armazenamento = obterArmazenamento();
 
   const numeros = [
-    { rotulo: 'Saldo de créditos de 3D', valor: indicadores.uso.saldoCreditos, detalhe: '1 crédito por armação' },
-    { rotulo: 'Armações na loja', valor: produtos.length, detalhe: `${com3d} com 3D, ${produtos.length - com3d} sem 3D` },
+    ...(gerar3d ? [{ rotulo: 'Saldo de créditos de 3D', valor: indicadores.uso.saldoCreditos, detalhe: '1 crédito por armação' }] : []),
+    { rotulo: 'Armações na loja', valor: produtos.length, detalhe: gerar3d ? `${com3d} com 3D, ${produtos.length - com3d} sem 3D` : null },
     { rotulo: 'Provas virtuais', valor: provasCamera + provasFoto, detalhe: 'Últimos 7 dias' },
     { rotulo: 'Cliques no WhatsApp', valor: cliquesQueroEste, detalhe: 'Últimos 7 dias' },
   ];
@@ -54,7 +56,7 @@ export default async function PainelPage() {
           <div key={rotulo} className="card pn-numero">
             <dt>{rotulo}</dt>
             <dd>{valor.toLocaleString('pt-BR')}</dd>
-            <small>{detalhe}</small>
+            {detalhe && <small>{detalhe}</small>}
           </div>
         ))}
       </dl>
@@ -62,11 +64,13 @@ export default async function PainelPage() {
       <div className={passos.completo ? undefined : 'pn-grade pn-grade-dupla'}>
         {!passos.completo && <PrimeirosPassos resultado={passos} />}
         <div className={passos.completo ? 'pn-grade pn-grade-dupla' : 'pn-pilha'}>
-          <section className="card pn-destaque pn-pilha">
-            <h2>Créditos de 3D</h2>
-            <p>Cada armação gerada em 3D usa 1 crédito.</p>
-            <Link href="/painel/creditos" className="btn pn-btn-lima">Ver créditos</Link>
-          </section>
+          {gerar3d && (
+            <section className="card pn-destaque pn-pilha">
+              <h2>Créditos de 3D</h2>
+              <p>Cada armação gerada em 3D usa 1 crédito.</p>
+              <Link href="/painel/creditos" className="btn pn-btn-lima">Ver créditos</Link>
+            </section>
+          )}
           <section className="card pn-pilha">
             <h2>Plano {plano.nome}</h2>
             <p className="text-muted">Armações ilimitadas e provador virtual incluído.</p>

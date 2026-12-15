@@ -387,7 +387,7 @@ export async function criarProduto(
 /**
  * Atualiza os campos de um produto da loja.
  * Substitui fotos extras se fotosExtras for fornecido.
- * Retorna as chaves de arquivos que deixaram de ser referenciadas.
+ * Retorna as chaves desvinculadas deste produto. Outros registros podem referenciá-las.
  */
 export async function atualizarProduto(
   lojaId: string,
@@ -494,7 +494,7 @@ export async function atualizarProduto(
 
 /**
  * Remove um produto e suas fotos extras vinculadas.
- * Retorna as chaves de fotos e glb que foram desvinculadas.
+ * Retorna as chaves desvinculadas deste produto. Outros registros podem referenciá-las.
  */
 export async function removerProduto(
   lojaId: string,

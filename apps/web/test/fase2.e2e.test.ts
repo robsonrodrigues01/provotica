@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
 import { getSqlOwner, closeAll } from '@provotica/db';
 import { montarMensagemQueroEste } from '@provotica/shared';
-import { lerArquivoLocal, obterDiretorioLocal } from '@provotica/storage';
+import { obterDiretorioLocal } from '@provotica/storage';
 
 // Porta padrao para os testes de ponta a ponta
 // Porta do servidor de teste subido uma vez pelo globalSetup (armazenamento local forcado).
@@ -385,9 +385,8 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
     });
   });
 
-  // (b) Editar e remover produto; o objeto antigo some do armazenamento
-  describe('(b) Editar e remover produto; o objeto antigo some do armazenamento', () => {
-    it('Ao editar com PATCH trocando a foto de frente, a imagem anterior some do armazenamento', async () => {
+  describe('(b) Editar e remover produto preservando os objetos', () => {
+    it('Atualiza a capa com PATCH e preserva a imagem anterior', async () => {
       const fotoAntiga = await realizarUploadHttp(cookiesLojaA, 'foto_frente', 'image/jpeg', JPEG_VALIDO);
       const fotoLado = await realizarUploadHttp(cookiesLojaA, 'foto_lado', 'image/png', PNG_VALIDO);
 
@@ -404,6 +403,19 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
       });
       expect(resCriar.status).toBe(201);
       const { id: produtoId } = await resCriar.json();
+
+      const resCompartilhado = await requisitar('/api/produtos', {
+        method: 'POST',
+        cookies: cookiesLojaA,
+        body: {
+          marca: 'Chilli Beans',
+          nome: 'Outra armação',
+          fotoFrenteChave: fotoAntiga,
+          fotoLadoChave: fotoLado,
+        },
+      });
+      expect(resCompartilhado.status).toBe(201);
+      const { id: compartilhadoId } = await resCompartilhado.json();
 
       // Confere que a foto antiga existe no armazenamento
       const resArquivoAntes = await requisitar(`/api/arquivos/${fotoAntiga}`);
@@ -426,18 +438,19 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
       expect(dataPatch.nome).toBe('Redondo Metal v2');
       expect(dataPatch.fotoFrenteChave).toBe(fotoNova);
 
-      // Objeto antigo deve ter sumido do armazenamento
       const resArquivoDepois = await requisitar(`/api/arquivos/${fotoAntiga}`);
-      expect(resArquivoDepois.status).toBe(404);
-      const arquivoNoDisco = await lerArquivoLocal(fotoAntiga);
-      expect(arquivoNoDisco).toBeNull();
+      expect(resArquivoDepois.status).toBe(200);
+      expect(Buffer.from(await resArquivoDepois.arrayBuffer())).toEqual(JPEG_VALIDO);
+      const compartilhado = await requisitar(`/api/produtos/${compartilhadoId}`, { cookies: cookiesLojaA });
+      expect(compartilhado.status).toBe(200);
+      expect(await compartilhado.json()).toMatchObject({ fotoFrenteChave: fotoAntiga });
 
       // Objeto novo deve existir normalmente
       const resArquivoNovo = await requisitar(`/api/arquivos/${fotoNova}`);
       expect(resArquivoNovo.status).toBe(200);
     });
 
-    it('Ao remover com DELETE, produto da 404 e os objetos somem do armazenamento', async () => {
+    it('Remove o produto com DELETE e mantém os objetos acessíveis', async () => {
       const fotoFrente = await realizarUploadHttp(cookiesLojaA, 'foto_frente', 'image/jpeg', JPEG_VALIDO);
       const fotoLado = await realizarUploadHttp(cookiesLojaA, 'foto_lado', 'image/png', PNG_VALIDO);
       const fotoExtra = await realizarUploadHttp(cookiesLojaA, 'foto_extra', 'image/jpeg', JPEG_VALIDO);
@@ -469,13 +482,10 @@ describe('Fase 2: Testes E2E Adversariais (Lupa3)', () => {
       });
       expect(resGet.status).toBe(404);
 
-      // Todos os arquivos associados devem ter sido removidos do armazenamento
-      const resFrente = await requisitar(`/api/arquivos/${fotoFrente}`);
-      expect(resFrente.status).toBe(404);
-      const resLado = await requisitar(`/api/arquivos/${fotoLado}`);
-      expect(resLado.status).toBe(404);
-      const resExtra = await requisitar(`/api/arquivos/${fotoExtra}`);
-      expect(resExtra.status).toBe(404);
+      for (const chave of [fotoFrente, fotoLado, fotoExtra]) {
+        const arquivo = await requisitar(`/api/arquivos/${chave}`);
+        expect(arquivo.status).toBe(200);
+      }
     });
   });
 

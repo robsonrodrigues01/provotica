@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { lojaDaSessao } from '@/lib/loja-da-sessao';
 import { comprarPack } from '@provotica/billing';
 import { obterDependenciasBilling } from '@/lib/billing';
+import { gerar3dHabilitado, RECUSA_GERAR_3D } from '@/lib/gerar-3d';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
+  if (!gerar3dHabilitado()) return NextResponse.json(RECUSA_GERAR_3D, { status: 503 });
   const sessaoLoja = await lojaDaSessao();
   if (!sessaoLoja.ok) {
     return sessaoLoja.resposta;

@@ -53,6 +53,7 @@ interface EstadoPlanoProps {
   reembolsoElegivel: boolean;
   textoPoliticaReembolso: string;
   ehModoTeste: boolean;
+  gerar3d: boolean;
 }
 
 const ROTULO_COBRANCA: Record<string, string> = { paga: 'Paga', pendente: 'Pendente', expirada: 'Expirada', estornada: 'Estornada', reembolsada: 'Reembolsada', falhou: 'Falhou' };
@@ -436,7 +437,9 @@ export function PlanoCliente(props: EstadoPlanoProps) {
               <tbody>{cobrancas.map((c) => (
                 <tr key={c.id}>
                   <td>{formatarData(c.criadaEm)}</td>
-                  <td>{c.tipo === 'pack' ? 'Pacote de créditos' : 'Assinatura Vitrine'}</td>
+                  <td>{c.tipo === 'pack'
+                    ? (props.gerar3d ? 'Pacote de créditos' : 'Compra avulsa')
+                    : 'Assinatura Vitrine'}</td>
                   <td>{formatarMoeda(c.valorCentavos)}</td>
                   <td><span className={`pn-selo ${c.status === 'paga' ? 'pn-selo-ok' : c.status === 'pendente' ? 'pn-selo-alerta' : ''}`}>{ROTULO_COBRANCA[c.status] ?? c.status}</span></td>
                 </tr>
@@ -448,7 +451,9 @@ export function PlanoCliente(props: EstadoPlanoProps) {
 
       <section className="card pn-pilha">
         <h2>Cancelar o plano</h2>
-        <p className="text-muted">{props.textoPoliticaReembolso}</p>
+        <p className="text-muted">
+          {props.textoPoliticaReembolso}
+        </p>
         <div className="pn-linha">
           {statusAssinatura === 'ativa' && (
             <button type="button" className="btn btn-secondary btn-cancelar" disabled={carregando} onClick={handleCancelar}>Cancelar no fim do ciclo</button>
@@ -478,7 +483,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
         )}
       </section>
 
-      <section className="card pn-pilha">
+      {props.gerar3d && <section className="card pn-pilha">
         <h2>Créditos de 3D</h2>
         <p>Saldo: <strong>{saldo.total}</strong> ({saldo.boasVindas} de boas-vindas e {saldo.pack} comprados).</p>
         {props.acesso === 'liberado' && <Link href="/painel/creditos" className="btn btn-secondary">Ver lotes e histórico de créditos</Link>}
@@ -521,7 +526,7 @@ export function PlanoCliente(props: EstadoPlanoProps) {
             <button type="button" className="btn btn-primary" disabled={carregando} onClick={handleComprarPack}>{carregando ? 'Processando...' : 'Comprar pacote com Pix'}</button>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

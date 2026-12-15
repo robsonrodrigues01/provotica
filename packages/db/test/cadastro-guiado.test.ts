@@ -17,6 +17,7 @@ import {
   obterCadastro,
   criarRascunho,
   definirEstadoCadastro,
+  liberarReservaGeracao,
   listarCadastros,
   listarProdutos,
   contarProdutos,
@@ -26,6 +27,7 @@ import {
   reservarGeracao,
   salvarFichaParcial,
   salvarCaptura,
+  validarCadastroParaCaptura,
   salvarDescricao,
   salvarFichaGuiada,
   salvarResultadoGeracao,
@@ -84,6 +86,32 @@ describe("Cadastro guiado (@provotica/db)", () => {
     ]);
   });
 
+  it("consulta a elegibilidade pela loja e a revalida na escrita", async () => {
+    const id = await criarRascunho(lojaA);
+    await expect(validarCadastroParaCaptura(lojaA, id)).resolves.toBeUndefined();
+    await expect(validarCadastroParaCaptura(lojaB, id)).rejects.toMatchObject({ codigo: "produto_nao_encontrado" });
+
+    await definirEstadoCadastro(lojaA, id, { status: "gerando", tentativa: 1 });
+    await expect(validarCadastroParaCaptura(lojaA, id)).rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    await expect(salvarCaptura(lojaA, id, "frente", `lojas/${lojaA}/captura/f.jpg`))
+      .rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    expect((await obterCadastro(lojaA, id))?.capturas).toEqual([]);
+  });
+
+  it("reconhece a mesma captura depois da publicação e rejeita uma nova troca", async () => {
+    const id = await criarRascunho(lojaA);
+    const chave = `lojas/${lojaA}/captura/frente.jpg`;
+    await salvarCaptura(lojaA, id, "frente", chave);
+    await definirEstadoCadastro(lojaA, id, { status: "pronta" });
+    await publicarCadastro(lojaA, id);
+
+    await salvarCaptura(lojaA, id, "frente", chave);
+    await expect(salvarCaptura(lojaA, id, "frente", `lojas/${lojaA}/captura/nova.jpg`))
+      .rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    const cadastro = await obterCadastro(lojaA, id);
+    expect(cadastro).toMatchObject({ status: "publicada", capturas: [{ posicao: "frente", chave, chaveTratada: null }] });
+  });
+
   it("recusa posicao desconhecida", async () => {
     const id = await criarRascunho(lojaA);
     await expect(salvarCaptura(lojaA, id, "diagonal" as any, `lojas/${lojaA}/captura/x.jpg`)).rejects.toThrow();
@@ -115,10 +143,11 @@ describe("Cadastro guiado (@provotica/db)", () => {
   it("registra o resultado da geracao e depois publica na loja", async () => {
     const id = await criarRascunho(lojaA);
     await salvarCaptura(lojaA, id, "frente", `lojas/${lojaA}/captura/f.jpg`);
-    await definirEstadoCadastro(lojaA, id, { status: "gerando", tentativa: 1 });
+    const reserva = randomUUID();
+    expect(await reservarGeracao(lojaA, id, 1, reserva)).toBe(true);
     expect((await obterCadastro(lojaA, id))?.geracaoTentativa).toBe(1);
 
-    await salvarResultadoGeracao(lojaA, id, {
+    const resultado = {
       glbChave: `lojas/${lojaA}/glb/m.glb`,
       glbTamanhoBytes: 1234,
       fotoFrenteChave: `lojas/${lojaA}/tratada/f.png`,
@@ -127,7 +156,10 @@ describe("Cadastro guiado (@provotica/db)", () => {
       corArmacao: "Preto fosco",
       corLente: "Transparente",
       descricao: "Armação de acetato preta.",
-    });
+    };
+    await expect(salvarResultadoGeracao(lojaA, id, resultado, { tentativa: 1, reserva: randomUUID() })).rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    await expect(salvarResultadoGeracao(lojaA, id, resultado, { tentativa: 0, reserva })).rejects.toMatchObject({ codigo: "cadastro_fechado" });
+    await salvarResultadoGeracao(lojaA, id, resultado, { tentativa: 1, reserva });
     const pronta = await obterCadastro(lojaA, id);
     expect(pronta).toMatchObject({
       status: "pronta",
@@ -138,6 +170,7 @@ describe("Cadastro guiado (@provotica/db)", () => {
     expect(pronta?.capturas[0].chaveTratada).toBe(`lojas/${lojaA}/tratada/f.png`);
 
     await publicarCadastro(lojaA, id);
+    await salvarResultadoGeracao(lojaA, id, resultado, { tentativa: 1, reserva });
     expect((await obterCadastro(lojaA, id))?.status).toBe("publicada");
   });
 
@@ -153,6 +186,32 @@ describe("Cadastro guiado (@provotica/db)", () => {
   it("so publica o que esta pronto", async () => {
     const id = await criarRascunho(lojaA);
     await expect(publicarCadastro(lojaA, id)).rejects.toThrow();
+  });
+
+  it("publica as capturas originais uma vez e preserva o catálogo se o estado for recalculado", async () => {
+    const id = await criarRascunho(lojaA);
+    const validarFicha = (c: NonNullable<Awaited<ReturnType<typeof obterCadastro>>>) => c.nome === "Solar";
+    const chave = (posicao: string) => `lojas/${lojaA}/captura/${posicao}.jpg`;
+    await salvarFichaGuiada(lojaA, id, {
+      marca: "Exemplo", modelo: "Solar", material: "acetato", frenteMm: 52, ponteMm: 18, hasteMm: 140,
+    });
+    for (const posicao of ["frente", "lateral_esquerda", "lateral_direita", "tras"] as const) {
+      await salvarCaptura(lojaA, id, posicao, chave(posicao));
+    }
+    await expect(publicarCadastro(lojaA, id, validarFicha)).rejects.toMatchObject({ codigo: "cadastro_nao_pronto" });
+    await salvarCaptura(lojaA, id, "cima", chave("cima"));
+    await expect(publicarCadastro(lojaB, id, validarFicha)).rejects.toMatchObject({ codigo: "cadastro_nao_pronto" });
+
+    await Promise.all([
+      publicarCadastro(lojaA, id, validarFicha),
+      publicarCadastro(lojaA, id, validarFicha),
+    ]);
+    await definirEstadoCadastro(lojaA, id, { status: "fotos_ok" });
+
+    const catalogo = await obterCatalogoPorSlug(`${prefixo}-a`);
+    expect(catalogo?.produtos.find((p) => p.id === id)).toMatchObject({
+      fotoFrenteChave: chave("frente"), fotoLadoChave: chave("lateral_esquerda"), glbChave: null,
+    });
   });
 
   it("falha na geracao guarda o motivo", async () => {
@@ -190,6 +249,31 @@ describe("Cadastro guiado (@provotica/db)", () => {
     const resultados = await Promise.all([reservarGeracao(lojaA, id, 1), reservarGeracao(lojaA, id, 1), reservarGeracao(lojaA, id, 1)]);
     expect(resultados.filter(Boolean)).toHaveLength(1);
     expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "gerando", geracaoTentativa: 1 });
+  });
+
+  it("só a dona repete e libera a reserva, e a publicação disputa a mesma linha", async () => {
+    const id = await criarRascunho(lojaA);
+    await salvarFichaGuiada(lojaA, id, {
+      marca: "Exemplo", modelo: "Solar", material: "acetato", frenteMm: 52, ponteMm: 18, hasteMm: 140,
+    });
+    for (const posicao of ["frente", "lateral_esquerda", "lateral_direita", "tras", "cima"] as const) {
+      await salvarCaptura(lojaA, id, posicao, `lojas/${lojaA}/captura/${posicao}.jpg`);
+    }
+    const primeira = randomUUID();
+    const outra = randomUUID();
+    const validarFicha = (c: NonNullable<Awaited<ReturnType<typeof obterCadastro>>>) => c.nome === "Solar";
+
+    expect(await reservarGeracao(lojaA, id, 1, primeira)).toBe(true);
+    expect(await reservarGeracao(lojaA, id, 1, primeira)).toBe(true);
+    expect(await reservarGeracao(lojaA, id, 1, outra)).toBe(false);
+    await liberarReservaGeracao(lojaA, id, 1, outra, { status: "fotos_ok" });
+    expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "gerando", geracaoErro: null });
+    await expect(publicarCadastro(lojaA, id, validarFicha)).rejects.toMatchObject({ codigo: "cadastro_nao_pronto" });
+
+    await liberarReservaGeracao(lojaA, id, 1, primeira, { status: "fotos_ok" });
+    await publicarCadastro(lojaA, id, validarFicha);
+    expect(await reservarGeracao(lojaA, id, 2, outra)).toBe(false);
+    expect(await obterCadastro(lojaA, id)).toMatchObject({ status: "publicada", geracaoTentativa: 1, geracaoErro: null });
   });
 
   it("nao reserva tentativa velha nem cadastro que ja esta gerando, pronto ou publicado", async () => {

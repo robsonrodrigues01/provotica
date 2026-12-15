@@ -59,7 +59,7 @@ function Icone({ chave }: { chave: string }) {
   );
 }
 
-export function PainelNav() {
+export function PainelNav({ mostrarCreditos = true }: { mostrarCreditos?: boolean }) {
   const pathname = usePathname() || '';
   const item = (i: ItemNav) => {
     const ativo = i.ativo(pathname);
@@ -73,18 +73,18 @@ export function PainelNav() {
 
   return (
     <nav aria-label="Navegação do Painel">
-      {LOJA.map(item)}
+      {LOJA.filter((i) => mostrarCreditos || i.chave !== 'creditos').map(item)}
       <div className="pn-grupo">Conta</div>
       {CONTA.map(item)}
     </nav>
   );
 }
 
-export function PainelAbas() {
+export function PainelAbas({ mostrarCreditos = true }: { mostrarCreditos?: boolean }) {
   const pathname = usePathname() || '';
   return (
     <nav className="pn-abas" aria-label="Navegação do Painel no celular">
-      {[...LOJA, CONTA[0]].map((i) => {
+      {[...LOJA, CONTA[0]].filter((i) => mostrarCreditos || i.chave !== 'creditos').map((i) => {
         const ativo = i.ativo(pathname);
         return (
           <Link key={i.href} href={i.href} className={ativo ? 'on' : undefined} aria-current={ativo ? 'page' : undefined}>

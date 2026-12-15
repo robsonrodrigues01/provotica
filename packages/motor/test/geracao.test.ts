@@ -4,6 +4,12 @@ import { MotorFalso, descreverCadastro, gerarArmacao, type CadastroParaMotor, ty
 
 const png = Buffer.from('89504e470d0a1a0a', 'hex');
 
+function sinal() {
+  let liberar!: () => void;
+  const promessa = new Promise<void>((resolve) => { liberar = resolve; });
+  return { promessa, liberar };
+}
+
 function cadastroCompleto(extra: Partial<CadastroParaMotor> = {}): CadastroParaMotor {
   return {
     id: 'prod-1',
@@ -24,7 +30,7 @@ function cadastroCompleto(extra: Partial<CadastroParaMotor> = {}): CadastroParaM
 
 function portasFalsas(cadastro: CadastroParaMotor, saldo = 5) {
   const chamadas: string[] = [];
-  const estado = { cadastro, saldo, resultado: null as any, estadoFinal: null as any, descricaoIA: null as any, reservadas: new Set<number>(), debitos: new Set<string>(), falhaEm: null as null | 'reservar' };
+  const estado = { cadastro, saldo, resultado: null as any, estadoFinal: null as any, descricaoIA: null as any, reservadas: new Set<number>(), debitos: new Set<string>(), devolvidos: new Set<string>(), falhaEm: null as null | 'reservar' };
   const portas: PortasGeracao = {
     obterCadastro: async () => estado.cadastro,
     lerArquivo: async () => png,
@@ -49,9 +55,12 @@ function portasFalsas(cadastro: CadastroParaMotor, saldo = 5) {
     },
     devolver: async (chave) => {
       chamadas.push(`devolver:${chave}`);
-      estado.saldo += 1;
+      if (estado.debitos.has(chave) && !estado.devolvidos.has(chave)) {
+        estado.devolvidos.add(chave);
+        estado.saldo += 1;
+      }
     },
-    definirEstado: async (e) => {
+    liberarReserva: async (_tentativa, e) => {
       chamadas.push(`estado:${e.status}`);
       estado.estadoFinal = e;
     },
@@ -73,7 +82,7 @@ describe('gerarArmacao', () => {
     const r = await gerarArmacao(portas, new MotorFalso(), 'prod-1');
     expect(r).toEqual({ ok: true });
     expect(estado.saldo).toBe(4);
-    expect(chamadas[0]).toBe('debitar:gerar3d:prod-1:1');
+    expect(chamadas.slice(0, 2)).toEqual(['reservar:1', 'debitar:gerar3d:prod-1:1']);
     expect(chamadas).toContain('reservar:1');
     expect(chamadas.filter((c) => c === 'armazenar:tratadas')).toHaveLength(5);
     expect(chamadas).toContain('armazenar:glb');
@@ -111,10 +120,12 @@ describe('gerarArmacao', () => {
   });
 
   it('sem saldo nao gera nada', async () => {
-    const { portas, chamadas } = portasFalsas(cadastroCompleto(), 0);
+    const { portas, chamadas, estado } = portasFalsas(cadastroCompleto(), 0);
     expect(await gerarArmacao(portas, new MotorFalso(), 'prod-1')).toMatchObject({ ok: false, erro: 'saldo_insuficiente' });
-    expect(chamadas).toEqual(['debitar:gerar3d:prod-1:1']);
-    expect(chamadas).not.toContain('reservar:1');
+    expect(estado.estadoFinal).toMatchObject({ status: 'fotos_ok' });
+    expect(estado.debitos.size).toBe(0);
+    expect(chamadas).not.toContain('resultado');
+    expect(chamadas).not.toContain('devolver:gerar3d:prod-1:1');
   });
 
   it('foto ruim devolve o credito e pede para refazer aquela foto', async () => {
@@ -139,17 +150,119 @@ describe('gerarArmacao', () => {
   it('a nova tentativa usa outra chave de debito', async () => {
     const { portas, chamadas } = portasFalsas(cadastroCompleto({ status: 'refazer_foto', geracaoTentativa: 1 }));
     await gerarArmacao(portas, new MotorFalso(), 'prod-1');
-    expect(chamadas[0]).toBe('debitar:gerar3d:prod-1:2');
+    expect(chamadas).toContain('debitar:gerar3d:prod-1:2');
   });
 });
 
 describe('gerarArmacao: falhas e concorrencia', () => {
-  it('se o banco falha logo depois do debito, devolve o credito', async () => {
+  it('se a reserva falha, não debita nem compensa', async () => {
     const { portas, estado, chamadas } = portasFalsas(cadastroCompleto());
     estado.falhaEm = 'reservar';
     await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).rejects.toThrow('banco fora do ar');
     expect(estado.saldo).toBe(5);
-    expect(chamadas).toContain('devolver:gerar3d:prod-1:1');
+    expect(chamadas.filter((chamada) => /^(debitar|devolver):/.test(chamada))).toEqual([]);
+  });
+
+  it.each(['publicação', 'geração'] as const)('a %s ganha a corrida antes de qualquer débito', async (primeira) => {
+    const { portas, estado, chamadas } = portasFalsas(cadastroCompleto());
+    const prosseguir = sinal();
+    const iniciou = sinal();
+    const publicar = () => {
+      if (estado.cadastro.status !== 'fotos_ok') return false;
+      estado.cadastro = { ...estado.cadastro, status: 'publicada' };
+      return true;
+    };
+    const reservar = portas.reservarTentativa;
+    portas.reservarTentativa = async (tentativa) => {
+      if (primeira === 'publicação') {
+        iniciou.liberar();
+        await prosseguir.promessa;
+      }
+      if (estado.cadastro.status !== 'fotos_ok' || !(await reservar(tentativa))) return false;
+      estado.cadastro = { ...estado.cadastro, status: 'gerando', geracaoTentativa: tentativa };
+      return true;
+    };
+    const debitar = portas.debitar;
+    portas.debitar = async (chave) => {
+      if (primeira === 'geração') {
+        iniciou.liberar();
+        await prosseguir.promessa;
+      }
+      return debitar(chave);
+    };
+
+    const geracao = gerarArmacao(portas, new MotorFalso(), 'prod-1');
+    await iniciou.promessa;
+    const publicou = publicar();
+    prosseguir.liberar();
+    const resultado = await geracao;
+    expect(publicou).toBe(primeira === 'publicação');
+    expect(estado.saldo).toBe(primeira === 'publicação' ? 5 : 4);
+    expect([...estado.debitos]).toEqual(primeira === 'publicação' ? [] : ['gerar3d:prod-1:1']);
+    expect(resultado).toEqual(primeira === 'publicação' ? { ok: false, erro: 'estado_invalido' } : { ok: true });
+    expect(chamadas.some((chamada) => chamada.startsWith('devolver:'))).toBe(false);
+  });
+
+  it.each([false, true])('libera a tentativa após falha do débito, commit confirmado no extrato: %s', async (houveDebito) => {
+    const { portas, estado } = portasFalsas(cadastroCompleto());
+    const debitar = portas.debitar;
+    portas.debitar = async (chave) => {
+      if (houveDebito) await debitar(chave);
+      throw new Error('sem resposta do banco');
+    };
+
+    await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).resolves.toEqual({ ok: false, erro: 'motor_indisponivel' });
+    expect(estado.estadoFinal).toMatchObject({ status: 'fotos_ok' });
+    expect(estado.saldo).toBe(5);
+    expect(estado.resultado).toBeNull();
+    expect([...estado.devolvidos]).toEqual(houveDebito ? ['gerar3d:prod-1:1'] : []);
+  });
+
+  it('se a resposta da reserva se perde, libera a tentativa identificada sem debitar', async () => {
+    const { portas, estado, chamadas } = portasFalsas(cadastroCompleto({ status: 'refazer_foto', geracaoErro: 'Repetir frente' }));
+    const reservar = portas.reservarTentativa;
+    portas.reservarTentativa = async (tentativa) => {
+      await reservar(tentativa);
+      estado.cadastro = { ...estado.cadastro, status: 'gerando', geracaoTentativa: tentativa };
+      throw new Error('confirmação da reserva perdida');
+    };
+    const liberar = portas.liberarReserva;
+    portas.liberarReserva = async (tentativa, anterior) => {
+      expect(tentativa).toBe(1);
+      await liberar(tentativa, anterior);
+      estado.cadastro = { ...estado.cadastro, status: anterior.status };
+    };
+    await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).rejects.toThrow('confirmação da reserva perdida');
+    expect(chamadas.filter((chamada) => /^(debitar|devolver):/.test(chamada))).toEqual([]);
+    expect(estado.estadoFinal).toEqual({ status: 'refazer_foto', erro: 'Repetir frente' });
+    expect(estado.cadastro.status).toBe('refazer_foto');
+  });
+
+  it('mantém a cobrança se perdeu a resposta, mas o resultado foi gravado', async () => {
+    const { portas, estado } = portasFalsas(cadastroCompleto());
+    const salvar = portas.salvarResultado;
+    portas.salvarResultado = async (resultado, tentativa) => {
+      await salvar(resultado, tentativa);
+      estado.cadastro = { ...estado.cadastro, status: 'pronta', geracaoTentativa: tentativa, glbChave: resultado.glbChave };
+      throw new Error('confirmação do resultado perdida');
+    };
+
+    await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).resolves.toEqual({ ok: true });
+    expect(estado.saldo).toBe(4);
+    expect(estado.devolvidos.size).toBe(0);
+    expect(estado.estadoFinal).toBeNull();
+  });
+
+  it('não confirma nem estorna se a leitura da mesma tentativa aponta para outro resultado', async () => {
+    const { portas, estado } = portasFalsas(cadastroCompleto());
+    portas.salvarResultado = async () => {
+      estado.cadastro = { ...estado.cadastro, status: 'publicada', geracaoTentativa: 1, glbChave: 'outro.glb' };
+      throw new Error('resultado sem confirmação');
+    };
+
+    await expect(gerarArmacao(portas, new MotorFalso(), 'prod-1')).rejects.toThrow('resultado sem confirmação');
+    expect(estado.devolvidos.size).toBe(0);
+    expect(estado.estadoFinal).toBeNull();
   });
 
   it('duas chamadas ao mesmo tempo: so uma roda o motor e o credito e cobrado uma vez', async () => {
@@ -178,6 +291,7 @@ describe('gerarArmacao: falhas e concorrencia', () => {
     expect(r).toMatchObject({ ok: false, erro: 'estado_invalido' });
     expect(chamadas.some((c) => c.startsWith('devolver'))).toBe(false);
     expect(estado.estadoFinal).toBeNull();
+    expect(estado.debitos.size).toBe(0);
   });
 });
 

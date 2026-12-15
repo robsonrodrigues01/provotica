@@ -10,11 +10,12 @@ import type { Indicadores, DiasIndicadores } from '@/app/api/indicadores/obter-i
 const PERIODOS: DiasIndicadores[] = [7, 30, 90];
 const numero = new Intl.NumberFormat('pt-BR');
 
-export function IndicadoresCliente({ dados, slugLoja, nomePlano, limiteArmacoes }: {
+export function IndicadoresCliente({ dados, slugLoja, nomePlano, limiteArmacoes, mostrarCreditos }: {
   dados: Indicadores;
   slugLoja: string;
   nomePlano: string;
   limiteArmacoes: number | null;
+  mostrarCreditos: boolean;
 }) {
   const router = useRouter();
   const [carregando, iniciarTransicao] = useTransition();
@@ -112,7 +113,7 @@ export function IndicadoresCliente({ dados, slugLoja, nomePlano, limiteArmacoes 
         <h2>Uso do plano</h2>
         <p>{numero.format(uso.produtos)} {uso.produtos === 1 ? 'armação cadastrada' : 'armações cadastradas'} no plano {nomePlano}{limiteArmacoes === null ? ', sem limite.' : `, de ${limiteArmacoes} permitidas.`}</p>
         {limiteArmacoes !== null && <progress aria-label="Armações cadastradas no plano" value={uso.produtos} max={limiteArmacoes} />}
-        <p>Saldo de créditos de 3D: <strong>{numero.format(uso.saldoCreditos)}</strong></p>
+        {mostrarCreditos && <p>Saldo de créditos de 3D: <strong>{numero.format(uso.saldoCreditos)}</strong></p>}
         <Link href="/painel/plano-e-cobranca" className="btn btn-secondary">Ver plano e cobrança</Link>
       </section>
 
