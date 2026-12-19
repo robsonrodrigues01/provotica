@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import {
   CLASSE_CABELO,
   binarizarCabelo,
@@ -15,6 +16,7 @@ import {
   misturarMascara,
   zonaDaFranja,
 } from '../../src/render/oclusao-cabelo';
+import { CamadaCabelo } from '../../src/render/camada-cabelo';
 
 function rosto(): Float32Array {
   const p = new Float32Array(478 * 3);
@@ -90,5 +92,27 @@ describe('zonaDaFranja', () => {
   });
   it('devolve null sem pontos suficientes', () => {
     expect(zonaDaFranja(new Float32Array(30))).toBeNull();
+  });
+});
+
+describe('CamadaCabelo', () => {
+  it('marca uVideoSrgb = 1 para VideoTexture sRGB (evita duplo gama) e 0 para textura comum', () => {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const camada = new CamadaCabelo(geo);
+    const mat = camada.mesh.material as THREE.ShaderMaterial;
+
+    const texVideo = new THREE.Texture();
+    (texVideo as any).isVideoTexture = true;
+    texVideo.colorSpace = THREE.SRGBColorSpace;
+    camada.definirVideo(texVideo);
+    expect(mat.uniforms.uVideoSrgb.value).toBe(1);
+
+    const texFoto = new THREE.Texture();
+    texFoto.colorSpace = THREE.SRGBColorSpace;
+    camada.definirVideo(texFoto);
+    expect(mat.uniforms.uVideoSrgb.value).toBe(0);
+
+    camada.dispose();
+    geo.dispose();
   });
 });

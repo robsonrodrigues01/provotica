@@ -56,6 +56,25 @@ export function posicionarOclusorRosto(
 }
 
 /**
+ * Desfaz a perspectiva nos pontos do rosto (que ja estao projetados na imagem em x, y)
+ * para que caiam exatamente no lugar certo sob a camera em perspectiva (distancia focal f).
+ */
+export function unprojectToImage(
+  positions: Float32Array,
+  cx: number,
+  cy: number,
+  anchorZ: number,
+  f: number
+): void {
+  if (!(f > 0)) return;
+  for (let i = 0; i < positions.length; i += 3) {
+    const k = (f - (positions[i + 2] - anchorZ)) / f;
+    positions[i] = cx + (positions[i] - cx) * k;
+    positions[i + 1] = cy + (positions[i + 1] - cy) * k;
+  }
+}
+
+/**
  * Cria a malha do elipsoide oclusor da cabeca (apenas escrita no buffer de profundidade).
  */
 export function criarOclusorCabeca(): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {

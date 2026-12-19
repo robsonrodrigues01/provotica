@@ -47,7 +47,7 @@ describe('layout matematico de renderizacao', () => {
 
   it('constantes do espaco da armacao obedecem aos padroes da fase 4', () => {
     expect(FRONT_PLANE_Z).toBe(8);
-    expect(FRAME_LOWER_MM).toBe(2);
+    expect(FRAME_LOWER_MM).toBe(4);
     expect(EAR_REST_Y_MM).toBe(-2);
     expect(EAR_REST_Z_MM).toBe(-105);
   });

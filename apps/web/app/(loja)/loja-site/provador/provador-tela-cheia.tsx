@@ -23,6 +23,7 @@ export interface EstadoProvador {
   tamanhoPercent: number;
   armacaoId?: string;
   temRosto: boolean;
+  calibrandoIris?: boolean;
   contagemDP?: number;
   dpMm?: number;
   diag?: any;
@@ -536,10 +537,10 @@ export function ProvadorTelaCheia({
               </div>
             )}
 
-            {/* Orientacao de luz, distancia e rosto nao encontrado */}
-            {estado.fase === 'camera' && estado.aviso && (
+            {/* Orientacao de luz, distancia, calibracao pela iris e rosto nao encontrado */}
+            {estado.fase === 'camera' && (estado.calibrandoIris ? 'Ajustando tamanho ao seu rosto...' : estado.aviso) && (
               <div className="prv-dp-status" role="status" aria-live="polite">
-                {estado.aviso}
+                {estado.calibrandoIris ? 'Ajustando tamanho ao seu rosto...' : estado.aviso}
               </div>
             )}
 

@@ -190,18 +190,15 @@
 .pv .top .col-s{flex:1 1 100%}
 
 }
-.pv .v3s{animation:v3sway 7s ease-in-out infinite;filter:drop-shadow(0 14px 10px rgba(6,17,61,.22))}
+.pv .v3s{animation:v3flutua 5s ease-in-out infinite;filter:drop-shadow(0 14px 10px rgba(6,17,61,.22))}
 
-@keyframes v3sway{0%,100%{transform:perspective(900px) rotateY(-26deg) rotateX(4deg)}50%{transform:perspective(900px) rotateY(26deg) rotateX(-3deg)}}
+@keyframes v3flutua{0%,100%{transform:translateY(4px)}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.pv .v3s{animation:none}
 }
 .pv .v3d{position:relative;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#fff 0%,#E4E9FF 60%,#CBD4FA 100%)}
 .pv .v3d.dk{background:radial-gradient(circle at 50% 42%,#2A3FA8 0%,#0D1B5C 62%,#06113D 100%)}
 .pv .v3d .sh{position:absolute;left:26%;right:26%;bottom:15%;height:14px;border-radius:50%;background:rgba(6,17,61,.16);filter:blur(6px)}
 .pv .v3d.dk .sh{background:rgba(0,0,0,.35)}
-.pv .v3d .t3{position:absolute;top:12px;left:12px;z-index:3}
-.pv .v3d .demo-3d{height:100%}
-.pv .v3d .hn{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border-radius:999px;background:#fff;color:#06113D;font-size:13px;font-weight:600;white-space:nowrap}
 .pv .bg-blue .lead,.pv .split-l .lead,.pv .split-l p{color:#E4E8FF}
 .pv .nav .logo{flex:none}
 

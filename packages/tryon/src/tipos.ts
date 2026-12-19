@@ -25,8 +25,10 @@ export interface PoseCabeca {
   posicao: [number, number, number];
   /** Rotacao como quaternion [x, y, z, w] */
   rotacao: [number, number, number, number];
-  /** Fator de escala da armacao */
+  /** Fator de escala da armacao (px/mm no quadro do detector) */
   escala: number;
+  /** Escala original da cabeca (px/mm) antes do ajuste de iris/espelho, para o oclusor */
+  escalaCabeca?: number;
   /** Timestamp de captura/amostragem em milissegundos */
   instanteMs: number;
 }
@@ -91,6 +93,8 @@ export interface EstadoProvador {
   tamanhoPercent: number;
   armacaoId?: string;
   temRosto: boolean;
+  /** Lendo a iris nos primeiros instantes para calibrar o tamanho pessoal */
+  calibrandoIris?: boolean;
   contagemDP?: number;
   dpMm?: number;
   diag?: DiagnosticoSnapshot;

@@ -222,7 +222,7 @@ Os cabeçalhos de segurança estão ativados no arquivo `next.config.ts`:
 - `Cross-Origin-Opener-Policy: same-origin`
 
 A diretiva `Content-Security-Policy-Report-Only` foi entregue cobrindo todos os recursos reais da aplicação:
-- Modelos 3D com `@google/model-viewer`
+- Modelos 3D do provador (o visualizador `@google/model-viewer` saiu em 19/12/2026)
 - Rastreamento facial MediaPipe WASM (requer `wasm-unsafe-eval`)
 - Web Workers (`worker-src 'self' blob:`)
 - Imagens e mídias de câmera e upload (`blob:`, `data:`, endpoints S3 e Neon)

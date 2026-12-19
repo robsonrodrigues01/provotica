@@ -16,7 +16,6 @@ import {
 } from '@provotica/shared';
 import type { cadastroParaApi } from '@/lib/cadastro-guiado';
 import { NovaArmacao } from '../nova-armacao';
-import { Visualizador3D } from '@/app/(loja)/loja-site/[slug]/p/[id]/visualizador-3d';
 import { Camera, arquivoParaJpeg } from './camera';
 
 type CadastroApi = ReturnType<typeof cadastroParaApi>;
@@ -1001,13 +1000,13 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
       {etapa === 'pronta' && (
         <section className="ar-card" aria-labelledby="t-pronta">
           <span className="ar-pill ar-pill-ok" style={{ alignSelf: 'flex-start', marginLeft: 0 }}>
-            {cadastro.glbUrl ? '3D pronto' : 'Publicada'}
+            {cadastro.glbUrl ? 'Pronta para provar' : 'Publicada'}
           </span>
           <h1 id="t-pronta">{[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ') || 'Armação pronta'}</h1>
-          {cadastro.glbUrl && <p className="ar-muted">Fundo branco, recorte limpo, luz e cor corrigidas.</p>}
-          {cadastro.glbUrl ? (
+          {cadastro.glbUrl && <p className="ar-muted">Fundo transparente, recorte limpo, luz e cor corrigidas.</p>}
+          {fotoDe('frente')?.urlTratada ? (
             <div className="ar-viewer">
-              <Visualizador3D src={cadastro.glbUrl} alt={`Modelo 3D de ${[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')}`} className="ar-viewer-int" />
+              <img src={fotoDe('frente')!.urlTratada!} alt={`Armação ${[cadastro.marca, cadastro.modelo].filter(Boolean).join(' ')}`} />
             </div>
           ) : null}
           <div className="ar-grade">
@@ -1060,11 +1059,6 @@ export function Assistente({ inicial, saldo, urlLoja, gerar3d }: { inicial: Cada
               {salvando ? 'Publicando...' : 'Publicar na loja'}
             </button>
           )}
-          {cadastro.glbUrl ? (
-            <a className="ar-btn ar-btn-o ar-btn-bloco" href={cadastro.glbUrl} download>
-              Baixar o 3D (.glb)
-            </a>
-          ) : null}
           <NovaArmacao rotulo="Cadastrar a próxima armação" />
           <Link href="/painel/armacoes" className="ar-link" style={{ textAlign: 'center' }}>
             Ver a lista

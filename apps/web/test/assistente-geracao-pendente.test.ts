@@ -7,8 +7,6 @@ import { Assistente } from '@/app/(painel)/painel/armacoes/[id]/assistente';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
 vi.mock('next/link', () => ({ default: 'a' }));
-vi.mock('@/app/(loja)/loja-site/[slug]/p/[id]/visualizador-3d', () => ({ Visualizador3D: () => null }));
-
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();

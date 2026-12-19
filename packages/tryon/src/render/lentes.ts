@@ -65,15 +65,73 @@ export function createLensEnvironment(renderer: THREE.WebGLRenderer): THREE.WebG
 }
 
 /**
+ * A peca e lente? Vale "lens" (nome da peca, do pai ou do material) ou nome comecando por "Lente"/"Lens".
+ * Portado de lensMaterial.ts da Otica Sao Jose para nao transformar marcas ou aros em vidro.
+ */
+export function isLensMesh(meshName: string, parentName?: string, materialName?: string): boolean {
+  if (meshName === 'lens' || parentName === 'lens' || materialName === 'lens') return true;
+  return /^\s*(lentes?|lens(es)?)(?![a-z])/i.test(meshName);
+}
+
+/**
+ * Lente escura sem textura (baseColorFactor escuro): preserva a cor e opacidade do GLB.
+ */
+export function tintedLens(old?: {
+  color?: THREE.Color;
+  opacity?: number;
+  transparent?: boolean;
+}): { color: THREE.Color; opacity: number } | null {
+  const c = old?.color;
+  if (!c) return null;
+  const luminance = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  if (luminance >= 0.4) return null;
+  const own = old?.transparent && typeof old.opacity === 'number' ? old.opacity : 0.82;
+  return { color: c.clone(), opacity: Math.max(0.35, Math.min(0.9, own)) };
+}
+
+/**
+ * Transparencia de pecas que nao sao lente (plaquetas de silicone, marcas impressas, recorte MASK).
+ * Portado de lensMaterial.ts da Otica Sao Jose.
+ */
+export function partTransparency(old?: {
+  transparent?: boolean;
+  opacity?: number;
+  alphaTest?: number;
+  transmission?: number;
+}): { transparent: boolean; opacity: number; alphaTest: number; depthWrite: boolean } {
+  const alphaTest = typeof old?.alphaTest === 'number' ? old.alphaTest : 0;
+  const transmission = typeof old?.transmission === 'number' ? old.transmission : 0;
+  if (transmission > 0.05) {
+    return {
+      transparent: true,
+      opacity: Math.max(0.25, Math.min(0.6, 1 - transmission * 0.7)),
+      alphaTest,
+      depthWrite: false,
+    };
+  }
+  if (old?.transparent) {
+    return {
+      transparent: true,
+      opacity: typeof old.opacity === 'number' ? old.opacity : 1,
+      alphaTest,
+      depthWrite: false,
+    };
+  }
+  return { transparent: false, opacity: 1, alphaTest, depthWrite: true };
+}
+
+/**
  * Cria material fisico de vidro translucido para as lentes.
  */
 export function createGlassMaterial(
   environment: THREE.Texture | null,
   opacity = 0.15,
-  color: THREE.ColorRepresentation = 0xf4f8fc
+  color: THREE.ColorRepresentation = 0xf4f8fc,
+  map: THREE.Texture | null = null
 ): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
     color,
+    map,
     metalness: 0,
     roughness: 0.065,
     ior: 1.5,

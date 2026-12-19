@@ -8,19 +8,25 @@
 
 import * as THREE from 'three';
 import { criarOclusorCabeca, criarOclusorRosto, criarReceptorSombra } from './oclusor';
+import { FOCAL_PER_LONG_SIDE } from './layout';
 import { OPACIDADE_SOMBRA, quadroDaSombra, type Vetor3 } from './sombra-contato';
 import type { AjusteLuz } from './luz-ambiente';
 import { CamadaCabelo } from './camada-cabelo';
 
 export interface CenaTryon {
   scene: THREE.Scene;
-  camera: THREE.OrthographicCamera;
+  camera: THREE.PerspectiveCamera;
+  bgScene: THREE.Scene;
+  overlayScene: THREE.Scene;
+  bgCamera: THREE.OrthographicCamera;
   glassesGroup: THREE.Group;
   occluderMesh: THREE.Mesh;
   faceOccluderMesh: THREE.Mesh;
   templeClip: THREE.Plane;
   definirFonteFundo: (fonte: CanvasImageSource | null, espelhado?: boolean) => void;
   atualizarFundo: () => void;
+  atualizarCamera: (anchorZ: number) => void;
+  distanciaFocalPx: () => number;
   ajustarLuz: (ajuste: AjusteLuz) => void;
   camadaCabelo: CamadaCabelo;
   receptorSombra: THREE.Mesh;
@@ -47,17 +53,37 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   scene.add(keyLight);
   scene.add(keyLight.target);
 
-  // Camera ortografica pixel-perfect: X de 0 a width, Y de 0 a -height
-  const camera = new THREE.OrthographicCamera(
-    0,
-    larguraInicial,
-    0,
-    -alturaInicial,
-    -2000,
-    2000
-  );
-  camera.position.set(0, 0, 500);
-  camera.lookAt(0, 0, 0);
+  // Camera em perspectiva da Otica Sao Jose (~65 graus no lado maior):
+  // no plano da ponte nasal (z = anchorZ) a escala e 1 px por unidade; ao virar o rosto o lado distante encolhe.
+  let currentWidth = larguraInicial;
+  let currentHeight = alturaInicial;
+  let lastAnchorZ = 0;
+
+  function distanciaFocalPx(): number {
+    return FOCAL_PER_LONG_SIDE * Math.max(currentWidth, currentHeight);
+  }
+
+  const camera = new THREE.PerspectiveCamera(50, larguraInicial / Math.max(1, alturaInicial), 1, 10000);
+
+  function atualizarCamera(anchorZ: number): void {
+    lastAnchorZ = anchorZ;
+    const f = distanciaFocalPx();
+    camera.aspect = currentWidth / Math.max(1, currentHeight);
+    camera.fov = (2 * Math.atan(currentHeight / 2 / f) * 180) / Math.PI;
+    camera.near = 1;
+    camera.far = f + 10000;
+    camera.position.set(currentWidth / 2, -currentHeight / 2, anchorZ + f);
+    camera.lookAt(currentWidth / 2, -currentHeight / 2, anchorZ);
+    camera.updateProjectionMatrix();
+  }
+  atualizarCamera(0);
+
+  // Camera ortografica exclusiva para o fundo (video/foto sem distorcao de perspectiva)
+  const bgCamera = new THREE.OrthographicCamera(0, larguraInicial, 0, -alturaInicial, -2000, 2000);
+  bgCamera.position.set(0, 0, 500);
+  bgCamera.lookAt(0, 0, 0);
+  const bgScene = new THREE.Scene();
+  const overlayScene = new THREE.Scene();
 
   // Oclusor elipsoide da cabeca
   const { mesh: occluderMesh, material: occluderMaterial } = criarOclusorCabeca();
@@ -108,14 +134,11 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   bgMesh.position.set(larguraInicial / 2, -alturaInicial / 2, -500);
   bgMesh.renderOrder = -100;
   bgMesh.visible = false;
-  scene.add(bgMesh);
+  bgScene.add(bgMesh);
 
   // Cabelo da franja por cima da armacao (usa o mesmo video e a mesma geometria do fundo)
   const camadaCabelo = new CamadaCabelo(bgGeometry);
-  scene.add(camadaCabelo.mesh);
-
-  let currentWidth = larguraInicial;
-  let currentHeight = alturaInicial;
+  overlayScene.add(camadaCabelo.mesh);
 
   let ultimoVideoW = 0;
   let ultimoVideoH = 0;
@@ -227,12 +250,13 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
     currentWidth = largura;
     currentHeight = altura;
 
-    camera.left = 0;
-    camera.right = largura;
-    camera.top = 0;
-    camera.bottom = -altura;
-    camera.updateProjectionMatrix();
+    bgCamera.left = 0;
+    bgCamera.right = largura;
+    bgCamera.top = 0;
+    bgCamera.bottom = -altura;
+    bgCamera.updateProjectionMatrix();
 
+    atualizarCamera(lastAnchorZ);
     ajustarGeometriaFundo();
   }
 
@@ -262,12 +286,17 @@ export function criarCenaTryon(larguraInicial = 640, alturaInicial = 480): CenaT
   return {
     scene,
     camera,
+    bgScene,
+    overlayScene,
+    bgCamera,
     glassesGroup,
     occluderMesh,
     faceOccluderMesh,
     templeClip,
     definirFonteFundo,
     atualizarFundo,
+    atualizarCamera,
+    distanciaFocalPx,
     ajustarLuz,
     camadaCabelo,
     receptorSombra,

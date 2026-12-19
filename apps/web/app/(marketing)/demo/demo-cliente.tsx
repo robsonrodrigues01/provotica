@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { ehFotoTratada } from '@provotica/shared';
 import { Icone } from '../../_identidade/icones';
-import { Visualizador3D } from '../../(loja)/loja-site/[slug]/p/[id]/visualizador-3d';
 import type { ArmacaoItem } from '../../(loja)/loja-site/provador/provador-tela-cheia';
 
 const ProvadorTelaCheia = dynamic(
@@ -45,19 +45,25 @@ export function DemoCliente({ armacoes }: { armacoes: ArmacaoDemo[] }) {
 
   const atual = armacoes[Math.min(indice, armacoes.length - 1)];
   const nomeAtual = [atual.marca, atual.nome].filter(Boolean).join(' ');
+  const tratada = ehFotoTratada(atual.fotoUrl);
 
   return (
     <>
       <div className="col" style={{ flex: '0 1 380px', gap: 12 }}>
         <div className="v3d" style={{ aspectRatio: '4/5', width: '100%' }}>
-          <span className="pill pill-lime t3">3D</span>
-          <div style={{ position: 'absolute', inset: 0 }}>
-            <Visualizador3D key={atual.id} src={atual.glbUrl} alt={`Armação ${nomeAtual} em 3D`} className="demo-3d" />
-          </div>
+          {tratada && <span className="sh" />}
+          {atual.fotoUrl && (
+            <img
+              src={atual.fotoUrl}
+              alt={`Armação ${nomeAtual}`}
+              className={tratada ? 'v3s' : undefined}
+              style={{ width: '82%', height: '70%', objectFit: 'contain' }}
+            />
+          )}
         </div>
         <div className="center">
           <b>{nomeAtual}</b>
-          <div className="small muted">Modelo 3D, gire e veja os detalhes</div>
+          <div className="small muted">Prove no seu rosto para ver como fica</div>
         </div>
 
         <div

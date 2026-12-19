@@ -20,7 +20,8 @@ import {
   FRAME_LOWER_MM,
   FRONT_PLANE_Z,
 } from './layout';
-import { BRIDGE_INDEX, posicionarOclusorRosto, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import { BRIDGE_INDEX, posicionarOclusorRosto, unprojectToImage, FACE_OCCLUDER_BACK_MM } from './oclusor';
+import { createLensEnvironment } from './lentes';
 import type { MascaraCabelo } from '../deteccao/cabelo';
 import { zonaDaFranja } from './oclusao-cabelo';
 import { anguloAberturaHaste, type CabecaMm } from './ajuste-hastes';
@@ -52,6 +53,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
   private faceRel: Float32Array | null = null;
   private ultimoRosto: ResultadoFace | null = null;
+  private lensEnvironment: THREE.WebGLRenderTarget | null = null;
+  private lensEnvironmentFalhou = false;
 
   constructor(container: HTMLElement, opcoes?: OpcoesRenderizador) {
     this.container = container;
@@ -136,9 +139,19 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       const gltfScene = await carregarGlbUrl(url);
 
       const clippingPlane = this.cenaTryon?.templeClip;
+      let environment: THREE.Texture | null = null;
+      if (this.renderer && !this.lensEnvironmentFalhou) {
+        try {
+          this.lensEnvironment ??= createLensEnvironment(this.renderer);
+          environment = this.lensEnvironment.texture;
+        } catch {
+          this.lensEnvironmentFalhou = true;
+        }
+      }
       this.modeloAtivo = normalizarModeloGlb(gltfScene, {
         frontWidthMm: opcoes?.larguraMm && opcoes.larguraMm > 0 ? opcoes.larguraMm : 140,
         clippingPlane,
+        environment,
       });
 
       if (this.cenaTryon) {
@@ -226,9 +239,15 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     const gh = sh * escalaCover;
     const vista: VistaCena = { largura: this.largura, altura: this.altura, gw, gh, espelhado: this.espelhado };
 
+    // pose.escala vem em pixels do quadro do detector (que pode ter sido reduzido p/ 640px).
+    // Converte da resolucao do detector para pixels da cena, nao da resolucao cheia do video.
+    const larguraDet = rosto && rosto.larguraFrame > 0 ? rosto.larguraFrame : sw;
+    const alturaDet = rosto && rosto.alturaFrame > 0 ? rosto.alturaFrame : sh;
+    const escalaParaCena = gw / larguraDet;
+
     // 1. Escala (fator base ajustado pelo percentual e proporção da tela)
     const fatorTamanho = Math.max(0.5, Math.min(2.0, tamanhoPercent / 100));
-    const escalaFinal = (pose.escala || 1.0) * escalaCover * fatorTamanho;
+    const escalaFinal = (pose.escala || 1.0) * escalaParaCena * fatorTamanho;
     glassesGroup.scale.set(escalaFinal, escalaFinal, escalaFinal);
 
     // 2. Posicao no viewport
@@ -248,15 +267,16 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       const pz = pose.posicao[2];
 
       if (this.espelhado) {
-        tx = this.largura / 2 + (0.5 - (px / sw)) * gw;
+        tx = this.largura / 2 + (0.5 - (px / larguraDet)) * gw;
       } else {
-        tx = this.largura / 2 + ((px / sw) - 0.5) * gw;
+        tx = this.largura / 2 + ((px / larguraDet) - 0.5) * gw;
       }
-      ty = -this.altura / 2 + (0.5 - (py / sh)) * gh;
-      tz = pz * escalaCover || 0;
+      ty = -this.altura / 2 + (0.5 - (py / alturaDet)) * gh;
+      tz = pz * escalaParaCena || 0;
     }
 
-    // 3. Rotacao da cabeca (quaternion)
+    // 3. Rotacao da cabeca (quaternion) e perspectiva centrada na ponte nasal
+    this.cenaTryon.atualizarCamera(tz);
     const q = new THREE.Quaternion(
       pose.rotacao[0],
       this.espelhado ? -pose.rotacao[1] : pose.rotacao[1],
@@ -266,7 +286,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
 
     glassesGroup.quaternion.copy(q);
 
-    // Deslocamento de 2 mm para baixo ao longo do nariz (rotacionado com a cabeca)
+    // Deslocamento vertical ao longo do nariz (rotacionado com a cabeca)
     const lower = new THREE.Vector3(0, -FRAME_LOWER_MM * escalaFinal, 0).applyQuaternion(q);
     glassesGroup.position.set(tx + lower.x, ty + lower.y, tz + lower.z);
 
@@ -291,8 +311,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       }
     }
 
-    // 5. Oclusor elipsoide da cabeca, medido do rosto (sem o tamanho da armacao)
-    const pxPorMmRosto = (pose.escala || 1.0) * escalaCover;
+    // 5. Oclusor elipsoide da cabeca, medido do rosto (escala original antes de iris/espelho)
+    const pxPorMmRosto = (pose.escalaCabeca ?? pose.escala ?? 1.0) * escalaParaCena;
     if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
       // Mesma conversao (e mesmo espelhamento) da armacao e do video de fundo.
       this.faceRel = rostoRelativoNaCena(rosto.pontos, vista);
@@ -300,17 +320,21 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     if (rosto && rosto.pontos && rosto.pontos.length >= 478 * 3) {
       this.cenaTryon.camadaCabelo.definirZona(zonaDaFranja(rosto.pontos));
     }
+    const ehVideo = typeof HTMLVideoElement !== 'undefined' && this.fonte instanceof HTMLVideoElement;
     const occDims = cabecaNaCena(pxPorMmRosto, this.faceRel);
     occluderMesh.scale.set(occDims.radiusX, occDims.radiusY, occDims.radiusZ);
-    this.ajustarHastes(occDims, escalaFinal);
+    this.ajustarHastes(occDims, escalaFinal, !ehVideo);
     occluderMesh.quaternion.copy(q);
 
     const localOffset = new THREE.Vector3(0, occDims.offsetY, occDims.offsetZ).applyQuaternion(q);
     occluderMesh.position.set(tx + localOffset.x, ty + localOffset.y, tz + localOffset.z);
     occluderMesh.visible = true;
 
-    // 6. Oclusor da malha facial do MediaPipe
+    // 6. Oclusor da malha facial do MediaPipe (desfaz perspectiva para alinhar a imagem)
     if (this.faceRel && faceOccluderMesh) {
+      const f = this.cenaTryon.distanciaFocalPx();
+      const cx = this.largura / 2;
+      const cy = -this.altura / 2;
       const attr = faceOccluderMesh.geometry.getAttribute('position') as THREE.BufferAttribute;
       if (attr) {
         posicionarOclusorRosto(
@@ -319,6 +343,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
           { x: tx, y: ty, z: tz },
           FACE_OCCLUDER_BACK_MM * pxPorMmRosto
         );
+        unprojectToImage(attr.array as Float32Array, cx, cy, tz, f);
         attr.needsUpdate = true;
         faceOccluderMesh.visible = true;
       }
@@ -327,6 +352,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       const attrSombra = this.cenaTryon.receptorSombra.geometry.getAttribute('position') as THREE.BufferAttribute;
       if (attrSombra) {
         posicionarOclusorRosto(attrSombra.array as Float32Array, this.faceRel, { x: tx, y: ty, z: tz }, 0);
+        unprojectToImage(attrSombra.array as Float32Array, cx, cy, tz, f);
         attrSombra.needsUpdate = true;
         this.cenaTryon.receptorSombra.visible = true;
       }
@@ -334,7 +360,27 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     }
 
     this.opacidadeAlvo = 1.0;
+    if (!ehVideo) {
+      this.opacidadeOculos = 1.0;
+      this.aplicarOpacidadeMateriais();
+    }
     glassesGroup.visible = true;
+  }
+
+  private aplicarOpacidadeMateriais(): void {
+    if (!this.modeloAtivo || !this.cenaTryon) return;
+    this.cenaTryon.receptorSombraMaterial.opacity = OPACIDADE_SOMBRA * this.opacidadeOculos;
+    for (const mat of this.modeloAtivo.materiais) {
+      if ('opacity' in mat) {
+        const m = mat as THREE.Material & { opacity: number; transparent: boolean };
+        if (m.userData.opacidadeBase === undefined) {
+          m.userData.opacidadeBase = m.opacity;
+          m.userData.transparenteBase = m.transparent;
+        }
+        m.opacity = (m.userData.opacidadeBase as number) * this.opacidadeOculos;
+        m.transparent = this.opacidadeOculos < 0.999 ? true : Boolean(m.userData.transparenteBase);
+      }
+    }
   }
 
   private aberturaHaste: Record<-1 | 1, number> = { [-1]: 0, [1]: 0 } as Record<-1 | 1, number>;
@@ -343,7 +389,7 @@ export class RenderizadorOculos implements IRenderizadorOculos {
    * Gira cada haste na dobradica ate encostar na cabeca medida do rosto.
    * A cabeca vem em pixels e a armacao em mm dela, por isso divide pela escala da armacao.
    */
-  private ajustarHastes(cabecaPx: DimensoesOclusor, escalaArmacao: number): void {
+  private ajustarHastes(cabecaPx: DimensoesOclusor, escalaArmacao: number, imediato = false): void {
     if (!this.modeloAtivo || !(escalaArmacao > 0)) return;
     const cabeca: CabecaMm = {
       meiaLargura: cabecaPx.radiusX / escalaArmacao,
@@ -354,8 +400,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
       const haste = this.modeloAtivo.hastesMm[side];
       if (!haste) continue;
       const alvo = anguloAberturaHaste(haste, cabeca);
-      // Suaviza para a haste nao tremer junto com o rastreio.
-      this.aberturaHaste[side] += (alvo - this.aberturaHaste[side]) * 0.3;
+      // Suaviza no video para a haste nao tremer; em foto aplica direto.
+      this.aberturaHaste[side] = imediato ? alvo : this.aberturaHaste[side] + (alvo - this.aberturaHaste[side]) * 0.3;
       // Haste aponta para Z negativo: girar em Y por -lado abre para fora.
       pivot.rotation.y = -side * this.aberturaHaste[side];
     }
@@ -367,6 +413,9 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     if (this.modeloAtivo) {
       if (Math.abs(this.opacidadeOculos - this.opacidadeAlvo) > 0.01) {
         this.opacidadeOculos += (this.opacidadeAlvo - this.opacidadeOculos) * 0.25;
+        if (Math.abs(this.opacidadeOculos - this.opacidadeAlvo) <= 0.01) {
+          this.opacidadeOculos = this.opacidadeAlvo;
+        }
         if (this.opacidadeOculos < 0.05 && this.opacidadeAlvo === 0) {
           this.opacidadeOculos = 0;
           this.cenaTryon.glassesGroup.visible = false;
@@ -376,19 +425,20 @@ export class RenderizadorOculos implements IRenderizadorOculos {
         } else {
           this.cenaTryon.glassesGroup.visible = true;
         }
-        this.cenaTryon.receptorSombraMaterial.opacity = OPACIDADE_SOMBRA * this.opacidadeOculos;
-        for (const mat of this.modeloAtivo.materiais) {
-          if ('opacity' in mat) {
-            (mat as any).transparent = true;
-            (mat as any).opacity = this.opacidadeOculos;
-          }
-        }
+        this.aplicarOpacidadeMateriais();
       }
     }
 
     this.atualizarLuzAmbiente();
     this.cenaTryon.atualizarFundo();
+    this.renderer.autoClear = false;
+    this.renderer.clear();
+    this.renderer.render(this.cenaTryon.bgScene, this.cenaTryon.bgCamera);
+    this.renderer.clearDepth();
     this.renderer.render(this.cenaTryon.scene, this.cenaTryon.camera);
+    if (this.cenaTryon.camadaCabelo.mesh.visible) {
+      this.renderer.render(this.cenaTryon.overlayScene, this.cenaTryon.bgCamera);
+    }
   }
 
   private luzMedida: MedidaLuz | null = null;
@@ -513,6 +563,8 @@ export class RenderizadorOculos implements IRenderizadorOculos {
     this.fonte = null;
 
     this.limparOculos();
+    this.lensEnvironment?.dispose();
+    this.lensEnvironment = null;
 
     if (this.cenaTryon) {
       this.cenaTryon.destruirCena();

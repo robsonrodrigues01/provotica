@@ -7,7 +7,10 @@
  */
 
 export const FRONT_PLANE_Z = 8;
-export const FRAME_LOWER_MM = 2;
+/** Desce a armacao em relacao a ponte nasal (pupila ~2 mm acima do centro da lente, como na Otica Sao Jose). */
+export const FRAME_LOWER_MM = 4;
+/** Distancia focal da camera frontal em relacao ao lado maior da imagem (~65 graus de abertura). */
+export const FOCAL_PER_LONG_SIDE = 0.8;
 export const EAR_REST_Y_MM = -2;
 export const EAR_REST_Z_MM = -105;
 

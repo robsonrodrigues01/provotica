@@ -8,9 +8,9 @@ export function SeloTresD({ className }: SeloTresDProps) {
   return (
     <span
       className={['cat-selo', 'cat-selo-3d', className].filter(Boolean).join(' ')}
-      aria-label="Modelo 3D interativo disponível"
+      aria-label="Prova virtual disponível"
     >
-      3D
+      Prove em você
     </span>
   );
 }

@@ -549,22 +549,17 @@ describe('Catálogo Público no Navegador (Lupa4 Browser Test)', () => {
     }, { timeout: 15000 });
   });
 
-  it('Pagina do produto com GLB: model-viewer carrega, scrollWidth <= 390 e barra .prod-quero fixa no rodape com "Quero este"', async () => {
+  it('Pagina do produto com GLB: galeria, botao de provar, scrollWidth <= 390 e barra .prod-quero fixa no rodape com "Quero este"', async () => {
     if (!glbExiste || !idProdGlb) {
-      console.warn(`[Lupa4] GLB real nao disponivel. Pulando verificacao do visualizador 3D.`);
+      console.warn(`[Lupa4] GLB real nao disponivel. Pulando verificacao do produto com GLB.`);
       return;
     }
 
     await page.goto(`http://${slug}.localhost:${PORT}/p/${idProdGlb}`, { waitUntil: 'networkidle0', timeout: 60000 });
 
-    // Confere existencia de <model-viewer>
-    await page.waitForSelector('model-viewer', { timeout: 30000 });
-
-    // Aguarda o disparo do evento 'load' ou propriedade loaded ou data-loaded em ate 40 s
-    await page.waitForFunction(() => {
-      const viewer = document.querySelector('model-viewer') as any;
-      return viewer && (viewer.loaded === true || viewer.hasAttribute('loaded') || viewer.hasAttribute('data-loaded'));
-    }, { timeout: 40000 });
+    await page.waitForSelector('.prod-galeria', { timeout: 30000 });
+    expect(await page.$('model-viewer'), 'Nenhum visualizador 3D na pagina').toBeNull();
+    expect(await page.$('.prod-ver-em-voce'), 'GLB continua habilitando o provador').not.toBeNull();
 
     // Confere scrollWidth <= 390
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);

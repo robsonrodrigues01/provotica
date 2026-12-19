@@ -519,6 +519,30 @@
   transform: scale(1.03);
 }
 
+/* Foto tratada (fundo transparente): inteira, sem corte. Só a principal do produto flutua. */
+.cat .cat-card-midia img.foto-tratada {
+  object-fit: contain;
+}
+
+.prod-galeria-principal img.foto-tratada {
+  object-fit: contain;
+  padding: 6%;
+  box-sizing: border-box;
+  filter: drop-shadow(0 16px 12px rgba(6, 17, 61, 0.22));
+  animation: foto-flutua 5s ease-in-out infinite;
+}
+
+@keyframes foto-flutua {
+  0%, 100% { transform: translateY(4px); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prod-galeria-principal img.foto-tratada {
+    animation: none;
+  }
+}
+
 /* Selos (3D e desconto) */
 .cat-selo {
   position: absolute;

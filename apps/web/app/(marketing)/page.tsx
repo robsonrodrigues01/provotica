@@ -35,7 +35,7 @@ function passos(gerar3d: boolean) {
 const RECURSOS = [
   ['i-store', 'Catálogo próprio', 'Endereço da sua ótica e 10 layouts para escolher. As cores são as da sua marca.'],
   ['i-cam', 'Prova pela câmera ou foto', 'O cliente prova ao vivo ou envia uma foto. Funciona no navegador do celular.'],
-  ['i-cube', 'Armações em 3D', 'O cliente gira a armação e vê de todos os lados antes de provar.'],
+  ['i-cube', 'Fotos de cada armação', 'O cliente vê a armação de perto, foto por foto, antes de provar.'],
   ['i-lock', 'A foto fica no celular', 'O rastreio do rosto roda no próprio aparelho. A foto do cliente não sai de lá.'],
   ['i-chat', 'Contato pelo WhatsApp', 'Botão fixo "Falar com a loja" em todas as telas do provador.'],
   ['i-chart', 'Indicadores', 'Veja quais armações são mais provadas e quantos clientes chamaram a loja.'],
@@ -189,13 +189,8 @@ export default function InicioPage() {
           </div>
           <div style={{ flex: '1 1 340px' }}>
             <div className="v3d dk" style={{ aspectRatio: '5/4', width: '100%' }}>
-              <span className="pill pill-lime t3">3D</span>
               <span className="sh" />
               <Armacao className="gl v3s" style={{ width: '62%', height: 'auto', color: '#FBFAF4' }} />
-              <span className="hn">
-                <Icone nome="i-rot" style={{ width: 16, height: 16 }} />
-                Toque e arraste para girar
-              </span>
             </div>
           </div>
         </div>

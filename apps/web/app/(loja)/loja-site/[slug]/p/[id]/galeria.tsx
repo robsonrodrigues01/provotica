@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { ehFotoTratada } from '@provotica/shared';
 import { registrarUmaVezPorAba } from '@/lib/rastreador';
 
 export interface ItemFotoGaleria {
@@ -68,6 +69,7 @@ export function Galeria({ fotos, altModelo, className, produtoId }: GaleriaProps
         <img
           src={fotoAtual.url}
           alt={`${altModelo} - ${fotoAtual.rotulo}`}
+          className={ehFotoTratada(fotoAtual.url) ? 'foto-tratada' : undefined}
         />
       </div>
 

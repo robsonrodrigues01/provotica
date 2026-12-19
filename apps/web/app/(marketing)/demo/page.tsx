@@ -9,7 +9,7 @@ import { urlDaMidiaDemo } from './midia';
 
 export const metadata: Metadata = {
   title: 'Provador de demonstração',
-  description: 'Experimente o provador da Provótica: escolha uma armação, gire em 3D e prove no seu rosto pela câmera ou por foto.',
+  description: 'Experimente o provador da Provótica: escolha uma armação e prove no seu rosto pela câmera ou por foto.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -55,7 +55,7 @@ export default async function DemoPage() {
               Prove como seu cliente vai provar
             </h1>
             <p className="lead">
-              Escolha uma armação, gire o 3D e prove no seu rosto. Em uma loja de verdade, o cliente escolhe o try-on
+              Escolha uma armação e prove no seu rosto. Em uma loja de verdade, o cliente escolhe o try-on
               ao vivo ou o try-on por foto.
             </p>
             <Tick

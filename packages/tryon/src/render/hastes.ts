@@ -237,3 +237,32 @@ export function splitTemplesAtHinges(
     return { side: (key === '1' ? 1 : -1) as -1 | 1, pivot: pivots[key] };
   });
 }
+
+/**
+ * Largura apenas da frente do modelo (pontos na faixa perto do z maximo).
+ * Ignora hastes abertas para fora que fariam a frente encolher ao normalizar o GLB.
+ */
+export function frontWidthOf(scene: THREE.Object3D, band = 0.15): number {
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(scene);
+  const depth = box.max.z - box.min.z;
+  const zMin = box.max.z - depth * band;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  const v = new THREE.Vector3();
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const pos = mesh.geometry.getAttribute('position');
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (v.z < zMin) continue;
+      if (v.x < minX) minX = v.x;
+      if (v.x > maxX) maxX = v.x;
+    }
+  });
+  const width = maxX - minX;
+  const total = box.max.x - box.min.x;
+  return Number.isFinite(width) && width > total * 0.7 ? width : total;
+}

@@ -21,6 +21,7 @@ export * from './motor/tracking';
 export * from './motor/filtros';
 export * from './motor/apresentacao';
 export * from './motor/dp';
+export * from './motor/escala-iris';
 export * from './motor/pose';
 export * from './motor/escala';
 export * from './motor/ancoras';

@@ -98,4 +98,6 @@ dialog.ar-cam:not([open]){display:none}
 @media (max-width:900px){.ar{gap:16px}}
 
 .ar-viewer{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#EEF1FF;position:relative}
-.ar-viewer .ar-viewer-int{height:100%}
+.ar-viewer img{width:100%;height:100%;padding:8%;box-sizing:border-box;object-fit:contain;filter:drop-shadow(0 14px 10px rgba(6,17,61,.22));animation:ar-flutua 5s ease-in-out infinite}
+@keyframes ar-flutua{0%,100%{transform:translateY(4px)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.ar-viewer img{animation:none}}

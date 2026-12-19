@@ -24,6 +24,7 @@ uniform sampler2D uVideo;
 uniform sampler2D uMask;
 uniform vec4 uCaixa;
 uniform vec4 uZona;
+uniform float uVideoSrgb;
 varying vec2 vUv;
 void main() {
   vec2 img = vec2(vUv.x, 1.0 - vUv.y);
@@ -35,6 +36,11 @@ void main() {
   float a = cabelo * zx * zy;
   if (a < 0.02) discard;
   vec4 cor = texture2D(uVideo, vUv);
+  if (uVideoSrgb > 0.5) {
+    // VideoTexture sobe em sRGB cru no WebGL2: evita duplo gama no colorspace_fragment
+    gl_FragColor = vec4(cor.rgb, a);
+    return;
+  }
   gl_FragColor = vec4(cor.rgb, a);
   #include <colorspace_fragment>
 }`;
@@ -60,6 +66,7 @@ export class CamadaCabelo {
         uMask: { value: null },
         uCaixa: { value: new THREE.Vector4(0, 0, 1, 1) },
         uZona: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uVideoSrgb: { value: 0 },
       },
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
@@ -77,6 +84,12 @@ export class CamadaCabelo {
 
   public definirVideo(textura: THREE.Texture | null): void {
     this.material.uniforms.uVideo.value = textura;
+    const ehVideoSrgb = Boolean(
+      textura &&
+      (textura as THREE.VideoTexture).isVideoTexture === true &&
+      textura.colorSpace === THREE.SRGBColorSpace
+    );
+    this.material.uniforms.uVideoSrgb.value = ehVideoSrgb ? 1 : 0;
     this.temVideo = !!textura;
     this.atualizarVisibilidade();
   }

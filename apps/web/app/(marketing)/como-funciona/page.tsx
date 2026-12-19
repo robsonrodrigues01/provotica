@@ -81,15 +81,10 @@ export default function ComoFuncionaPage() {
                   <Icone nome="i-arrow" style={{ width: 32, height: 32, color: 'var(--blue)' }} />
                   <div className="col-s" style={{ flex: '1 1 180px' }}>
                     <div className="v3d" style={{ aspectRatio: '4/5', width: '100%' }}>
-                      <span className="pill pill-lime t3">3D</span>
                       <span className="sh" />
                       <Armacao className="gl v3s" style={{ width: '74%', height: 'auto' }} />
-                      <span className="hn">
-                        <Icone nome="i-rot" style={{ width: 16, height: 16 }} />
-                        Gire
-                      </span>
                     </div>
-                    <span className="small muted center">Modelo 3D gerado</span>
+                    <span className="small muted center">Foto tratada</span>
                   </div>
                 </>
               )}
@@ -105,7 +100,7 @@ export default function ComoFuncionaPage() {
               </p>
               <Tick itens={[
                 'Armações ilimitadas no plano Vitrine',
-                ...(gerar3d ? ['Fotos tratadas com fundo branco', 'Créditos a partir de R$9,90'] : []),
+                ...(gerar3d ? ['Fotos tratadas com fundo transparente', 'Créditos a partir de R$9,90'] : []),
               ]} />
             </div>
           </div>

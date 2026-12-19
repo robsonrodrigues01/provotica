@@ -29,7 +29,7 @@ O motor falso responde na hora; o real será assíncrono. O estado `gerando` e a
 
 - **Fotos extras** (em uso, na caixa, detalhe, ambiente): passo opcional depois da descrição. Ficam em `produto_fotos` com o tipo, no máximo 8, aparecem na loja depois das fotos tratadas e não entram no 3D.
 - **QR code**: no computador, o primeiro passo mostra um QR para continuar no celular. O celular precisa entrar com a mesma conta.
-- **Visualizador 3D** na armação pronta, o mesmo da página do produto na loja.
+- **Sem 3D girando** (19/12/2026): o motor não deixa o óculos 100% igual ao original, e ao lado da foto a diferença aparece. Loja, `/demo`, site e painel mostram a foto tratada flutuando; o GLB é usado só no provador. Só flutua foto com chave em `tratadas/` (foto comum pareceria um retângulo).
 
 ## Fora desta etapa
 

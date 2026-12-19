@@ -30,7 +30,7 @@ export default function LojistasPage() {
             </span>
             <h1 className="h1">Seu cliente prova o óculos antes de ir à loja.</h1>
             <p className="lead" style={{ maxWidth: 560 }}>
-              Monte o catálogo da sua ótica na web, com {gerar3d && 'armações em 3D e '}provador virtual. O cliente escolhe, prova e
+              Monte o catálogo da sua ótica na web, com provador virtual. O cliente escolhe, prova e
               chama você no WhatsApp.
             </p>
             <div className="row">

@@ -99,7 +99,7 @@ export default async function ArmacoesPage({ searchParams }: { searchParams: Pro
                       {c.status === 'rascunho'
                         ? `${c.fotosCapturadas} de 5 fotos`
                         : c.temGlb
-                          ? '3D pronto'
+                          ? 'Pronta para provar'
                           : antigo
                             ? 'Cadastro anterior'
                             : `${c.fotosCapturadas} de 5 fotos`}

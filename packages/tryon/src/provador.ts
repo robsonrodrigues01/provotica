@@ -27,6 +27,14 @@ import { FiltroPose } from './motor/filtros';
 import { MAX_POSE_AGE_MS, PosePresenter } from './motor/apresentacao';
 import { CalibracaoDP, avaliarQualidade } from './motor/dp';
 import {
+  CALIBRACAO_IRIS_MAX_MS,
+  EstimadorEscalaIris,
+  MIRROR_VIEW_SCALE,
+  aplicarEscalaPessoal,
+  blendEyeMid,
+  eyeMidFromIris,
+} from './motor/escala-iris';
+import {
   TAMANHO_INICIAL_PERCENT,
   aumentarTamanho,
   diminuirTamanho,
@@ -58,6 +66,9 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
   const objectUrlsCriadas: string[] = [];
   const bitmapsCriados: ImageBitmap[] = [];
   const filtroPose = new FiltroPose();
+  const estimadorIris = new EstimadorEscalaIris();
+  let inicioCalibracaoIrisMs: number | null = null;
+  let calibradoIris = false;
 
   const isDiagAtivo = opcoes.diagnostico ?? diagnosticoAtivo();
 
@@ -123,10 +134,11 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
   const avisador = new AvisadorQualidade();
 
-  // Cabelo da franja na frente da armacao: recurso opcional, desliga sozinho se falhar.
+  // Cabelo da franja na frente da armacao: desligado por padrao (igual a Otica Sao Jose),
+  // pode ser ativado explicitamente com cabelo: true.
   let segmentadorCabelo: SegmentadorCabelo | null = null;
   function obterSegmentadorCabelo(): SegmentadorCabelo | null {
-    if (opcoes.cabelo === false || destruido) return null;
+    if (opcoes.cabelo !== true || destruido) return null;
     if (!segmentadorCabelo) {
       segmentadorCabelo = criarSegmentadorCabelo({
         aoFalhar: (m) => console.warn('Provador: cabelo desligado:', m),
@@ -292,9 +304,12 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
     // 1. Amostra a pose do presenter (descarta pose velha automaticamente)
     const poseAmostrada = presenter.sample(tAgora);
+    const calibrando = inicioCalibracaoIrisMs !== null && !calibradoIris && !estadoAtual.dpMm;
 
-    if (poseAmostrada && ultimoResultadoFace) {
-      renderizador.aplicarPose(poseAmostrada, ultimoResultadoFace, tamanhoAtual);
+    if (poseAmostrada && ultimoResultadoFace && !calibrando) {
+      const eyeMid = estadoAtual.dpMm ?? estimadorIris.eyeMidMm();
+      const poseEscalada = aplicarEscalaPessoal(poseAmostrada, eyeMid, MIRROR_VIEW_SCALE);
+      renderizador.aplicarPose(poseEscalada, ultimoResultadoFace, tamanhoAtual);
       renderizador.definirCabelo?.(segmentadorCabelo ? segmentadorCabelo.ultima() : null);
     } else {
       if (typeof renderizador.ocultarOculos === 'function') {
@@ -380,6 +395,24 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
         const poseBruta = montarPoseCabeca(resultado);
         if (poseBruta) {
+          // Calibracao automatica pela iris (Otica Sao Jose: 15 leituras frontais ou ate 2,5 s)
+          const leituraIris = eyeMidFromIris(resultado.pontos, resultado.larguraFrame, resultado.alturaFrame);
+          const calibrandoAntes = Boolean(estadoAtual.calibrandoIris);
+          if (leituraIris !== null) {
+            estimadorIris.registrar(resultado, poseBruta);
+            inicioCalibracaoIrisMs ??= fimInferencia;
+            if (!calibradoIris && (estimadorIris.pronto || fimInferencia - inicioCalibracaoIrisMs > CALIBRACAO_IRIS_MAX_MS)) {
+              calibradoIris = true;
+            }
+          } else if (inicioCalibracaoIrisMs !== null && fimInferencia - inicioCalibracaoIrisMs > CALIBRACAO_IRIS_MAX_MS) {
+            calibradoIris = true;
+          }
+          const calibrandoAgora = inicioCalibracaoIrisMs !== null && !calibradoIris && !estadoAtual.dpMm;
+          if (calibrandoAgora !== calibrandoAntes) {
+            estadoAtual.calibrandoIris = calibrandoAgora || undefined;
+            notificarMudanca();
+          }
+
           // Filtro temporal One Euro sem qualquer extrapolação
           const poseFiltrada = filtroPose.filtrar(poseBruta);
           presenter.push(poseFiltrada);
@@ -518,6 +551,10 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
     filtroPose.reset();
     presenter.reset();
+    estimadorIris.reiniciar();
+    inicioCalibracaoIrisMs = null;
+    calibradoIris = false;
+    estadoAtual.calibrandoIris = undefined;
     ultimoResultadoFace = null;
     if (typeof renderizador?.ocultarOculos === 'function') {
       renderizador.ocultarOculos(true);
@@ -588,7 +625,10 @@ export function criarProvador(opcoes: OpcoesProvador): Provador {
 
         const pose = montarPoseCabeca(resultado);
         if (pose) {
-          rend.aplicarPose(pose, resultado, tamanhoAtual);
+          const irisMm = eyeMidFromIris(resultado.pontos, resultado.larguraFrame, resultado.alturaFrame);
+          const eyeMid = estadoAtual.dpMm ?? blendEyeMid(irisMm);
+          const poseAjustada = aplicarEscalaPessoal(pose, eyeMid, 1.0);
+          rend.aplicarPose(poseAjustada, resultado, tamanhoAtual);
           rend.desenhar();
 
           // Cabelo na frente: a foto aparece logo e o cabelo entra assim que a mascara chega.

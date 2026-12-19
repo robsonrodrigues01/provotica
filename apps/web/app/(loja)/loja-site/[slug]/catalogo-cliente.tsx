@@ -13,6 +13,7 @@ import {
 } from '@/lib/catalogo-filtros';
 import { BotaoFavorito } from '../components/botao-favorito';
 import { PrecoProduto } from '../components/preco-produto';
+import { ehFotoTratada } from '@provotica/shared';
 import { SeloTresD } from '../components/selo-3d';
 import { registrarUmaVezPorAba } from '@/lib/rastreador';
 
@@ -451,7 +452,7 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
                       <img
                         src={prod.urlFotoFrente}
                         alt={`${prod.marca} ${prod.nome}`}
-                        className="cat-card-img"
+                        className={ehFotoTratada(prod.urlFotoFrente) ? 'cat-card-img foto-tratada' : 'cat-card-img'}
                         loading="lazy"
                         width={400}
                         height={300}

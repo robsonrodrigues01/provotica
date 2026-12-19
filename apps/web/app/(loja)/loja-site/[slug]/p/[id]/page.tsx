@@ -12,7 +12,6 @@ import { criarArmazenamento } from '@provotica/storage';
 import { BotaoFavorito } from '../../../components/botao-favorito';
 import { BotaoCompartilhar } from '../../../components/botao-compartilhar';
 import { PrecoProduto } from '../../../components/preco-produto';
-import { Visualizador3D } from './visualizador-3d';
 import { Galeria, type ItemFotoGaleria } from './galeria';
 import { BotaoQueroEste } from './botao-quero-este';
 import { VerEmVoce } from './ver-em-voce';
@@ -49,7 +48,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const { loja, produto } = dados;
   const titulo = `${produto.marca} ${produto.nome} | ${loja.nome}`;
-  const chamada = produto.glbChave ? 'Experimente em 3D e compre pelo WhatsApp.' : 'Fale com a loja pelo WhatsApp.';
+  const chamada = produto.glbChave ? 'Prove em você pela câmera e compre pelo WhatsApp.' : 'Fale com a loja pelo WhatsApp.';
   const descricao = produto.descricao
     ? produto.descricao.slice(0, 160)
     : `${produto.marca} ${produto.nome} na ${loja.nome}. ${chamada}`;
@@ -247,26 +246,13 @@ export default async function ProdutoPage({ params }: PageProps) {
           <span>Voltar ao catálogo</span>
         </a>
 
-        {/* Midia do produto: Visualizador 3D se houver GLB, ou Galeria de fotos */}
+        {/* Midia do produto */}
         <div className="prod-midia">
-          {urlGlb ? (
-            <>
-              <Visualizador3D src={urlGlb} alt={produto.nome} />
-              {fotosGaleria.length > 0 && (
-                <Galeria
-                  fotos={fotosGaleria}
-                  altModelo={produto.nome}
-                  produtoId={produto.id}
-                />
-              )}
-            </>
-          ) : (
-            <Galeria
-              fotos={fotosGaleria}
-              altModelo={produto.nome}
-              produtoId={produto.id}
-            />
-          )}
+          <Galeria
+            fotos={fotosGaleria}
+            altModelo={produto.nome}
+            produtoId={produto.id}
+          />
           {Boolean(precoCalculado.desconto && precoCalculado.desconto > 0) && (
             <span className="cat-selo cat-selo-desc">
               -{precoCalculado.desconto}%
