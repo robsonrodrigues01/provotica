@@ -23,8 +23,8 @@ export async function GET(
     );
   }
 
-  // 2. Bloqueia chaves fora do padrao lojas/<uuid>/...
-  const padraoValido = /^lojas\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/.+$/;
+  // 2. Bloqueia chaves fora do padrao lojas/<uuid>/... ou empresas/<uuid>/...
+  const padraoValido = /^(?:lojas|empresas)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/.+$/;
   if (!padraoValido.test(chave)) {
     return NextResponse.json(
       { erro: 'Chave fora do padrão permitido' },

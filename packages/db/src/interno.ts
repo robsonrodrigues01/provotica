@@ -173,7 +173,7 @@ function mapearMarca(row: MarcaRow): EmpresaMarca {
   };
 }
 
-async function registrarAuditoriaTx(
+export async function registrarAuditoriaTx(
   tx: Sql,
   operadorId: string,
   acao: string,
@@ -183,7 +183,7 @@ async function registrarAuditoriaTx(
 ): Promise<void> {
   await tx`
     INSERT INTO auditoria_interna (operador_id, acao, alvo_tipo, alvo_id, detalhes)
-    VALUES (${operadorId}, ${acao}, ${alvoTipo}, ${alvoId}, ${JSON.stringify(detalhes)}::jsonb)
+    VALUES (${operadorId}, ${acao}, ${alvoTipo}, ${alvoId}, ${tx.json(detalhes as never)})
   `;
 }
 

@@ -44,3 +44,8 @@ export function chavePertenceALoja(chave: string, lojaId: string): boolean {
 
   return true;
 }
+
+/** Arquivos de uma Empresa: empresas/<empresa_id>/<finalidade>/<uuid>.<ext> */
+export function chaveParaEmpresa(empresaId: string, finalidade: string, extensao: string): string {
+  return chaveParaLoja(empresaId, finalidade, extensao).replace(/^lojas\//, "empresas/");
+}

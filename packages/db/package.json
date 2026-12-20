@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@provotica/shared": "*",
     "postgres": "^3.4.9"
   },
   "devDependencies": {
