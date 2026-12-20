@@ -8,6 +8,7 @@ export interface UsuarioSessao {
   id: string;
   email: string;
   name: string;
+  emailVerified?: boolean;
 }
 
 export interface SessaoResultado {
@@ -19,11 +20,18 @@ export async function obterSessao(): Promise<SessaoResultado | null> {
     const { data: session } = await auth.getSession();
 
     if (session && session.user) {
+      const user = session.user as {
+        id: string;
+        email: string;
+        name: string;
+        emailVerified?: boolean;
+      };
       return {
         usuario: {
-          id: session.user.id,
-          email: session.user.email,
-          name: session.user.name,
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          emailVerified: Boolean(user.emailVerified),
         },
       };
     }
@@ -44,9 +52,9 @@ export async function obterSessao(): Promise<SessaoResultado | null> {
       if (token) {
         const sql = getSqlOwner();
         const rows = await sql<
-          { id: string; email: string; name: string }[]
+          { id: string; email: string; name: string; emailVerified?: boolean }[]
         >`
-          SELECT u.id, u.email, u.name
+          SELECT u.id, u.email, u.name, u."emailVerified"
           FROM neon_auth.session s
           JOIN neon_auth."user" u ON s."userId" = u.id
           WHERE s.token = ${token} AND s."expiresAt" > now()
@@ -58,6 +66,7 @@ export async function obterSessao(): Promise<SessaoResultado | null> {
               id: rows[0].id,
               email: rows[0].email,
               name: rows[0].name,
+              emailVerified: Boolean(rows[0].emailVerified),
             },
           };
         }

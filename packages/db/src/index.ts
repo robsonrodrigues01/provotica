@@ -108,3 +108,9 @@ export {
 export * from "./eventos";
 export { garantirBancoDeTeste, ENDPOINTS_PRODUCAO } from "./ambiente-teste";
 export * from "./cadastro-guiado";
+export {
+  obterOnboarding,
+  salvarOnboarding,
+  atualizarWhatsappLoja,
+  type EstadoOnboardingDb,
+} from "./onboarding";
