@@ -3,13 +3,15 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
+import { lojasDoUsuario } from '@provotica/db';
 import { obterDependenciasBilling } from '@/lib/billing';
 import { acessoDaAssinatura } from '@provotica/billing';
 import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { BotaoSair } from './botao-sair';
 import { BotaoCopiarUrl } from './botao-copiar-url';
 import { PainelAbas, PainelMenuMovel, PainelNav } from './painel-nav';
+import { SeletorLoja } from './seletor-loja';
 import { urlCatalogo } from '@provotica/shared';
 import './painel.css';
 import { varsFontes } from '../../_identidade/fontes';
@@ -29,7 +31,10 @@ function formatarDataHoraSP(data: Date | string | null): string {
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const [loja, todasLojas] = await Promise.all([
+    resolverLojaAtivaDoUsuario(sessao.usuario.id),
+    lojasDoUsuario(sessao.usuario.id),
+  ]);
 
   if (!loja) {
     redirect('/cadastro');
@@ -46,18 +51,21 @@ export default async function PainelLayout({ children }: { children: React.React
   // Gating de rotas do painel
   const naTelaContratar = pathname === '/painel/contratar' || pathname.startsWith('/painel/contratar');
   const naTelaPlano = pathname === '/painel/plano-e-cobranca' || pathname.startsWith('/painel/plano-e-cobranca');
+  const naTelaLojas = pathname === '/painel/lojas' || pathname.startsWith('/painel/lojas');
 
-  // Gating de rotas do painel: contratar e plano-e-cobranca nunca ficam inacessiveis
+  const naTelaOnboarding = pathname === '/painel/onboarding';
+
+  // Gating de rotas do painel: contratar, plano-e-cobranca e minhas lojas nunca ficam inacessiveis
   if (acesso === 'aguardando_pagamento') {
-    if (!naTelaContratar && !naTelaPlano) {
+    if (!naTelaContratar && !naTelaPlano && !naTelaLojas && !naTelaOnboarding) {
       redirect('/painel/contratar');
     }
   } else if (acesso === 'painel_bloqueado') {
-    if (!naTelaPlano && !naTelaContratar) {
+    if (!naTelaPlano && !naTelaContratar && !naTelaLojas) {
       redirect('/painel/plano-e-cobranca');
     }
   } else if (acesso === 'fora_do_ar') {
-    if (!naTelaPlano && !naTelaContratar) {
+    if (!naTelaPlano && !naTelaContratar && !naTelaLojas && !naTelaOnboarding) {
       if (assinatura?.status === 'aguardando_pagamento') {
         redirect('/painel/contratar');
       } else {
@@ -78,6 +86,10 @@ export default async function PainelLayout({ children }: { children: React.React
         <div className="pn-loja">
           <b>{loja.nome}</b>
           <span>{enderecoLoja}</span>
+          <SeletorLoja
+            lojas={todasLojas.map((l) => ({ id: l.id, nome: l.nome, slug: l.slug }))}
+            lojaAtivaId={loja.id}
+          />
         </div>
         <PainelNav mostrarCreditos={gerar3dHabilitado()} />
         <div className="pn-pe">

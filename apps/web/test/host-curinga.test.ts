@@ -45,7 +45,22 @@ describe('Roteamento curinga e previa Vercel (host-curinga)', () => {
     });
 
     it('nunca deve transformar slugs reservados em loja', () => {
-      const reservados = ['www', 'app', 'admin', 'api', 'painel', 'billing', 'loja', 'suporte', 'config'];
+      const reservados = [
+        'www',
+        'app',
+        'admin',
+        'api',
+        'painel',
+        'billing',
+        'loja',
+        'suporte',
+        'config',
+        'empresas',
+        'docs',
+        'console',
+        'embed',
+        'interno',
+      ];
       for (const slug of reservados) {
         const destino = resolverDestinoHost(`${slug}.provotica.com.br`);
         expect(destino.tipo).not.toBe('loja');
@@ -242,6 +257,41 @@ describe('Roteamento curinga e previa Vercel (host-curinga)', () => {
       const res = middleware(req);
       expect(res.headers.get('x-middleware-request-x-pathname')).toBe('/painel/contratar');
       expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+    });
+
+    it('permite acesso direto por path as novas superficies em *.vercel.app sem colisao com lojas', () => {
+      const caminhos = [
+        '/empresas',
+        '/empresas/precos',
+        '/docs',
+        '/docs/api',
+        '/console',
+        '/console/chaves',
+        '/embed',
+        '/embed/v1.js',
+        '/interno',
+        '/interno/fila',
+        '/api/v1/frames',
+      ];
+
+      for (const caminho of caminhos) {
+        const req = new NextRequest(`https://provotica.vercel.app${caminho}`, {
+          headers: { host: 'provotica.vercel.app' },
+        });
+        const res = middleware(req);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+        expect(res.headers.get('location')).toBeNull();
+      }
+
+      // Slugs reservados nao sao reescritos para /loja-site em /lojas/<slug>
+      for (const reservado of ['empresas', 'docs', 'console', 'embed', 'interno', 'api']) {
+        const req = new NextRequest(`https://provotica.vercel.app/lojas/${reservado}`, {
+          headers: { host: 'provotica.vercel.app' },
+        });
+        const res = middleware(req);
+        expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+      }
     });
 
     it('executa rewrite para loja em subdominio de producao', () => {

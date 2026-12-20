@@ -20,6 +20,17 @@ describe('PALAVRAS_RESERVADAS', () => {
     expect(ehPalavraReservada('ADMIN')).toBe(true);
     expect(ehPalavraReservada('otica-central')).toBe(false);
   });
+
+  it('deve bloquear os subdominios reservados das superficies da plataforma', () => {
+    const superficies = ['empresas', 'docs', 'console', 'embed', 'interno', 'api'];
+    for (const slug of superficies) {
+      expect(PALAVRAS_RESERVADAS).toContain(slug);
+      expect(ehPalavraReservada(slug)).toBe(true);
+      const res = validarSlug(slug);
+      expect(res.valido, `esperava '${slug}' bloqueado`).toBe(false);
+      expect(res.motivo, `esperava motivo 'reservado' para '${slug}'`).toBe('reservado');
+    }
+  });
 });
 
 describe('PALAVRAS_OFENSIVAS', () => {
@@ -247,9 +258,35 @@ describe('hostParaRota', () => {
     expect(hostParaRota('app.localhost:3000')).toEqual({ tipo: 'app' });
   });
 
-  it('deve tratar subdominios reservados como app', () => {
+  it('deve mapear subdominios das superficies dedicadas em producao e local', () => {
+    const casos = [
+      ['empresas', '/empresas'],
+      ['docs', '/docs'],
+      ['console', '/console'],
+      ['embed', '/embed'],
+      ['interno', '/interno'],
+      ['api', '/api/v1'],
+    ] as const;
+
+    for (const [subdominio, prefixo] of casos) {
+      expect(hostParaRota(`${subdominio}.provotica.com.br`)).toEqual({
+        tipo: subdominio,
+        prefixo,
+      });
+      expect(hostParaRota(`${subdominio}.provotica.com.br:443`)).toEqual({
+        tipo: subdominio,
+        prefixo,
+      });
+      expect(hostParaRota(`${subdominio}.localhost:3000`)).toEqual({
+        tipo: subdominio,
+        prefixo,
+      });
+    }
+  });
+
+  it('deve tratar outros subdominios reservados como app', () => {
     expect(hostParaRota('admin.provotica.com.br')).toEqual({ tipo: 'app' });
-    expect(hostParaRota('api.localhost:3000')).toEqual({ tipo: 'app' });
+    expect(hostParaRota('billing.localhost:3000')).toEqual({ tipo: 'app' });
   });
 
   it('deve retornar desconhecido para hosts invalidos ou vazios', () => {

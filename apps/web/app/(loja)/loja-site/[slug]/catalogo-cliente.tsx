@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import type { CatalogoPublicoComUrls, ProdutoComUrls } from '@/lib/catalogo-publico';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
+import type { CatalogoPublicoComUrls } from '@/lib/catalogo-publico';
 import { useFavoritos } from '@/lib/favoritos';
 import {
   rotuloPreco,
@@ -11,11 +12,33 @@ import {
   queryParaFiltros,
   type FiltrosCatalogo,
 } from '@/lib/catalogo-filtros';
+import {
+  filtrarArmacoesCom3D,
+  processarModoEmVoce,
+  revogarMiniaturas,
+  ErroModoEmVoce,
+  type ProgressoModoEmVoce,
+} from '@/lib/modo-em-voce';
 import { BotaoFavorito } from '../components/botao-favorito';
 import { PrecoProduto } from '../components/preco-produto';
 import { ehFotoTratada } from '@provotica/shared';
 import { SeloTresD } from '../components/selo-3d';
 import { registrarUmaVezPorAba } from '@/lib/rastreador';
+import type { ArmacaoItem } from '../provador/provador-tela-cheia';
+import {
+  BannerEntradaModoEmVoce,
+  BannerAtivoModoEmVoce,
+  ModalCapturaModoEmVoce,
+  ModalProcessandoModoEmVoce,
+} from './modo-em-voce';
+
+const ProvadorTelaCheia = dynamic(
+  () =>
+    import('../provador/provador-tela-cheia').then(
+      (m) => m.ProvadorTelaCheia
+    ),
+  { ssr: false }
+);
 
 interface CatalogoClienteProps {
   catalogo: CatalogoPublicoComUrls;
@@ -34,6 +57,155 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
   const [soFavoritos, setSoFavoritos] = useState(false);
   const [iniciado, setIniciado] = useState(false);
   const [painelAberto, setPainelAberto] = useState(false);
+
+  // Estado do Modo Em Você (100% local em memória)
+  const [modalCapturaAberto, setModalCapturaAberto] = useState(false);
+  const [processandoEmVoce, setProcessandoEmVoce] = useState(false);
+  const [progressoEmVoce, setProgressoEmVoce] = useState<ProgressoModoEmVoce | null>(null);
+  const [fotoProcessandoUrl, setFotoProcessandoUrl] = useState<string | null>(null);
+  const [erroEmVoce, setErroEmVoce] = useState<string | null>(null);
+  const [modoEmVoceAtivo, setModoEmVoceAtivo] = useState(false);
+  const [fotoAtivaUrl, setFotoAtivaUrl] = useState<string | null>(null);
+  const [miniaturasEmVoce, setMiniaturasEmVoce] = useState<Record<string, string>>({});
+  const [aplicadasEmVoce, setAplicadasEmVoce] = useState(0);
+  const [provadorArmacaoId, setProvadorArmacaoId] = useState<string | null>(null);
+
+  const abortEmVoceRef = useRef<AbortController | null>(null);
+  const urlsAtivasRef = useRef<string[]>([]);
+
+  const armacoesCom3D = useMemo(
+    () =>
+      filtrarArmacoesCom3D(
+        catalogo.produtos.map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          urlGlb: p.urlGlb,
+        }))
+      ),
+    [catalogo.produtos]
+  );
+
+  const armacoesProvador = useMemo<ArmacaoItem[]>(
+    () =>
+      catalogo.produtos
+        .filter((p): p is typeof p & { urlGlb: string } => Boolean(p.temGlb && p.urlGlb))
+        .map((p) => ({
+          id: p.id,
+          marca: p.marca,
+          nome: p.nome,
+          glbUrl: p.urlGlb,
+          fotoUrl: p.urlFotoFrente || undefined,
+        })),
+    [catalogo.produtos]
+  );
+
+  useEffect(() => {
+    return () => {
+      abortEmVoceRef.current?.abort();
+      revogarMiniaturas(urlsAtivasRef.current);
+      urlsAtivasRef.current = [];
+    };
+  }, []);
+
+  const abrirModalCaptura = useCallback(() => {
+    setErroEmVoce(null);
+    setModalCapturaAberto(true);
+  }, []);
+
+  const removerFotoEmVoce = useCallback(() => {
+    abortEmVoceRef.current?.abort();
+    abortEmVoceRef.current = null;
+    revogarMiniaturas(urlsAtivasRef.current);
+    urlsAtivasRef.current = [];
+    setModoEmVoceAtivo(false);
+    setFotoAtivaUrl(null);
+    setMiniaturasEmVoce({});
+    setAplicadasEmVoce(0);
+    setErroEmVoce(null);
+  }, []);
+
+  const cancelarProcessamentoEmVoce = useCallback(() => {
+    abortEmVoceRef.current?.abort();
+    abortEmVoceRef.current = null;
+    setProcessandoEmVoce(false);
+    setProgressoEmVoce(null);
+    setFotoProcessandoUrl((prev) => {
+      if (prev) revogarMiniaturas([prev]);
+      return null;
+    });
+  }, []);
+
+  const processarFotoEmVoce = useCallback(
+    async (arquivo: Blob) => {
+      setErroEmVoce(null);
+      setModalCapturaAberto(false);
+
+      abortEmVoceRef.current?.abort();
+      const controller = new AbortController();
+      abortEmVoceRef.current = controller;
+
+      const previaTemporaria = URL.createObjectURL(arquivo);
+      setFotoProcessandoUrl(previaTemporaria);
+      setProcessandoEmVoce(true);
+      setProgressoEmVoce({
+        processadas: 0,
+        total: armacoesCom3D.length,
+        percentual: 0,
+      });
+
+      try {
+        const resultado = await processarModoEmVoce({
+          foto: arquivo,
+          armacoes: catalogo.produtos.map((p) => ({
+            id: p.id,
+            nome: p.nome,
+            urlGlb: p.urlGlb,
+          })),
+          signal: controller.signal,
+          aoProgresso: (prog) => {
+            if (!controller.signal.aborted) {
+              setProgressoEmVoce(prog);
+            }
+          },
+        });
+
+        revogarMiniaturas([previaTemporaria]);
+        setFotoProcessandoUrl(null);
+        setProcessandoEmVoce(false);
+        setProgressoEmVoce(null);
+
+        if (resultado.cancelado || controller.signal.aborted) {
+          return;
+        }
+
+        // Revoga miniaturas da foto anterior (se era uma troca de foto)
+        revogarMiniaturas(urlsAtivasRef.current);
+        const novasUrls = [
+          ...(resultado.fotoPreviewUrl ? [resultado.fotoPreviewUrl] : []),
+          ...Object.values(resultado.miniaturas),
+        ];
+        urlsAtivasRef.current = novasUrls;
+
+        setFotoAtivaUrl(resultado.fotoPreviewUrl);
+        setMiniaturasEmVoce(resultado.miniaturas);
+        setAplicadasEmVoce(resultado.aplicadas);
+        setModoEmVoceAtivo(true);
+      } catch (err) {
+        revogarMiniaturas([previaTemporaria]);
+        setFotoProcessandoUrl(null);
+        setProcessandoEmVoce(false);
+        setProgressoEmVoce(null);
+
+        const msg =
+          err instanceof ErroModoEmVoce
+            ? err.message
+            : 'Não foi possível aplicar sua foto. Tente outra imagem de frente e com boa luz.';
+        setErroEmVoce(msg);
+        setModalCapturaAberto(true);
+      }
+    },
+    [armacoesCom3D.length, catalogo.produtos]
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth >= 768) {
@@ -202,6 +374,21 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
       >
         {`Catálogo de armações de ${catalogo.loja.nome}`}
       </h1>
+
+      {/* Banner do Modo Em Você */}
+      {modoEmVoceAtivo && fotoAtivaUrl ? (
+        <BannerAtivoModoEmVoce
+          fotoPreviewUrl={fotoAtivaUrl}
+          aplicadas={aplicadasEmVoce}
+          totalCatalogo={catalogo.produtos.length}
+          onTrocarFoto={abrirModalCaptura}
+          onRemoverFoto={removerFotoEmVoce}
+        />
+      ) : (
+        armacoesCom3D.length > 0 && (
+          <BannerEntradaModoEmVoce onAbrirModal={abrirModalCaptura} />
+        )
+      )}
       {/* Barra de busca */}
       <form
         className="cat-busca"
@@ -420,9 +607,13 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
 
       {/* Contagem de armacoes */}
       <div className="cat-contagem" aria-live="polite">
-        {produtosFiltrados.length === 1
-          ? '1 armação'
-          : `${produtosFiltrados.length} armações`}
+        {modoEmVoceAtivo
+          ? produtosFiltrados.length === 1
+            ? 'Exibindo 1 armação no seu rosto'
+            : `Exibindo ${produtosFiltrados.length} armações no seu rosto`
+          : produtosFiltrados.length === 1
+            ? '1 armação'
+            : `${produtosFiltrados.length} armações`}
       </div>
 
       {/* Grade de cartoes ou estado vazio de busca */}
@@ -440,6 +631,14 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
         <ul className="cat-grade">
           {produtosFiltrados.map((prod) => {
             const rotulo = rotuloPreco(prod, catalogo.config);
+            const miniaturaAplicada = modoEmVoceAtivo
+              ? miniaturasEmVoce[prod.id]
+              : undefined;
+            const imgSrc = miniaturaAplicada || prod.urlFotoFrente;
+            const imgAlt = miniaturaAplicada
+              ? `${prod.marca} ${prod.nome} no seu rosto`
+              : `${prod.marca} ${prod.nome}`;
+
             return (
               <li key={prod.id} className="cat-item">
                 <article className="cat-card">
@@ -450,15 +649,25 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
                       aria-label={`Ver detalhes de ${prod.marca} ${prod.nome}`}
                     >
                       <img
-                        src={prod.urlFotoFrente}
-                        alt={`${prod.marca} ${prod.nome}`}
-                        className={ehFotoTratada(prod.urlFotoFrente) ? 'cat-card-img foto-tratada' : 'cat-card-img'}
+                        src={imgSrc}
+                        alt={imgAlt}
+                        className={ehFotoTratada(imgSrc) ? "cat-card-img foto-tratada" : "cat-card-img"}
                         loading="lazy"
                         width={400}
                         height={300}
                       />
                     </a>
-                    {prod.temGlb && <SeloTresD />}
+                    {modoEmVoceAtivo ? (
+                      prod.temGlb ? (
+                        <span className="cat-selo cat-selo-3d">3D pronto</span>
+                      ) : (
+                        <span className="cat-selo cat-selo-so-fotos">
+                          Só fotos, sem prova
+                        </span>
+                      )
+                    ) : (
+                      prod.temGlb && <SeloTresD />
+                    )}
                     {Boolean(rotulo.desconto && rotulo.desconto > 0) && (
                       <span className="cat-selo cat-selo-desc">
                         -{rotulo.desconto}%
@@ -481,12 +690,55 @@ export function CatalogoCliente({ catalogo, prefixo }: CatalogoClienteProps) {
                       </a>
                     </h2>
                     <PrecoProduto preco={rotulo} />
+                    {modoEmVoceAtivo && (
+                      <div className="cat-card-acoes">
+                        <a
+                          href={`${prefixo}/p/${prod.id}`}
+                          className="cat-card-btn cat-card-btn-sec"
+                        >
+                          Ver detalhes
+                        </a>
+                        {prod.temGlb && prod.urlGlb && (
+                          <button
+                            type="button"
+                            className="cat-card-btn cat-card-btn-pri"
+                            onClick={() => setProvadorArmacaoId(prod.id)}
+                          >
+                            Provar
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {modalCapturaAberto && (
+        <ModalCapturaModoEmVoce
+          erro={erroEmVoce}
+          onSelecionarFoto={processarFotoEmVoce}
+          onFechar={() => setModalCapturaAberto(false)}
+        />
+      )}
+
+      {processandoEmVoce && progressoEmVoce && (
+        <ModalProcessandoModoEmVoce
+          fotoPreviewUrl={fotoProcessandoUrl}
+          progresso={progressoEmVoce}
+          onCancelar={cancelarProcessamentoEmVoce}
+        />
+      )}
+
+      {provadorArmacaoId && armacoesProvador.length > 0 && (
+        <ProvadorTelaCheia
+          armacoes={armacoesProvador}
+          armacaoInicialId={provadorArmacaoId}
+          aoFechar={() => setProvadorArmacaoId(null)}
+        />
       )}
     </main>
   );

@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario, obterProduto } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
+import { obterProduto } from '@provotica/db';
 import { obterArmazenamento, formatarProdutoDetalhes } from '@/lib/produtos-api';
 import { ProdutoForm } from '../../produto-form';
 import '../../../painel-paginas.css';
@@ -15,7 +16,7 @@ export default async function EditarProdutoPage({
 }: EditarProdutoPageProps) {
   const { id } = await params;
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
 
   if (!loja) {
     redirect('/painel');

@@ -1,6 +1,8 @@
 // @provotica/db: ponto de entrada do pacote
 export {
   withLoja,
+  withEmpresa,
+  withOperadorInterno,
   resolverLojaPorSlug,
   getSqlApp,
   getSqlOwner,
@@ -14,6 +16,8 @@ export {
   criarLoja,
   trocarSlug,
   lojaDoUsuario,
+  lojasDoUsuario,
+  lojaDoUsuarioPorId,
   type StatusSlug,
   type CriarLojaParams,
   type TrocarSlugParams,
@@ -106,3 +110,64 @@ export {
 export * from "./eventos";
 export { garantirBancoDeTeste, ENDPOINTS_PRODUCAO } from "./ambiente-teste";
 export * from "./cadastro-guiado";
+export {
+  registrarLeadEmpresa,
+  type NovoLeadEmpresa,
+  type LeadEmpresaRegistrado,
+} from "./leads-empresas";
+export {
+  PAPEL_EMPRESA_VALIDOS,
+  STATUS_EMPRESA_VALIDOS,
+  ehPapelEmpresaValido,
+  ehStatusEmpresaValido,
+  papelEmpresaTemPermissao,
+  type PapelEmpresa,
+  type StatusEmpresa,
+  type RecursoConsoleEmpresa,
+  type EmpresaMarca,
+  type EmpresaMembro,
+} from "./empresas";
+export {
+  obterOperadorInternoPorUsuario,
+  listarEmpresasInterno,
+  obterEmpresaInterno,
+  criarEmpresaInterno,
+  atualizarEmpresaInterno,
+  alterarStatusEmpresaInterno,
+  listarAuditoriaInterna,
+  type OperadorInterno,
+  type EmpresaResumoInterno,
+  type EmpresaDetalheInterno,
+  type CriarEmpresaInternoDados,
+  type AtualizarEmpresaInternoDados,
+  type AuditoriaInternaRegistro,
+} from "./interno";
+export {
+  criarJob3d,
+  obterJob3d,
+  criarJob3dComFranquia,
+  recusaDaConta,
+  renovarUsoMensalEmpresas,
+  listarArmacoesEmpresa,
+  obterModeloArmacao,
+  removerArmacaoEmpresa,
+  listarJobs3dParados,
+  iniciarJob3d,
+  concluirProducaoJob3d,
+  listarBibliotecaEmpresa,
+  obterFila3dInterno,
+  obterJob3dInterno,
+  revisarJob3d,
+  type Job3d,
+  type Job3dFila,
+  type KpisFila3d,
+  type FichaJob3d,
+  type FotoJob3d,
+} from "./jobs-3d";
+export {
+  obterOnboarding,
+  salvarOnboarding,
+  atualizarWhatsappLoja,
+} from "./onboarding";
+export * from "./api-empresa";
+export * from "./webhooks-empresa";

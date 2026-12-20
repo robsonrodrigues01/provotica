@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POSICOES_FOTO } from '@provotica/shared';
-import { MotorFalso, glbCaixa, type EntradaMotor } from '../src/index';
+import { MotorFalso, glbCaixa, marcarGlb, type EntradaMotor } from '../src/index';
 
 const png = Buffer.from('89504e470d0a1a0a', 'hex');
 const fotos = Object.fromEntries(POSICOES_FOTO.map((p) => [p, png])) as EntradaMotor['fotos'];
@@ -31,7 +31,36 @@ describe('glbCaixa', () => {
   });
 });
 
+describe('marcarGlb', () => {
+  it('acrescenta a marca na frente do modelo e mantem o GLB valido', () => {
+    const original = glbCaixa({ larguraMm: 140, alturaMm: 45, profundidadeMm: 140 });
+    const glb = marcarGlb(original);
+    expect(glb.readUInt32LE(8)).toBe(glb.length);
+    const fim = 20 + glb.readUInt32LE(12);
+    const json = JSON.parse(glb.subarray(20, fim).toString('utf8'));
+    expect(json.meshes.map((m: { name?: string }) => m.name)).toContain('marca-dagua');
+    expect(json.scenes[0].nodes).toHaveLength(2);
+    expect(json.buffers[0].byteLength).toBe(glb.readUInt32LE(fim));
+    const marca = json.accessors.at(-1);
+    const bloco = json.bufferViews.at(-1);
+    expect(bloco.byteLength).toBe(marca.count * 12);
+    expect(bloco.byteOffset + bloco.byteLength).toBe(json.buffers[0].byteLength);
+    expect(marca.min[2]).toBeGreaterThan(json.accessors[0].max[2]);
+  });
+});
+
 describe('MotorFalso', () => {
+  it('aceita os 3 angulos da API sem medidas, e recusa quando falta um deles', async () => {
+    const tres = { frente: png, lateral_esquerda: png, tres_quartos: png };
+    const ficha = { marca: null, modelo: 'ARM-0042', material: null, frenteMm: null, ponteMm: null, hasteMm: null };
+    const saida = await new MotorFalso().gerar({ fotos: tres, ficha });
+    expect(saida.descritor.descricao).not.toContain('null');
+    await expect(new MotorFalso().gerar({ fotos: { ...tres, lateral_esquerda: undefined }, ficha })).rejects.toMatchObject({
+      motivo: 'foto_ausente',
+      posicao: 'lateral_esquerda',
+    });
+  });
+
   it('devolve o GLB, as 5 fotos tratadas e a descricao da IA', async () => {
     const saida = await new MotorFalso().gerar(entrada);
     expect(saida.glb.subarray(0, 4).toString('ascii')).toBe('glTF');

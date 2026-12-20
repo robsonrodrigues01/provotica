@@ -11,3 +11,6 @@ export * from './qualidade-foto';
 export * from './redirecionamento';
 export * from './primeiros-passos';
 export * from './foto';
+export * from './job-3d';
+export * from './onboarding';
+export * from './api-empresa';

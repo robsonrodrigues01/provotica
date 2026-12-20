@@ -50,7 +50,8 @@ export function FormularioVerificar() {
         setCarregando(false);
         return;
       }
-      router.push('/painel');
+      // Destino fixo: nunca um endereço vindo da URL.
+      router.push(params.get('origem') === 'onboarding' ? '/painel/onboarding' : '/painel');
     } catch {
       setErro('Erro de conexão. Tente de novo em instantes.');
       setCarregando(false);

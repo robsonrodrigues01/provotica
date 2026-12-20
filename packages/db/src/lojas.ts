@@ -205,8 +205,8 @@ export async function trocarSlug(
 }
 
 /**
- * Retorna os dados da loja pertencente ao usuario informado.
- * Retorna null se o usuario ainda nao possui loja.
+ * Retorna os dados da primeira loja pertencente ao Lojista informado.
+ * Retorna null se o Lojista ainda nao possui loja.
  */
 export async function lojaDoUsuario(userId: string): Promise<LojaUsuario | null> {
   return reintentarConexao(async () => {
@@ -215,6 +215,47 @@ export async function lojaDoUsuario(userId: string): Promise<LojaUsuario | null>
       const rows = await sql<LojaUsuario[]>`
         SELECT id, slug, nome, plano, whatsapp
         FROM loja_do_usuario(${userId})
+      `;
+      if (rows.length === 0) return null;
+      return rows[0];
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/**
+ * Retorna todas as Lojas pertencentes ao Lojista informado em ordem de criacao.
+ */
+export async function lojasDoUsuario(userId: string): Promise<LojaUsuario[]> {
+  return reintentarConexao(async () => {
+    const sql = getSqlApp();
+    try {
+      const rows = await sql<LojaUsuario[]>`
+        SELECT id, slug, nome, plano, whatsapp
+        FROM lojas_do_usuario(${userId})
+      `;
+      return rows;
+    } catch (err) {
+      tratarErroPostgres(err);
+    }
+  });
+}
+
+/**
+ * Retorna uma Loja especifica somente se ela pertencer ao Lojista informado.
+ * Retorna null se a Loja nao existir ou pertencer a outro Lojista.
+ */
+export async function lojaDoUsuarioPorId(
+  userId: string,
+  lojaId: string,
+): Promise<LojaUsuario | null> {
+  return reintentarConexao(async () => {
+    const sql = getSqlApp();
+    try {
+      const rows = await sql<LojaUsuario[]>`
+        SELECT id, slug, nome, plano, whatsapp
+        FROM loja_do_usuario_por_id(${userId}, ${lojaId}::uuid)
       `;
       if (rows.length === 0) return null;
       return rows[0];

@@ -1,0 +1,114 @@
+.ce {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  min-height: 100vh;
+  background: #f6f6f1;
+  color: #191d30;
+  font: 16px/1.55 system-ui;
+}
+.ce > aside {
+  background: white;
+  border-right: 1px solid #ddd;
+  padding: 25px;
+}
+.ce > main {
+  padding: clamp(16px, 4vw, 64px);
+  overflow-wrap: anywhere;
+}
+.ce > aside strong,
+.ce a {
+  color: #0028dc;
+  text-decoration: none;
+}
+.ce > aside strong {
+  font-size: 22px;
+  letter-spacing: -1px;
+}
+.ce a:hover {
+  text-decoration: underline;
+}
+.ce nav {
+  margin-top: 25px;
+  display: grid;
+  gap: 6px;
+}
+.ce nav a {
+  color: inherit;
+}
+.ce small {
+  color: #55596d;
+  letter-spacing: 0.09em;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.ce form,
+.ce .linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+}
+.ce :is(button, select, input) {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid #ccd0de;
+  background: white;
+  padding: 8px 12px;
+  max-width: 100%;
+  color: inherit;
+}
+.ce button {
+  background: #0028ed;
+  color: white;
+  cursor: pointer;
+  border: none;
+}
+.ce button:disabled {
+  opacity: 0.5;
+}
+.ce h1 {
+  font-size: clamp(28px, 4vw, 46px);
+  letter-spacing: -0.04em;
+  margin: 0.45em 0;
+}
+.ce h2 {
+  font-size: 22px;
+  margin: 1em 0 0.5em;
+}
+.ce .bloco {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 16px 0;
+  overflow: auto;
+  border: 1px solid #e1e2e7;
+}
+.ce table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.ce :is(td, th) {
+  padding: 12px 8px;
+  border-bottom: 1px solid #eee;
+}
+.ce progress {
+  accent-color: #0028ed;
+  max-width: 100%;
+}
+@media (max-width: 740px) {
+  .ce {
+    display: block;
+  }
+  .ce nav {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    align-items: center;
+  }
+  .ce > aside {
+    padding: 16px;
+  }
+}

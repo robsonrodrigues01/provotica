@@ -34,7 +34,8 @@ Todas as variáveis devem ser cadastradas no painel da Vercel em:
 | `BILLING_PERMITIR_PRODUCAO` | Trava de segurança que autoriza o envio de cobranças reais para o AbacatePay. | Digitar literalmente o texto `sim`. | Sim | `sim` |
 | `ABACATEPAY_WEBHOOK_SECRET` | Segredo compartilhado enviado na URL do webhook para validar que as notificações vieram do AbacatePay. | Gerar uma chave de texto alfanumérica segura e cadastrar no AbacatePay. | Sim | `segredo_webhook_abacate_prod_882244` |
 | `ABACATEPAY_BASE_URL` | Endereço base da API v2 do AbacatePay. | Documentação oficial: `https://api.abacatepay.com/v2`. | Sim | `https://api.abacatepay.com/v2` |
-| `CRON_SECRET` | Senha de proteção da rota de rotina diária de cobrança `/api/cron/billing`. | Gerar uma chave alfanumérica segura de pelo menos 32 caracteres. | Sim | `cron_segredo_provotica_rotina_diaria_99` |
+| `CRON_SECRET` | Senha de proteção das rotas de rotina `/api/cron/billing` e `/api/cron/empresas`. | Gerar uma chave alfanumérica segura de pelo menos 32 caracteres. | Sim | `cron_segredo_provotica_rotina_diaria_99` |
+| `WEBHOOK_SIGNING_KEY` | Chave mestra que gera os segredos `whsec_` dos webhooks das Empresas. Trocar o valor invalida o segredo de todos os endpoints já cadastrados. | Gerar uma chave aleatória de 32 bytes (`openssl rand -hex 32`). | Para a API das Empresas | `chave_mestra_webhooks_exemplo` |
 | `RESEND_API_KEY` | Chave de envio de e-mails transacionais (avisos de vencimento, bloqueio e links de cobrança). | Painel do Resend (resend.com) > Menu "API Keys" > Botão "Create API Key" com permissão de envio. | Sim | `re_123456789_abcdefghijklmnopqrstuvwxyz` |
 | `EMAIL_FROM` | Nome e endereço de e-mail remetente que aparece para os donos de óticas. | Domínio validado no Resend (ex.: provotica.com.br). | Sim | `Provótica <avisos@provotica.com.br>` |
 | `CONTATO_EMAIL_DESTINO` | Caixa interna que recebe as mensagens de `/contato`. Sem esse valor, `EMAIL_FROM` verificado e a chave do Resend, o formulário fica desativado. Os limites por IP e por serviço são locais à instância; configure proteção ou cota global antes de abrir para grande volume. | Defina o e-mail de vendas aprovado na Vercel. Não publique chaves ou endereços de clientes. | Para ativar contato | `vendas@exemplo.com.br` |
@@ -136,6 +137,10 @@ Como funciona na Vercel:
        {
          "path": "/api/cron/billing",
          "schedule": "0 11 * * *"
+       },
+       {
+         "path": "/api/cron/empresas",
+         "schedule": "30 11 * * *"
        }
      ]
    }
@@ -146,6 +151,15 @@ Como funciona na Vercel:
 5. Onde conferir na Vercel:
    - No painel do projeto na Vercel, clique na aba "Cron Jobs".
    - Você verá a rota `/api/cron/billing` listada com a próxima execução programada.
+
+### A rotina das Empresas precisa rodar a cada minuto
+
+`/api/cron/empresas` retoma Jobs 3D parados, reenvia os webhooks que falharam (esperas de 1, 5, 25 e 125 minutos) e zera o uso mensal das contas. O `vercel.json` agenda essa rota uma vez por dia porque o plano Hobby da Vercel recusa o deploy com agenda mais frequente. Antes de abrir a API para Empresas, escolha uma opção:
+
+- Plano Pro: troque o `schedule` da rota para `* * * * *`.
+- Plano Hobby: use um agendador externo que chame `GET https://app.provotica.com.br/api/cron/empresas` a cada minuto com o cabeçalho `Authorization: Bearer <CRON_SECRET>`.
+
+Sem isso, o primeiro envio de cada webhook continua imediato, mas uma nova tentativa só sai na próxima atividade da mesma conta ou na rotina diária.
 
 ---
 
@@ -315,3 +329,11 @@ Passo a passo:
 8. O iOS exibirá o diálogo nativo: "Deseja permitir que provotica-git-teste.vercel.app use sua câmera?". Toque em "Permitir".
 9. Aponte a câmera para o rosto e teste o provador virtual em tempo real no iPhone.
 10. Proteção de produção: Esse parâmetro só funciona quando `VERCEL_ENV=preview` e `PREVIEW_LOJA_PARAM=1`. Em produção real (`VERCEL_ENV=production`), o parâmetro é completamente ignorado para garantir a integridade dos subdomínios.
+
+### Console da empresa e provador incorporado
+
+- Aplique as migrações 020, 022, 023 e 024 em ordem antes da atualização. A 022 adiciona o vínculo de marca às chaves e aos domínios. A 023 guarda a aparência do botão.
+- Aponte `console.provotica.com.br` e `embed.provotica.com.br` para a aplicação web. Confirme o login no console e configure `APP_URL_BASE`, `RESEND_API_KEY` e `EMAIL_FROM` para convites.
+- No ambiente de teste, cadastre o domínio da loja, publique o TXT indicado e verifique o domínio. Use o trecho da tela Embed com uma chave publicável da mesma marca e ambiente. Nunca inclua chaves secretas no site.
+- Valide o provador por HTTPS em um dispositivo com câmera antes de ativar produção. O evento de compra mede o clique no botão. Use os registros de pagamento para confirmar vendas.
+- A tela de faturamento exibe os documentos registrados em `empresa_faturas`. O cron ou o primeiro uso do mês fecha o consumo de produção com os preços cadastrados no fechamento. Preços ausentes deixam a fatura pendente para revisão. Não há débito automático.

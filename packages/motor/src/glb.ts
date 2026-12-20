@@ -60,6 +60,10 @@ export function glbCaixa({ larguraMm, alturaMm, profundidadeMm }: MedidasCaixa):
     buffers: [{ byteLength: binario.length }],
   };
 
+  return montarGlb(json, binario);
+}
+
+function montarGlb(json: unknown, binario: Buffer): Buffer {
   const chunkJson = preencher(Buffer.from(JSON.stringify(json), 'utf8'), 0x20);
   const chunkBin = preencher(binario, 0);
   const total = 12 + 8 + chunkJson.length + 8 + chunkBin.length;
@@ -77,4 +81,82 @@ export function glbCaixa({ larguraMm, alturaMm, profundidadeMm }: MedidasCaixa):
   cabBin.write('BIN\0', 4, 'ascii');
 
   return Buffer.concat([cabecalho, cabJson, chunkJson, cabBin, chunkBin]);
+}
+
+// "TESTE" em pontos 5x7, uma linha de texto por fileira.
+const LETRA = {
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+};
+const TEXTO = ['T', 'E', 'S', 'T', 'E'] as const;
+
+/**
+ * Marca d'agua do sandbox: escreve "TESTE" na frente do modelo, como geometria, sem tocar no resto do GLB.
+ * shortcut: usa a caixa das malhas sem aplicar a transformacao dos nos; ajustar se o motor real gerar nos com escala.
+ */
+export function marcarGlb(glb: Buffer): Buffer {
+  const fimJson = 20 + glb.readUInt32LE(12);
+  const json = JSON.parse(glb.subarray(20, fimJson).toString('utf8'));
+  if (glb.toString('ascii', 0, 4) !== 'glTF' || glb.readUInt32LE(fimJson + 4) !== 0x004e4942 || json.buffers[0].uri) {
+    throw new Error('glb_sem_bloco_binario');
+  }
+  const binario = preencher(glb.subarray(fimJson + 8, fimJson + 8 + glb.readUInt32LE(fimJson)), 0);
+
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const malha of json.meshes) {
+    for (const { attributes } of malha.primitives) {
+      const a = json.accessors[attributes.POSITION];
+      for (let i = 0; i < 3; i++) {
+        min[i] = Math.min(min[i], a.min[i]);
+        max[i] = Math.max(max[i], a.max[i]);
+      }
+    }
+  }
+
+  const colunas = TEXTO.length * 6 - 1;
+  const ponto = (max[0] - min[0]) / colunas;
+  const topo = (min[1] + max[1]) / 2 + 3.5 * ponto;
+  const z = max[2] + ponto;
+  const vertices: number[] = [];
+  TEXTO.forEach((letra, n) =>
+    LETRA[letra].forEach((linha, l) =>
+      [...linha].forEach((bit, c) => {
+        if (bit === '0') return;
+        const x0 = min[0] + (n * 6 + c) * ponto;
+        const y1 = topo - l * ponto;
+        const [x1, y0] = [x0 + ponto, y1 - ponto];
+        vertices.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z);
+      }),
+    ),
+  );
+  const marca = Buffer.from(new Float32Array(vertices).buffer);
+  // min/max precisam ser os valores gravados em float32.
+  const eixo = (i: number) => Array.from(new Float32Array(vertices.filter((_, k) => k % 3 === i)));
+  const eixos = [eixo(0), eixo(1), eixo(2)];
+
+  (json.materials ??= []).push({
+    name: 'marca-dagua',
+    doubleSided: true,
+    emissiveFactor: [0.9, 0, 0.2],
+    pbrMetallicRoughness: { baseColorFactor: [0.9, 0, 0.2, 1], metallicFactor: 0, roughnessFactor: 1 },
+  });
+  json.bufferViews.push({ buffer: 0, byteOffset: binario.length, byteLength: marca.length, target: 34962 });
+  json.accessors.push({
+    bufferView: json.bufferViews.length - 1,
+    componentType: 5126,
+    count: vertices.length / 3,
+    type: 'VEC3',
+    min: eixos.map((v) => Math.min(...v)),
+    max: eixos.map((v) => Math.max(...v)),
+  });
+  json.meshes.push({
+    name: 'marca-dagua',
+    primitives: [{ attributes: { POSITION: json.accessors.length - 1 }, material: json.materials.length - 1 }],
+  });
+  json.nodes.push({ name: 'marca-dagua', mesh: json.meshes.length - 1 });
+  json.scenes[json.scene ?? 0].nodes.push(json.nodes.length - 1);
+  json.buffers[0].byteLength = binario.length + marca.length;
+  return montarGlb(json, Buffer.concat([binario, marca]));
 }

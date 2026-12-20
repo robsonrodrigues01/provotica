@@ -1,0 +1,139 @@
+.lj-card-atual {
+  border: 2px solid var(--action);
+}
+
+.lj-card-adicionar {
+  border: 2px dashed var(--control-border);
+  background: transparent;
+  align-content: center;
+  justify-items: start;
+}
+
+.lj-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.lj-stat {
+  display: grid;
+  gap: 2px;
+}
+
+.lj-stat strong {
+  font: italic 900 32px/36px var(--ff-d);
+  color: var(--text);
+}
+
+.lj-stat span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.lj-selo-lima {
+  background: #D8FB26;
+  color: #06113D;
+}
+
+.lj-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.lj-banner-texto {
+  flex: 1 1 320px;
+  display: grid;
+  gap: 8px;
+}
+
+.lj-banner-valores {
+  flex: 0 1 300px;
+  display: grid;
+  gap: 8px;
+}
+
+.lj-banner-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lj-form {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+}
+
+.lj-campo {
+  display: grid;
+  gap: 6px;
+}
+
+.lj-campo label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.lj-campo input {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--control-border);
+  border-radius: 10px;
+  font-size: 15px;
+  background: #fff;
+  color: var(--text);
+}
+
+.lj-slug-grupo {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--control-border);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.lj-slug-grupo input {
+  border: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lj-slug-sufixo {
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--surface-subtle);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lj-erro {
+  color: #B42338;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lj-ok {
+  color: #0B5B2E;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pn-seletor-loja {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid #3A4A8C;
+  background: #0D1C59;
+  color: #FBFAF4;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
