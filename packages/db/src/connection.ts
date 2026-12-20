@@ -152,6 +152,41 @@ export async function withLoja<T>(
 }
 
 /**
+ * Executa callback dentro de uma transacao com app.empresa_id configurado.
+ * Espelha withLoja para o ecossistema B2B, garantindo isolamento RLS por Empresa.
+ * Repete a transacao do zero caso ocorra falha de conexao.
+ */
+export async function withEmpresa<T>(
+  empresaId: string,
+  callback: (sql: Sql) => Promise<T>,
+): Promise<T> {
+  return reintentarConexao(async () => {
+    const sql = getSqlApp();
+    return sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.empresa_id', ${empresaId}, true)`;
+      return callback(tx as unknown as Sql);
+    }) as Promise<T>;
+  });
+}
+
+/**
+ * Contexto dedicado cross-tenant exclusivo para Operador interno ja validado.
+ * Nunca relaxa RLS de withLoja/withEmpresa e registra app.operador_interno_id na transacao.
+ */
+export async function withOperadorInterno<T>(
+  operadorId: string,
+  callback: (sql: Sql) => Promise<T>,
+): Promise<T> {
+  return reintentarConexao(async () => {
+    const sql = getSqlOwner();
+    return sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.operador_interno_id', ${operadorId}, true)`;
+      return callback(tx as unknown as Sql);
+    }) as Promise<T>;
+  });
+}
+
+/**
  * Resolve loja pelo slug usando funcao SECURITY DEFINER.
  * Nao depende de app.loja_id (usada pelo middleware antes de saber a loja).
  * Repete a consulta caso ocorra falha de conexao.
