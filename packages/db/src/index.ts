@@ -1,6 +1,8 @@
 // @provotica/db: ponto de entrada do pacote
 export {
   withLoja,
+  withEmpresa,
+  withOperadorInterno,
   resolverLojaPorSlug,
   getSqlApp,
   getSqlOwner,
@@ -14,6 +16,8 @@ export {
   criarLoja,
   trocarSlug,
   lojaDoUsuario,
+  lojasDoUsuario,
+  lojaDoUsuarioPorId,
   type StatusSlug,
   type CriarLojaParams,
   type TrocarSlugParams,
@@ -111,3 +115,30 @@ export {
   type NovoLeadEmpresa,
   type LeadEmpresaRegistrado,
 } from "./leads-empresas";
+export {
+  PAPEL_EMPRESA_VALIDOS,
+  STATUS_EMPRESA_VALIDOS,
+  ehPapelEmpresaValido,
+  ehStatusEmpresaValido,
+  papelEmpresaTemPermissao,
+  type PapelEmpresa,
+  type StatusEmpresa,
+  type RecursoConsoleEmpresa,
+  type EmpresaMarca,
+  type EmpresaMembro,
+} from "./empresas";
+export {
+  obterOperadorInternoPorUsuario,
+  listarEmpresasInterno,
+  obterEmpresaInterno,
+  criarEmpresaInterno,
+  atualizarEmpresaInterno,
+  alterarStatusEmpresaInterno,
+  listarAuditoriaInterna,
+  type OperadorInterno,
+  type EmpresaResumoInterno,
+  type EmpresaDetalheInterno,
+  type CriarEmpresaInternoDados,
+  type AtualizarEmpresaInternoDados,
+  type AuditoriaInternaRegistro,
+} from "./interno";

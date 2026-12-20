@@ -1,0 +1,311 @@
+/* Area restrita interna — Equipe Provotica (espelha Int-Contas.html e identidade visual do painel) */
+.int-casca {
+  display: flex;
+  min-height: 100vh;
+  background: #FBFAF4;
+  color-scheme: light;
+  color: #06113D;
+  --background: #FBFAF4;
+  --surface: #FFFFFF;
+  --surface-subtle: #EEF1FF;
+  --text: #06113D;
+  --muted: #566087;
+  --border: #D5DAF2;
+  --control-border: #7480BA;
+  --action: #0028FD;
+  --on-action: #FBFAF4;
+  --focus: #0028FD;
+}
+
+.int-lado {
+  flex: 0 0 260px;
+  background: #06113D;
+  color: #FBFAF4;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.int-logo {
+  display: block;
+  margin: 0 0 12px 10px;
+}
+
+.int-logo img {
+  height: 26px;
+  width: auto;
+  display: block;
+}
+
+.int-badge-area {
+  margin: 0 0 16px 10px;
+}
+
+.int-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  color: #C9D0F5;
+  text-decoration: none;
+}
+
+.int-nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+  opacity: 1;
+}
+
+.int-nav-item.on {
+  background: #0028FD;
+  color: #FFFFFF;
+}
+
+.int-nav-item svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.int-pe {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #22338C;
+  font-size: 13px;
+  color: #C9D0F5;
+  line-height: 1.4;
+}
+
+.int-pe strong {
+  display: block;
+  color: #FFFFFF;
+  font-size: 14px;
+}
+
+.int-main {
+  flex: 1;
+  min-width: 0;
+  padding: 32px 28px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1200px;
+}
+
+.int-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.int-topo h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.int-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.int-busca {
+  flex: 1 1 260px;
+  max-width: 340px;
+}
+
+.int-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: #EEF1FF;
+  padding: 4px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+
+.int-tab {
+  border: none;
+  background: transparent;
+  color: #566087;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.int-tab.on {
+  background: #FFFFFF;
+  color: #06113D;
+  box-shadow: 0 1px 3px rgba(6, 17, 61, 0.08);
+}
+
+.int-card {
+  background: #FFFFFF;
+  border: 1px solid #D5DAF2;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.int-card-tabela {
+  padding: 8px;
+  overflow-x: auto;
+}
+
+.int-tabela {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.int-tabela th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #566087;
+  padding: 12px 14px;
+  border-bottom: 1px solid #D5DAF2;
+}
+
+.int-tabela td {
+  padding: 14px;
+  border-bottom: 1px solid #EEF1FF;
+  vertical-align: middle;
+}
+
+.int-tabela tbody tr {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.int-tabela tbody tr:hover {
+  background: #F6F7FF;
+}
+
+.int-tabela tbody tr.selecionada {
+  background: #EEF1FF;
+}
+
+.int-sub {
+  font-size: 12px;
+  color: #566087;
+  margin-top: 2px;
+}
+
+.int-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.int-pill-ok {
+  background: #E8F5EE;
+  color: #176843;
+}
+
+.int-pill-warn {
+  background: #FFF4DC;
+  color: #855600;
+}
+
+.int-pill-bad {
+  background: #FDECEF;
+  color: #B42338;
+}
+
+.int-pill-line {
+  background: #F6F7FF;
+  color: #06113D;
+  border: 1px solid #D5DAF2;
+}
+
+.int-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.int-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.int-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.int-campo label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #06113D;
+}
+
+.int-acoes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.int-marcas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.int-marca-linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .int-casca {
+    flex-direction: column;
+  }
+
+  .int-lado {
+    position: static;
+    height: auto;
+    flex: none;
+  }
+
+  .int-main {
+    padding: 20px 16px 48px;
+  }
+
+  .int-grid-3,
+  .int-grid-2,
+  .int-marca-linha {
+    grid-template-columns: 1fr;
+  }
+}

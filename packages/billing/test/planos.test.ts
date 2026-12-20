@@ -6,6 +6,7 @@ import {
   LISTA_PACKS_CREDITOS,
   limiteArmacoes,
   precoAssinatura,
+  resumoCobrancaConsolidada,
 } from "../src/planos";
 
 describe("Planos e Faturamento (@provotica/billing)", () => {
@@ -63,5 +64,58 @@ describe("Planos e Faturamento (@provotica/billing)", () => {
   it("deve lancar erro para plano desconhecido", () => {
     expect(() => limiteArmacoes("invalido")).toThrowError(/desconhecido/);
     expect(() => limiteArmacoes("")).toThrowError(/desconhecido/);
+  });
+
+  describe("resumoCobrancaConsolidada (multi-loja com 10% de desconto)", () => {
+    it("nao aplica desconto quando o Lojista tem apenas 1 Loja ativa", () => {
+      const resumo = resumoCobrancaConsolidada({ planoId: "vitrine", lojasAtivas: 1 });
+      expect(resumo).toEqual({
+        planoId: "vitrine",
+        lojasAtivas: 1,
+        descontoAplicado: false,
+        percentualDesconto: 0,
+        precoUnitarioSemDescontoCentavos: 12990,
+        precoUnitarioComDescontoCentavos: 12990,
+        totalSemDescontoCentavos: 12990,
+        totalCentavos: 12990,
+        economiaCentavos: 0,
+        simulacaoDuasLojasMensalCentavos: 23382,
+        simulacaoDuasLojasAnualCentavos: 233820,
+      });
+    });
+
+    it("aplica 10% de desconto em todas as Lojas a partir da 2a unidade (mensal)", () => {
+      const duas = resumoCobrancaConsolidada({ planoId: "vitrine", lojasAtivas: 2 });
+      expect(duas.descontoAplicado).toBe(true);
+      expect(duas.percentualDesconto).toBe(10);
+      expect(duas.precoUnitarioSemDescontoCentavos).toBe(12990);
+      expect(duas.precoUnitarioComDescontoCentavos).toBe(11691);
+      expect(duas.totalSemDescontoCentavos).toBe(25980);
+      expect(duas.totalCentavos).toBe(23382);
+      expect(duas.economiaCentavos).toBe(2598);
+
+      const tres = resumoCobrancaConsolidada({ planoId: "vitrine", lojasAtivas: 3 });
+      expect(tres.descontoAplicado).toBe(true);
+      expect(tres.totalSemDescontoCentavos).toBe(38970);
+      expect(tres.totalCentavos).toBe(35073);
+      expect(tres.economiaCentavos).toBe(3897);
+    });
+
+    it("aplica 10% de desconto em todas as Lojas a partir da 2a unidade (anual)", () => {
+      const duasAnual = resumoCobrancaConsolidada({ planoId: "vitrine_anual", lojasAtivas: 2 });
+      expect(duasAnual.descontoAplicado).toBe(true);
+      expect(duasAnual.percentualDesconto).toBe(10);
+      expect(duasAnual.precoUnitarioSemDescontoCentavos).toBe(129900);
+      expect(duasAnual.precoUnitarioComDescontoCentavos).toBe(116910);
+      expect(duasAnual.totalSemDescontoCentavos).toBe(259800);
+      expect(duasAnual.totalCentavos).toBe(233820);
+      expect(duasAnual.economiaCentavos).toBe(25980);
+    });
+
+    it("rejeita quantidade invalida de Lojas ou plano desconhecido", () => {
+      expect(() => resumoCobrancaConsolidada({ planoId: "vitrine", lojasAtivas: 0 })).toThrow();
+      expect(() => resumoCobrancaConsolidada({ planoId: "vitrine", lojasAtivas: -1 })).toThrow();
+      expect(() => resumoCobrancaConsolidada({ planoId: "invalido", lojasAtivas: 2 })).toThrow();
+    });
   });
 });

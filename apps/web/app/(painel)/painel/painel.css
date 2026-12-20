@@ -6,6 +6,7 @@
 .pn-loja{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.06)}
 .pn-loja b{display:block;font-size:15px;line-height:20px;color:#FBFAF4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn-loja span{display:block;font-size:12px;line-height:18px;color:#C9D0F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-seletor-loja{margin-top:8px;width:100%;min-height:36px;padding:4px 8px;border-radius:8px;border:1px solid #3A4A8C;background:#0D1C59;color:#FBFAF4;font-size:13px;font-weight:600;cursor:pointer}
 .pn-grupo{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8E9AD6;margin:18px 0 6px 14px;font-weight:700}
 .pn-item{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:15px;color:#C9D0F5;text-decoration:none}
 .pn-item:hover{background:rgba(255,255,255,.06);color:#fff;opacity:1}

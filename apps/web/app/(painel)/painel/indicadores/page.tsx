@@ -1,7 +1,7 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
 import { obterAcessoDaLoja, limiteArmacoes, PLANOS, type PlanoId } from '@/lib/billing';
 import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { IndicadoresCliente } from './indicadores-cliente';
@@ -21,7 +21,7 @@ interface PageProps {
 
 export default async function IndicadoresPage({ searchParams }: PageProps) {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
 
   if (!loja) {
     redirect('/cadastro');

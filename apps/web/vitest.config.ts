@@ -12,7 +12,7 @@ export default defineConfig({
   },
   test: {
     // Sobe UM servidor Next de teste para a rodada inteira (o Next nao aceita dois next dev na mesma pasta).
-    globalSetup: ['./test/global-setup.ts'],
+    globalSetup: process.env.VITEST_SEM_SERVIDOR === '1' ? [] : ['./test/global-setup.ts'],
     // Executa suites sequencialmente para evitar concorrencia no servidor e rate-limit de auth
     fileParallelism: false,
     testTimeout: 90000,
