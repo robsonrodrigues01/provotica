@@ -3,15 +3,17 @@ import { useState } from 'react';
 import type { Estilo } from '@/lib/embed-config';
 
 export default function Editor({
+  scriptUrl,
   inicial,
   ambiente,
 }: {
+  scriptUrl: string;
   inicial: Estilo;
   ambiente: string;
 }) {
   const [cfg, set] = useState(inicial);
   const [msg, say] = useState('');
-  const snippet = `<script src="https://embed.provotica.com.br/v1.js" data-key="pk_${ambiente}_SUA_CHAVE" data-sku="SEU_SKU" data-lang="${cfg.idioma}"></script>`;
+  const snippet = `<script src="${scriptUrl}" data-key="pk_${ambiente}_SUA_CHAVE" data-sku="SEU_SKU" data-lang="${cfg.idioma}"></script>`;
   return (
     <>
       <p>Personalize o botão para todos os domínios e ambientes da empresa.</p>
