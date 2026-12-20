@@ -14,6 +14,8 @@ export {
   criarLoja,
   trocarSlug,
   lojaDoUsuario,
+  lojasDoUsuario,
+  lojaDoUsuarioPorId,
   type StatusSlug,
   type CriarLojaParams,
   type TrocarSlugParams,

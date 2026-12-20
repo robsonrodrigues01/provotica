@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { obterSessao } from '@/lib/sessao';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
 import { validarSlug } from '@provotica/shared';
-import { lojaDoUsuario, trocarSlug, slugStatus } from '@provotica/db';
+import { trocarSlug, slugStatus } from '@provotica/db';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,8 +15,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. Busca a loja do usuario autenticado (nunca confia no corpo da requisicao)
-    const loja = await lojaDoUsuario(sessao.usuario.id);
+    // 2. Busca a loja ativa do lojista autenticado (nunca confia no corpo da requisicao)
+    const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
     if (!loja) {
       return NextResponse.json(
         { erro: 'Usuário não possui ótica cadastrada' },

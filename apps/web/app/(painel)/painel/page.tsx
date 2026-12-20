@@ -2,7 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { indicadoresDaLoja, lojaDoUsuario, listarProdutos, listarCadastros } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
+import { indicadoresDaLoja, listarProdutos, listarCadastros } from '@provotica/db';
 import { primeirosPassos, urlCatalogo } from '@provotica/shared';
 import { obterAcessoDaLoja } from '@/lib/billing';
 import { gerar3dHabilitado } from '@/lib/gerar-3d';
@@ -14,7 +15,7 @@ import './painel-paginas.css';
 
 export default async function PainelPage() {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
   if (!loja) redirect('/cadastro');
 
   const [produtos, cadastros, { acesso }, indicadores] = await Promise.all([

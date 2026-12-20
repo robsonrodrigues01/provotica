@@ -2,7 +2,8 @@ import React from 'react';
 import { redirect } from 'next/navigation';
 import { urlCatalogo } from '@provotica/shared';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario, obterConfiguracoes } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
+import { obterConfiguracoes } from '@provotica/db';
 import { criarArmazenamento } from '@provotica/storage';
 import { ConfiguracoesForm } from './configuracoes-form';
 import '../painel-paginas.css';
@@ -10,7 +11,7 @@ import './configuracoes.css';
 
 export default async function ConfiguracoesPage() {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
 
   if (!loja) redirect('/cadastro');
 

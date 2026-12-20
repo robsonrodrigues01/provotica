@@ -21,6 +21,9 @@ const ICONES: Record<string, React.ReactNode> = {
       <path d="M2 10h20" />
     </>
   ),
+  lojas: (
+    <path d="M3 9l1.5-5h15L21 9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M5 21V12M19 21V12M3 21h18" />
+  ),
   endereco: <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />,
   configuracoes: (
     <>
@@ -47,6 +50,7 @@ const LOJA: ItemNav[] = [
 
 const CONTA: ItemNav[] = [
   { chave: 'plano', rotulo: 'Plano e cobrança', curto: 'Conta', href: '/painel/plano-e-cobranca', ativo: (p) => p.startsWith('/painel/plano-e-cobranca') || p.startsWith('/painel/contratar') },
+  { chave: 'lojas', rotulo: 'Minhas lojas', curto: 'Lojas', href: '/painel/lojas', ativo: (p) => p.startsWith('/painel/lojas') },
   { chave: 'endereco', rotulo: 'Endereço da loja', curto: 'Endereço', href: '/painel/endereco', ativo: (p) => p.startsWith('/painel/endereco') },
   { chave: 'configuracoes', rotulo: 'Configurações', curto: 'Ajustes', href: '/painel/configuracoes', ativo: (p) => p.startsWith('/painel/configuracoes') },
 ];
