@@ -142,3 +142,18 @@ export {
   type AtualizarEmpresaInternoDados,
   type AuditoriaInternaRegistro,
 } from "./interno";
+export {
+  criarJob3d,
+  obterJob3d,
+  iniciarJob3d,
+  concluirProducaoJob3d,
+  listarBibliotecaEmpresa,
+  obterFila3dInterno,
+  obterJob3dInterno,
+  revisarJob3d,
+  type Job3d,
+  type Job3dFila,
+  type KpisFila3d,
+  type FichaJob3d,
+  type FotoJob3d,
+} from "./jobs-3d";
