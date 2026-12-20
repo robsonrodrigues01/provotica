@@ -74,7 +74,7 @@ async function notificarVendasOpcional(lead: NovoLeadEmpresa, leadId: string): P
       '',
       lead.objetivo,
     ];
-    await fetch('https://api.resend.com/emails', {
+    const resposta = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.chave}`,
@@ -89,8 +89,9 @@ async function notificarVendasOpcional(lead: NovoLeadEmpresa, leadId: string): P
       }),
       signal: AbortSignal.timeout(5000),
     });
+    if (!resposta.ok) console.error(`Lead ${leadId} gravado, mas o aviso por e-mail falhou (${resposta.status}).`);
   } catch {
-    // Notificacao por e-mail e best-effort; o lead ja foi persistido no banco.
+    console.error(`Lead ${leadId} gravado, mas o aviso por e-mail falhou.`);
   }
 }
 
@@ -162,12 +163,12 @@ export function criarHandlerVendas(opcoes: OpcoesHandlerVendas = {}) {
       plataforma: valores.plataforma,
       objetivo: valores.objetivo,
       consentimento: true,
-      origemIp: ip === 'sem-ip' ? null : ip,
     };
 
     try {
       const salvo = await persistirLead(lead);
-      void notificarVendasOpcional(lead, salvo.id);
+      // Aguardado: na Vercel o trabalho solto pode morrer com a resposta. Nunca lanca.
+      await notificarVendasOpcional(lead, salvo.id);
       return Response.json(
         {
           id: salvo.id,

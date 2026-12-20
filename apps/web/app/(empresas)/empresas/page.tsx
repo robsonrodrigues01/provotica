@@ -135,7 +135,7 @@ export default function EmpresasHomePage() {
             <span className="eyebrow">Integrações</span>
             <h2 className="h2">Funciona com a plataforma que você já usa</h2>
             <p className="lead">
-              Integrações prontas para Shopify, VTEX, Nuvemshop, WooCommerce e Tray. Em outra plataforma, o snippet
+              Guia de instalação do snippet para Shopify, VTEX, Nuvemshop, WooCommerce e Tray. Em outra plataforma,
               funciona do mesmo jeito.
             </p>
             <div className="row">

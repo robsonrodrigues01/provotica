@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 
 const PLATAFORMAS = ['Shopify', 'VTEX', 'Nuvemshop', 'WooCommerce', 'Tray', 'Outra'];
 
-export function FormularioVendas() {
+export function FormularioVendas({ linkPrivacidade }: { linkPrivacidade: string }) {
   const pendente = useRef(false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; erro: boolean }>();
@@ -195,6 +195,10 @@ export function FormularioVendas() {
           <input id="ev-consentimento" name="consentimento" type="checkbox" required />
           <span>Concordo em ser contatado sobre a proposta.</span>
         </label>
+
+        <a className="small muted" href={linkPrivacidade}>
+          Política de Privacidade
+        </a>
 
         <button className="btn btn-p btn-lg btn-block" type="submit" disabled={enviando}>
           {enviando ? 'Enviando…' : 'Enviar pedido'}

@@ -51,8 +51,10 @@ export function middleware(request: NextRequest) {
     destino.tipo === 'embed' ||
     destino.tipo === 'interno'
   ) {
-    const jaPrefixado =
-      pathname === destino.prefixo || pathname.startsWith(`${destino.prefixo}/`);
+    // As superficies publicas se linkam por caminho (/docs, /empresas/*): nao prefixar de novo.
+    const jaPrefixado = [destino.prefixo, '/empresas', '/docs', '/console'].some(
+      (p) => pathname === p || pathname.startsWith(`${p}/`),
+    );
     const pathnameFinal = jaPrefixado
       ? pathname
       : pathname === '/'

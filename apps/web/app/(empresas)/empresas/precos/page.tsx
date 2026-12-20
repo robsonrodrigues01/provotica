@@ -149,17 +149,11 @@ export default function EmpresasPrecosPage() {
           </details>
           <details>
             <summary>Existe franquia mensal?</summary>
-            <p>
-              Trabalhamos tanto no modelo por consumo quanto com franquia mensal e contrato dedicado para grandes
-              volumes.
-            </p>
+            <p>A franquia mensal de cada pacote é definida no contrato.</p>
           </details>
           <details>
             <summary>O que acontece se eu cancelar?</summary>
-            <p>
-              Os modelos GLB já entregues pela API pertencem ao seu catálogo; o prazo de retenção e acesso pós-contrato
-              é definido no acordo comercial.
-            </p>
+            <p>A guarda dos modelos e o acesso depois do cancelamento são definidos no contrato.</p>
           </details>
         </div>
       </section>

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { getSqlOwner, closeAll } from '@provotica/db';
+import { getSqlApp, getSqlOwner, closeAll } from '@provotica/db';
 
-const PORT = Number(process.env.TEST_SERVER_PORT || process.env.TEST_PORT || 3155);
+const PORT = Number(process.env.TEST_SERVER_PORT || process.env.TEST_PORT || 3100);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const createdLeadIds: string[] = [];
 
@@ -58,7 +58,7 @@ const PAGINAS_EMPRESAS = [
   { subdominioPath: '/api', prefixoPath: '/empresas/api', marcador: 'Fotos da armação entram, GLB sai.' },
   { subdominioPath: '/embed', prefixoPath: '/empresas/embed', marcador: 'O provador dentro do seu site.' },
   { subdominioPath: '/precos', prefixoPath: '/empresas/precos', marcador: 'Pague pelo que usar' },
-  { subdominioPath: '/casos', prefixoPath: '/empresas/casos', marcador: 'Quem já prova antes de comprar' },
+  { subdominioPath: '/casos', prefixoPath: '/empresas/casos', marcador: 'Onde a prova virtual faz diferença' },
   { subdominioPath: '/seguranca', prefixoPath: '/empresas/seguranca', marcador: 'O rosto do cliente fica no aparelho dele.' },
   { subdominioPath: '/status', prefixoPath: '/empresas/status', marcador: 'Status do serviço' },
   { subdominioPath: '/vendas', prefixoPath: '/empresas/vendas', marcador: 'Vamos montar a proposta da sua rede' },
@@ -97,6 +97,11 @@ describe('Site Empresas B2B — 8 páginas', () => {
       expect(resPrefixo.status, `localhost ${pagina.prefixoPath}`).toBe(200);
       expect(await resPrefixo.text()).toContain(pagina.marcador);
     }
+  });
+
+  it('links para a documentação funcionam no subdomínio empresas.*', async () => {
+    expect((await requisitar('/docs')).status).toBe(200);
+    expect((await requisitar('/docs/api')).status).toBe(200);
   });
 
   it('Emp-API usa Authorization: Bearer sk_live_... e não pk_live_', async () => {
@@ -160,7 +165,7 @@ describe('Site Empresas B2B — 8 páginas', () => {
       }>;
     };
 
-    expect(['operacional', 'degradado', 'indisponivel']).toContain(json.geral.status);
+    expect(['operacional', 'indisponivel', 'em_breve']).toContain(json.geral.status);
     expect(typeof json.geral.titulo).toBe('string');
     expect(Number.isNaN(Date.parse(json.verificadoEm))).toBe(false);
     expect(json.componentes).toHaveLength(5);
@@ -174,8 +179,17 @@ describe('Site Empresas B2B — 8 páginas', () => {
       'Console',
     ]);
 
+    // O que ainda nao foi lancado nunca aparece como operacional.
+    expect(json.componentes.map((c) => c.status)).toEqual([
+      'em_breve',
+      'operacional',
+      'em_breve',
+      'em_breve',
+      'em_breve',
+    ]);
+
     for (const comp of json.componentes) {
-      expect(['operacional', 'degradado', 'indisponivel']).toContain(comp.status);
+      expect(['operacional', 'indisponivel', 'em_breve']).toContain(comp.status);
       expect(typeof comp.rotulo).toBe('string');
       expect(typeof comp.latenciaMs).toBe('number');
       expect(comp.latenciaMs).toBeGreaterThanOrEqual(0);
@@ -270,6 +284,9 @@ describe('Site Empresas B2B — 8 páginas', () => {
         objetivo: payload.objetivo,
         consentimento: true,
       });
+
+      // O papel do app grava, mas nao le os contatos.
+      await expect(getSqlApp()`SELECT email FROM leads_empresas LIMIT 1`).rejects.toThrow(/permission denied/);
     },
   );
 });

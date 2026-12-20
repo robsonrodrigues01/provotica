@@ -15,27 +15,21 @@ const CASOS = [
     titulo: 'Catálogo omnichannel com provador',
     resumo:
       'Integração da API de 3D ao cadastro de SKUs da rede e botão Provar nas páginas de produto com a identidade da marca.',
-    conversao: '+conversão',
-    devolucoes: '-devoluções',
-    depoimento: 'Depoimento e números publicados mediante autorização do cliente.',
+    depoimento: 'Cenário ilustrativo. Depoimentos e números só com autorização do cliente.',
   },
   {
     segmento: 'E-commerce de óculos',
     titulo: 'Prova virtual direto na página do produto',
     resumo:
       'Instalação via snippet em loja VTEX/Shopify com eventos JS ligados ao funil de compra e câmera ou foto no navegador.',
-    conversao: '+conversão',
-    devolucoes: '-devoluções',
-    depoimento: 'Depoimento e números publicados mediante autorização do cliente.',
+    depoimento: 'Cenário ilustrativo. Depoimentos e números só com autorização do cliente.',
   },
   {
     segmento: 'Marca de armações',
     titulo: 'Biblioteca 3D em GLB para coleções sazonais',
     resumo:
       'Geração recorrente de modelos 3D a cada lançamento de coleção, com revisão de qualidade antes da publicação.',
-    conversao: '+conversão',
-    devolucoes: '-devoluções',
-    depoimento: 'Depoimento e números publicados mediante autorização do cliente.',
+    depoimento: 'Cenário ilustrativo. Depoimentos e números só com autorização do cliente.',
   },
 ];
 
@@ -46,7 +40,7 @@ export default function EmpresasCasosPage() {
         <div className="wrap center col" style={{ alignItems: 'center', gap: 20 }}>
           <span className="eyebrow">Casos de uso</span>
           <h1 className="h1" style={{ maxWidth: 820 }}>
-            Quem já prova antes de comprar
+            Onde a prova virtual faz diferença
           </h1>
           <p className="lead" style={{ maxWidth: 640 }}>
             Cenários de uso para redes, e-commerces e marcas de armações. Resultados individuais são publicados somente
@@ -65,20 +59,6 @@ export default function EmpresasCasosPage() {
                 </span>
                 <h3 className="h3">{caso.titulo}</h3>
                 <p className="muted">{caso.resumo}</p>
-                <div className="grid g2" style={{ gap: 12 }}>
-                  <div className="stat">
-                    <div className="n" style={{ color: 'var(--blue)' }}>
-                      {caso.conversao}
-                    </div>
-                    <div className="l">conversão nas páginas com provador</div>
-                  </div>
-                  <div className="stat">
-                    <div className="n" style={{ color: 'var(--blue)' }}>
-                      {caso.devolucoes}
-                    </div>
-                    <div className="l">devoluções</div>
-                  </div>
-                </div>
                 <p className="small muted">{caso.depoimento}</p>
               </div>
             ))}
@@ -105,7 +85,7 @@ export default function EmpresasCasosPage() {
         </div>
       </section>
 
-      <FaixaFinalEmpresas titulo="Seja o próximo caso" />
+      <FaixaFinalEmpresas titulo="Seja o primeiro caso publicado" />
     </PaginaEmpresas>
   );
 }

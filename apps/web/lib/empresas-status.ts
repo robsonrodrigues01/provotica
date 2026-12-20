@@ -1,8 +1,7 @@
-import { access } from 'node:fs/promises';
-import path from 'node:path';
 import { getSqlApp, getSqlOwner } from '@provotica/db';
+import { gerar3dHabilitado } from './gerar-3d';
 
-export type NivelStatus = 'operacional' | 'degradado' | 'indisponivel';
+export type NivelStatus = 'operacional' | 'indisponivel' | 'em_breve';
 
 export interface ComponenteStatus {
   id: 'api_3d' | 'fila_3d' | 'embed_cdn' | 'webhooks' | 'console';
@@ -53,117 +52,58 @@ async function sondarBanco(): Promise<SondagemBanco> {
   }
 }
 
-async function sondarAssetsEmbed(): Promise<{ ok: boolean; latenciaMs: number }> {
-  const inicio = Date.now();
-  try {
-    const caminhoWorker = path.join(process.cwd(), 'public', 'tryon', 'worker.js');
-    await access(caminhoWorker);
-    return { ok: true, latenciaMs: Date.now() - inicio };
-  } catch {
-    return { ok: false, latenciaMs: Date.now() - inicio };
-  }
-}
-
 function rotuloPorStatus(status: NivelStatus): string {
   if (status === 'operacional') return 'Operacional';
-  if (status === 'degradado') return 'Degradado';
+  if (status === 'em_breve') return 'Em breve';
   return 'Indisponível';
 }
 
 export async function consultarStatusServicos(): Promise<RelatorioStatusEmpresas> {
-  const [banco, embed] = await Promise.all([sondarBanco(), sondarAssetsEmbed()]);
-
-  const statusBanco: NivelStatus = banco.ok
-    ? 'operacional'
-    : banco.configurado
-      ? 'indisponivel'
-      : 'degradado';
-
+  const banco = await sondarBanco();
+  const statusBanco: NivelStatus = banco.ok ? 'operacional' : 'indisponivel';
   const detalheBanco = banco.ok
     ? `Latência ${banco.latenciaMs} ms`
     : banco.configurado
       ? 'Falha na conexão com o banco de dados'
       : 'Banco não configurado neste ambiente';
 
-  const statusEmbed: NivelStatus = embed.ok ? 'operacional' : 'degradado';
-  const detalheEmbed = embed.ok
-    ? `Assets prontos (${embed.latenciaMs} ms)`
-    : 'Assets do provador indisponíveis localmente';
+  // Servico que ainda nao existe aparece como "Em breve", nunca como operacional.
+  // Quem lancar API publica, embed, webhooks ou console troca a linha pela sondagem real.
+  const emBreve = (id: ComponenteStatus['id'], nome: string): ComponenteStatus => ({
+    id,
+    nome,
+    status: 'em_breve',
+    rotulo: rotuloPorStatus('em_breve'),
+    detalhe: 'Ainda não lançado',
+    latenciaMs: 0,
+  });
 
   const componentes: ComponenteStatus[] = [
-    {
-      id: 'api_3d',
-      nome: 'API de geração de 3D',
-      status: statusBanco,
-      rotulo: rotuloPorStatus(statusBanco),
-      detalhe: detalheBanco,
-      latenciaMs: banco.latenciaMs,
-    },
-    {
-      id: 'fila_3d',
-      nome: 'Fila de produção de 3D',
-      status: statusBanco,
-      rotulo: rotuloPorStatus(statusBanco),
-      detalhe: detalheBanco,
-      latenciaMs: banco.latenciaMs,
-    },
-    {
-      id: 'embed_cdn',
-      nome: 'Embed do provador (CDN)',
-      status: statusEmbed,
-      rotulo: rotuloPorStatus(statusEmbed),
-      detalhe: detalheEmbed,
-      latenciaMs: embed.latenciaMs,
-    },
-    {
-      id: 'webhooks',
-      nome: 'Webhooks',
-      status: statusBanco,
-      rotulo: rotuloPorStatus(statusBanco),
-      detalhe: detalheBanco,
-      latenciaMs: banco.latenciaMs,
-    },
-    {
-      id: 'console',
-      nome: 'Console',
-      status: statusBanco,
-      rotulo: rotuloPorStatus(statusBanco),
-      detalhe: detalheBanco,
-      latenciaMs: banco.latenciaMs,
-    },
+    emBreve('api_3d', 'API de geração de 3D'),
+    gerar3dHabilitado()
+      ? {
+          id: 'fila_3d',
+          nome: 'Fila de produção de 3D',
+          status: statusBanco,
+          rotulo: rotuloPorStatus(statusBanco),
+          detalhe: detalheBanco,
+          latenciaMs: banco.latenciaMs,
+        }
+      : emBreve('fila_3d', 'Fila de produção de 3D'),
+    emBreve('embed_cdn', 'Embed do provador (CDN)'),
+    emBreve('webhooks', 'Webhooks'),
+    emBreve('console', 'Console'),
   ];
-
-  const temIndisponivel = componentes.some((c) => c.status === 'indisponivel');
-  const temDegradado = componentes.some((c) => c.status === 'degradado');
-
-  const statusGeral: NivelStatus = temIndisponivel
-    ? 'indisponivel'
-    : temDegradado
-      ? 'degradado'
-      : 'operacional';
-
-  const tituloGeral =
-    statusGeral === 'operacional'
-      ? 'Todos os serviços operacionais'
-      : statusGeral === 'degradado'
-        ? 'Degradação parcial'
-        : 'Indisponibilidade parcial';
-
-  const incidentes: IncidenteStatus[] = componentes
-    .filter((c) => c.status !== 'operacional')
-    .map((c) => ({
-      titulo: `${c.nome}: ${c.detalhe}`,
-      status: c.status,
-      rotulo: c.status === 'indisponivel' ? 'Em investigação' : 'Em monitoramento',
-    }));
 
   return {
     geral: {
-      status: statusGeral,
-      titulo: tituloGeral,
+      status: statusBanco,
+      titulo: banco.ok ? 'Nenhum problema detectado' : 'Indisponibilidade parcial',
     },
     verificadoEm: new Date().toISOString(),
     componentes,
-    incidentes,
+    incidentes: banco.ok
+      ? []
+      : [{ titulo: `Banco de dados: ${detalheBanco}`, status: 'indisponivel', rotulo: 'Em investigação' }],
   };
 }

@@ -12,12 +12,12 @@ const MENU_EMPRESAS = [
 
 export function CabecalhoEmpresas({ ativo }: { ativo?: string }) {
   return (
-    <header className="nav">
+    <header className="nav nav-emp">
       <div className="wrap nav-in">
         <a href={linksEmpresas.inicio} aria-label="Provótica para empresas">
           <img className="logo" src="/logo-provotica.png" alt="Provótica" width={175} height={30} />
         </a>
-        <span className="pill pill-lime" style={{ marginLeft: -12 }}>
+        <span className="pill pill-lime esconder-celular">
           Empresas
         </span>
         <nav className="nav-links" aria-label="Principal">

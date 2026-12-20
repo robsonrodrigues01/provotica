@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { getSqlApp, getSqlOwner, reintentarConexao } from './connection';
 
 export interface NovoLeadEmpresa {
@@ -10,7 +11,6 @@ export interface NovoLeadEmpresa {
   plataforma: string;
   objetivo: string;
   consentimento: true;
-  origemIp?: string | null;
 }
 
 export interface LeadEmpresaRegistrado {
@@ -21,42 +21,21 @@ export interface LeadEmpresaRegistrado {
 export async function registrarLeadEmpresa(
   dados: NovoLeadEmpresa,
 ): Promise<LeadEmpresaRegistrado> {
+  // id e data gerados aqui: o papel do app nao tem SELECT, entao nao ha RETURNING.
+  const lead = { id: randomUUID(), criadoEm: new Date() };
   return reintentarConexao(async () => {
     const sql = process.env.DATABASE_URL_APP ? getSqlApp() : getSqlOwner();
-    const [linha] = await sql`
+    await sql`
       INSERT INTO leads_empresas (
-        nome,
-        email,
-        empresa,
-        cargo,
-        volume_skus,
-        numero_lojas,
-        plataforma,
-        objetivo,
-        consentimento,
-        origem_ip
+        id, criado_em, nome, email, empresa, cargo,
+        volume_skus, numero_lojas, plataforma, objetivo, consentimento
       )
       VALUES (
-        ${dados.nome},
-        ${dados.email},
-        ${dados.empresa},
-        ${dados.cargo},
-        ${dados.volumeSkus},
-        ${dados.numeroLojas},
-        ${dados.plataforma},
-        ${dados.objetivo},
-        ${dados.consentimento},
-        ${dados.origemIp ?? null}
+        ${lead.id}, ${lead.criadoEm}, ${dados.nome}, ${dados.email}, ${dados.empresa}, ${dados.cargo},
+        ${dados.volumeSkus}, ${dados.numeroLojas}, ${dados.plataforma}, ${dados.objetivo}, ${dados.consentimento}
       )
-      RETURNING id, criado_em
+      ON CONFLICT DO NOTHING
     `;
-
-    return {
-      id: String(linha.id),
-      criadoEm:
-        linha.criado_em instanceof Date
-          ? linha.criado_em.toISOString()
-          : String(linha.criado_em),
-    };
+    return { id: lead.id, criadoEm: lead.criadoEm.toISOString() };
   });
 }

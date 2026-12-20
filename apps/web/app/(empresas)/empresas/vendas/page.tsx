@@ -1,3 +1,4 @@
+import { urlSite } from '@provotica/shared';
 import type { Metadata } from 'next';
 import React from 'react';
 import { Tick } from '../../../_identidade/icones';
@@ -27,13 +28,13 @@ export default function EmpresasVendasPage() {
             </p>
             <Tick
               itens={[
-                'Retorno da equipe comercial em até 1 dia útil',
+                'Retorno da nossa equipe comercial por e-mail',
                 'Teste no sandbox antes de contratar',
                 'DPA disponível para o seu jurídico',
               ]}
             />
           </div>
-          <FormularioVendas />
+          <FormularioVendas linkPrivacidade={urlSite('/privacidade')} />
         </div>
       </section>
     </PaginaEmpresas>
