@@ -21,6 +21,8 @@ const cspDirectives = [
 const nextConfig: NextConfig = {
   experimental: {
     authInterrupts: true,
+    // O processo não interativo do Vitest precisa permanecer ativo durante a suíte.
+    ...(process.env.VITEST === "true" ? { agentUpgrade: false as const } : {}),
   },
   // O servidor de teste usa outra pasta de build (NEXT_DIST_DIR) para conviver com o servidor de desenvolvimento.
   distDir: process.env.NEXT_DIST_DIR || '.next',

@@ -329,3 +329,11 @@ Passo a passo:
 8. O iOS exibirá o diálogo nativo: "Deseja permitir que provotica-git-teste.vercel.app use sua câmera?". Toque em "Permitir".
 9. Aponte a câmera para o rosto e teste o provador virtual em tempo real no iPhone.
 10. Proteção de produção: Esse parâmetro só funciona quando `VERCEL_ENV=preview` e `PREVIEW_LOJA_PARAM=1`. Em produção real (`VERCEL_ENV=production`), o parâmetro é completamente ignorado para garantir a integridade dos subdomínios.
+
+### Console da empresa e provador incorporado
+
+- Aplique as migrações 020, 022 e 023 em ordem antes da atualização. A 022 adiciona o vínculo de marca às chaves e aos domínios. A 023 guarda a aparência do botão.
+- Aponte `console.provotica.com.br` e `embed.provotica.com.br` para a aplicação web. Confirme o login no console e configure `APP_URL_BASE`, `RESEND_API_KEY` e `EMAIL_FROM` para convites.
+- No ambiente de teste, cadastre o domínio da loja, publique o TXT indicado e verifique o domínio. Use o trecho da tela Embed com uma chave publicável da mesma marca e ambiente. Nunca inclua chaves secretas no site.
+- Valide o provador por HTTPS em um dispositivo com câmera antes de ativar produção. O evento de compra mede o clique no botão. Use os registros de pagamento para confirmar vendas.
+- A tela de faturamento exibe os documentos registrados em `empresa_faturas`. O processo de cobrança precisa gravar os dados e o link HTTPS de cada documento.

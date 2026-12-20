@@ -68,3 +68,10 @@ if (!process.argv.includes('--sem-modelo-cabelo')) {
     console.warn('Aviso: modelo de cabelo nao baixado (' + (erro instanceof Error ? erro.message : erro) + '). O provador segue sem o cabelo na frente.');
   }
 }
+
+const { buildSync } = await import('esbuild');
+buildSync({
+  entryPoints: [join(raiz, 'apps/web/lib/embed-frame.ts')],
+  outfile: join(raiz, 'apps/web/public/tryon/embed.js'),
+  platform: 'browser', format: 'iife', minify: true, bundle: true,
+});

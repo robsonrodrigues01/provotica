@@ -355,3 +355,12 @@ describe('Roteamento por Host e Middleware', () => {
     });
   });
 });
+
+it('mantém o login do console fora do layout protegido e fixa o retorno', () => {
+  const host = 'console.provotica.com.br';
+  const login = middleware(new NextRequest('https://' + host + '/entrar?proximo=https://example.org', { headers: { host } }));
+  const url = new URL(login.headers.get('location')!);
+  expect(url.host).toBe(host);
+  expect(url.searchParams.get('proximo')).toBe('/console');
+  expect(middleware(new NextRequest(url, { headers: { host } })).headers.get('x-middleware-next')).toBe('1');
+});

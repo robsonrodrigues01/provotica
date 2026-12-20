@@ -63,7 +63,7 @@ const mapearChave = (r: ChaveRow): ChaveApi => ({
 /** A chave completa so existe no retorno desta funcao: o banco guarda o hash e a mascara. */
 export async function criarChaveApi(
   empresaId: string,
-  dados: { nome: string; tipo: TipoChaveApi; ambiente: AmbienteEmpresa },
+  dados: { marcaId?: string; nome: string; tipo: TipoChaveApi; ambiente: AmbienteEmpresa },
 ): Promise<{ chave: string; registro: ChaveApi }> {
   const nome = dados.nome.trim();
   if (!nome || nome.length > 80) throw new Error("nome_invalido");
@@ -71,10 +71,10 @@ export async function criarChaveApi(
   const chave = prefixo + randomBytes(24).toString("hex");
   return withEmpresa(empresaId, async (tx) => {
     const [row] = await tx<ChaveRow[]>`
-      INSERT INTO empresa_chaves_api (empresa_id, nome, tipo, ambiente, hash, mascara)
-      VALUES (${empresaId}, ${nome}, ${dados.tipo}, ${dados.ambiente}, ${hashChave(chave)},
+      INSERT INTO empresa_chaves_api (marca_id, empresa_id, nome, tipo, ambiente, hash, mascara)
+      VALUES (${dados.marcaId ?? null}, ${empresaId}, ${nome}, ${dados.tipo}, ${dados.ambiente}, ${hashChave(chave)},
               ${`${prefixo}••••${chave.slice(-4)}`})
-      RETURNING *
+      RETURNING id, nome, tipo, ambiente, mascara, criado_em, ultimo_uso_em, revogada_em
     `;
     return { chave, registro: mapearChave(row) };
   });
@@ -162,16 +162,16 @@ const mapearDominio = (r: DominioRow): DominioEmpresa => ({
 /** Adicionar o mesmo dominio de novo devolve o registro que ja existe. */
 export async function adicionarDominio(
   empresaId: string,
-  dados: { dominio: string; ambiente: AmbienteEmpresa },
+  dados: { marcaId?: string; dominio: string; ambiente: AmbienteEmpresa },
 ): Promise<DominioEmpresa> {
   const dominio = normalizarDominio(dados.dominio);
   if (!dominio) throw new Error("dominio_invalido");
   return withEmpresa(empresaId, async (tx) => {
     const [row] = await tx<DominioRow[]>`
-      INSERT INTO empresa_dominios (empresa_id, ambiente, dominio)
-      VALUES (${empresaId}, ${dados.ambiente}, ${dominio})
-      ON CONFLICT (empresa_id, ambiente, dominio) DO UPDATE SET dominio = EXCLUDED.dominio
-      RETURNING *
+      INSERT INTO empresa_dominios (marca_id, empresa_id, ambiente, dominio)
+      VALUES (${dados.marcaId ?? null}, ${empresaId}, ${dados.ambiente}, ${dominio})
+      ON CONFLICT (empresa_id, ambiente, dominio) DO UPDATE SET dominio = EXCLUDED.dominio WHERE empresa_dominios.marca_id IS NOT DISTINCT FROM EXCLUDED.marca_id
+      RETURNING id, ambiente, dominio, token, verificado_em, criado_em
     `;
     return mapearDominio(row);
   });
@@ -180,7 +180,7 @@ export async function adicionarDominio(
 export async function listarDominios(empresaId: string, ambiente?: AmbienteEmpresa): Promise<DominioEmpresa[]> {
   return withEmpresa(empresaId, async (tx) => {
     const rows = await tx<DominioRow[]>`
-      SELECT * FROM empresa_dominios
+      SELECT id, ambiente, dominio, token, verificado_em, criado_em FROM empresa_dominios
       WHERE ${ambiente ?? null}::text IS NULL OR ambiente = ${ambiente ?? null}
       ORDER BY dominio
     `;
@@ -191,7 +191,7 @@ export async function listarDominios(empresaId: string, ambiente?: AmbienteEmpre
 export async function marcarDominioVerificado(empresaId: string, dominioId: string): Promise<DominioEmpresa | null> {
   return withEmpresa(empresaId, async (tx) => {
     const [row] = await tx<DominioRow[]>`
-      UPDATE empresa_dominios SET verificado_em = coalesce(verificado_em, now()) WHERE id = ${dominioId} RETURNING *
+      UPDATE empresa_dominios SET verificado_em = coalesce(verificado_em, now()) WHERE id = ${dominioId} RETURNING id, ambiente, dominio, token, verificado_em, criado_em
     `;
     return row ? mapearDominio(row) : null;
   });

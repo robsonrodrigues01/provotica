@@ -32,6 +32,16 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // O login precisa permanecer na mesma origem do cookie do console.
+  if (destino.tipo === 'console' && ['/entrar', '/esqueci-senha', '/verificar-email', '/cadastro'].includes(pathname)) {
+    if (pathname === '/entrar' && request.nextUrl.searchParams.get('proximo') !== '/console') {
+      const login = request.nextUrl.clone();
+      login.searchParams.set('proximo', '/console');
+      return NextResponse.redirect(login);
+    }
+    return NextResponse.next();
+  }
+
   if (destino.tipo === 'api') {
     const url = request.nextUrl.clone();
     if (pathname === '/') {

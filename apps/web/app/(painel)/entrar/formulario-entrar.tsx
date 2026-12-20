@@ -10,7 +10,8 @@ export function FormularioEntrar() {
   const router = useRouter();
   const params = useSearchParams();
   const senhaRedefinida = params.get('senha') === 'redefinida';
-  const proximo = caminhoSeguroDoPainel(params.get('proximo'));
+  const destino = params.get('proximo');
+  const proximo = destino === '/console' ? '/console' : caminhoSeguroDoPainel(destino);
 
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [senha, setSenha] = useState('');
@@ -60,7 +61,7 @@ export function FormularioEntrar() {
         <h1 className="h2" id="titulo-entrar">
           Entrar
         </h1>
-        <p className="muted">Acesse o painel da sua ótica.</p>
+        <p className="muted">{proximo === '/console' ? 'Acesse o console da sua empresa.' : 'Acesse o painel da sua ótica.'}</p>
       </div>
 
       {senhaRedefinida ? (
