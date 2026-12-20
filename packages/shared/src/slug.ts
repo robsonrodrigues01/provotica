@@ -12,11 +12,15 @@ export const PALAVRAS_RESERVADAS: readonly string[] = Object.freeze([
   'blog',
   'cdn',
   'config',
+  'console',
   'dashboard',
   'dev',
   'docs',
+  'embed',
+  'empresas',
   'graphql',
   'help',
+  'interno',
   'login',
   'logout',
   'loja',
@@ -210,10 +214,47 @@ export function validarSlug(slug: string): ResultadoValidacaoSlug {
   return { valido: true, ok: true };
 }
 
-export function hostParaRota(host: string | null | undefined): {
-  tipo: 'loja' | 'app' | 'desconhecido';
-  slug?: string;
-} {
+export type SuperficieSubdominio =
+  | 'empresas'
+  | 'docs'
+  | 'console'
+  | 'embed'
+  | 'interno'
+  | 'api';
+
+export const ROTAS_SUBDOMINIOS: Readonly<Record<SuperficieSubdominio, string>> = Object.freeze({
+  empresas: '/empresas',
+  docs: '/docs',
+  console: '/console',
+  embed: '/embed',
+  interno: '/interno',
+  api: '/api/v1',
+});
+
+export type ResultadoHostParaRota =
+  | { tipo: 'loja'; slug: string }
+  | { tipo: 'app' }
+  | { tipo: SuperficieSubdominio; prefixo: string }
+  | { tipo: 'desconhecido' };
+
+function ehSuperficieSubdominio(subdominio: string): subdominio is SuperficieSubdominio {
+  return Object.prototype.hasOwnProperty.call(ROTAS_SUBDOMINIOS, subdominio);
+}
+
+function resolverSubdominio(subdominio: string): ResultadoHostParaRota {
+  if (!subdominio || subdominio.includes('.')) {
+    return { tipo: 'desconhecido' };
+  }
+  if (ehSuperficieSubdominio(subdominio)) {
+    return { tipo: subdominio, prefixo: ROTAS_SUBDOMINIOS[subdominio] };
+  }
+  if (PALAVRAS_RESERVADAS_SET.has(subdominio)) {
+    return { tipo: 'app' };
+  }
+  return { tipo: 'loja', slug: subdominio };
+}
+
+export function hostParaRota(host: string | null | undefined): ResultadoHostParaRota {
   if (!host) {
     return { tipo: 'desconhecido' };
   }
@@ -233,24 +274,12 @@ export function hostParaRota(host: string | null | undefined): {
 
   if (hostLimpo.endsWith('.provotica.com.br')) {
     const subdominio = hostLimpo.slice(0, -'.provotica.com.br'.length);
-    if (!subdominio || subdominio.includes('.')) {
-      return { tipo: 'desconhecido' };
-    }
-    if (PALAVRAS_RESERVADAS_SET.has(subdominio)) {
-      return { tipo: 'app' };
-    }
-    return { tipo: 'loja', slug: subdominio };
+    return resolverSubdominio(subdominio);
   }
 
   if (hostLimpo.endsWith('.localhost')) {
     const subdominio = hostLimpo.slice(0, -'.localhost'.length);
-    if (!subdominio || subdominio.includes('.')) {
-      return { tipo: 'desconhecido' };
-    }
-    if (PALAVRAS_RESERVADAS_SET.has(subdominio)) {
-      return { tipo: 'app' };
-    }
-    return { tipo: 'loja', slug: subdominio };
+    return resolverSubdominio(subdominio);
   }
 
   return { tipo: 'desconhecido' };

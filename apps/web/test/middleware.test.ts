@@ -39,6 +39,28 @@ describe('Roteamento por Host e Middleware', () => {
       expect(resolverDestinoHost('')).toEqual({ tipo: 'desconhecido' });
       expect(resolverDestinoHost(null)).toEqual({ tipo: 'desconhecido' });
     });
+
+    it('5. Deve identificar subdominios das novas superficies em producao e local', () => {
+      const superficies = [
+        ['empresas', '/empresas'],
+        ['docs', '/docs'],
+        ['console', '/console'],
+        ['embed', '/embed'],
+        ['interno', '/interno'],
+        ['api', '/api/v1'],
+      ] as const;
+
+      for (const [subdominio, prefixo] of superficies) {
+        expect(resolverDestinoHost(`${subdominio}.provotica.com.br`)).toEqual({
+          tipo: subdominio,
+          prefixo,
+        });
+        expect(resolverDestinoHost(`${subdominio}.localhost:3000`)).toEqual({
+          tipo: subdominio,
+          prefixo,
+        });
+      }
+    });
   });
 
   describe('middleware executando NextRequest', () => {
@@ -137,6 +159,109 @@ describe('Roteamento por Host e Middleware', () => {
       });
       const res = middleware(req);
       expect(res.status).toBe(404);
+    });
+
+    it('5. Subdominios empresas, docs, console, embed e interno reescrevem para seus grupos em producao', () => {
+      const casos = [
+        { host: 'empresas.provotica.com.br', prefixo: '/empresas', sub: '/precos' },
+        { host: 'docs.provotica.com.br', prefixo: '/docs', sub: '/api' },
+        { host: 'console.provotica.com.br', prefixo: '/console', sub: '/chaves' },
+        { host: 'embed.provotica.com.br', prefixo: '/embed', sub: '/modal' },
+        { host: 'interno.provotica.com.br', prefixo: '/interno', sub: '/fila' },
+      ];
+
+      for (const { host, prefixo, sub } of casos) {
+        const reqRaiz = new NextRequest(`https://${host}/`, { headers: { host } });
+        const resRaiz = middleware(reqRaiz);
+        expect(resRaiz.status).toBe(200);
+        expect(resRaiz.headers.get('x-middleware-rewrite')).toBe(`https://${host}${prefixo}`);
+
+        const reqSub = new NextRequest(`https://${host}${sub}`, { headers: { host } });
+        const resSub = middleware(reqSub);
+        expect(resSub.status).toBe(200);
+        expect(resSub.headers.get('x-middleware-rewrite')).toBe(`https://${host}${prefixo}${sub}`);
+
+        // Nao duplica prefixo quando ja informado
+        const reqJaPrefixado = new NextRequest(`https://${host}${prefixo}${sub}`, {
+          headers: { host },
+        });
+        const resJaPrefixado = middleware(reqJaPrefixado);
+        expect(resJaPrefixado.status).toBe(200);
+        expect(resJaPrefixado.headers.get('x-middleware-rewrite')).toBeNull();
+      }
+    });
+
+    it('5b. Subdominio embed reescreve /v1.js para /embed/v1.js sem interceptar outros assets estaticos', () => {
+      const reqScript = new NextRequest('https://embed.provotica.com.br/v1.js', {
+        headers: { host: 'embed.provotica.com.br' },
+      });
+      const resScript = middleware(reqScript);
+      expect(resScript.status).toBe(200);
+      expect(resScript.headers.get('x-middleware-rewrite')).toBe(
+        'https://embed.provotica.com.br/embed/v1.js'
+      );
+
+      const reqWorker = new NextRequest('https://embed.provotica.com.br/tryon/worker.js', {
+        headers: { host: 'embed.provotica.com.br' },
+      });
+      const resWorker = middleware(reqWorker);
+      expect(resWorker.status).toBe(200);
+      expect(resWorker.headers.get('x-middleware-rewrite')).toBeNull();
+    });
+
+    it('6. Subdominio api.provotica.com.br reescreve para /api/v1 sem duplicar /v1 ou /api', () => {
+      const host = 'api.provotica.com.br';
+
+      const reqRaiz = new NextRequest(`https://${host}/`, { headers: { host } });
+      expect(middleware(reqRaiz).headers.get('x-middleware-rewrite')).toBe(
+        `https://${host}/api/v1`
+      );
+
+      const reqV1Frames = new NextRequest(`https://${host}/v1/frames`, { headers: { host } });
+      expect(middleware(reqV1Frames).headers.get('x-middleware-rewrite')).toBe(
+        `https://${host}/api/v1/frames`
+      );
+
+      const reqSemV1 = new NextRequest(`https://${host}/frames`, { headers: { host } });
+      expect(middleware(reqSemV1).headers.get('x-middleware-rewrite')).toBe(
+        `https://${host}/api/v1/frames`
+      );
+
+      const reqSkuComPonto = new NextRequest(`https://${host}/v1/frames/SKU.01/model`, {
+        headers: { host },
+      });
+      expect(middleware(reqSkuComPonto).headers.get('x-middleware-rewrite')).toBe(
+        `https://${host}/api/v1/frames/SKU.01/model`
+      );
+
+      const reqJaApi = new NextRequest(`https://${host}/api/v1/frames`, { headers: { host } });
+      expect(middleware(reqJaApi).headers.get('x-middleware-rewrite')).toBeNull();
+    });
+
+    it('7. Em localhost, todas as novas superficies sao acessiveis diretamente por path sem reescrita', () => {
+      const caminhos = [
+        '/empresas',
+        '/empresas/precos',
+        '/docs',
+        '/docs/api',
+        '/console',
+        '/console/chaves',
+        '/embed',
+        '/embed/v1.js',
+        '/interno',
+        '/interno/fila',
+        '/api/v1/frames',
+      ];
+
+      for (const caminho of caminhos) {
+        const req = new NextRequest(`http://localhost:3000${caminho}`, {
+          headers: { host: 'localhost:3000' },
+        });
+        const res = middleware(req);
+        expect(res.status, `esperava 200 em localhost${caminho}`).toBe(200);
+        expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+        expect(res.headers.get('location')).toBeNull();
+      }
     });
   });
 

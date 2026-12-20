@@ -1,4 +1,8 @@
-import { hostParaRota as hostParaRotaShared, PALAVRAS_RESERVADAS } from '@provotica/shared';
+import {
+  hostParaRota as hostParaRotaShared,
+  PALAVRAS_RESERVADAS,
+  type SuperficieSubdominio,
+} from '@provotica/shared';
 
 const PALAVRAS_RESERVADAS_SET = new Set(PALAVRAS_RESERVADAS);
 
@@ -7,6 +11,7 @@ export type DestinoHost =
   | { tipo: 'painel' }
   | { tipo: 'redirecionar_app' }
   | { tipo: 'loja'; slug: string }
+  | { tipo: SuperficieSubdominio; prefixo: string }
   | { tipo: 'desconhecido' };
 
 export type SearchParamsLike =
@@ -123,6 +128,10 @@ export function resolverDestinoHost(
 
   if (resultadoShared.tipo === 'desconhecido') {
     return obterFallbackDesconhecido();
+  }
+
+  if (resultadoShared.tipo !== 'app') {
+    return resultadoShared;
   }
 
   // apex / localhost vai para marketing
