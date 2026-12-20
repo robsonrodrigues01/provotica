@@ -68,6 +68,66 @@ export function precoAssinatura({ planoId, lojas }: PrecoAssinaturaParams): numb
   return porLoja * lojas;
 }
 
+export interface ResumoCobrancaConsolidadaParams {
+  planoId: PlanoId | string;
+  lojasAtivas: number;
+}
+
+export interface ResumoCobrancaConsolidada {
+  planoId: PlanoId;
+  lojasAtivas: number;
+  descontoAplicado: boolean;
+  percentualDesconto: number;
+  precoUnitarioSemDescontoCentavos: number;
+  precoUnitarioComDescontoCentavos: number;
+  totalSemDescontoCentavos: number;
+  totalCentavos: number;
+  economiaCentavos: number;
+  simulacaoDuasLojasMensalCentavos: number;
+  simulacaoDuasLojasAnualCentavos: number;
+}
+
+/**
+ * Resumo da cobranca consolidada de um Lojista considerando a regra de 10%
+ * de desconto em todas as Lojas a partir da segunda unidade ativa.
+ */
+export function resumoCobrancaConsolidada({
+  planoId,
+  lojasAtivas,
+}: ResumoCobrancaConsolidadaParams): ResumoCobrancaConsolidada {
+  const plano = PLANOS[planoId];
+  if (!plano) {
+    throw new Error(`Plano '${planoId}' desconhecido.`);
+  }
+  if (!Number.isInteger(lojasAtivas) || lojasAtivas < 1) {
+    throw new Error("O Lojista precisa ter ao menos uma Loja.");
+  }
+
+  const descontoAplicado = lojasAtivas >= 2;
+  const percentualDesconto = descontoAplicado ? Math.round(DESCONTO_VARIAS_LOJAS * 100) : 0;
+  const precoUnitarioSemDescontoCentavos = plano.precoCentavos;
+  const precoUnitarioComDescontoCentavos = descontoAplicado
+    ? Math.round(plano.precoCentavos * (1 - DESCONTO_VARIAS_LOJAS))
+    : plano.precoCentavos;
+  const totalSemDescontoCentavos = precoUnitarioSemDescontoCentavos * lojasAtivas;
+  const totalCentavos = precoAssinatura({ planoId: plano.id, lojas: lojasAtivas });
+  const economiaCentavos = totalSemDescontoCentavos - totalCentavos;
+
+  return {
+    planoId: plano.id,
+    lojasAtivas,
+    descontoAplicado,
+    percentualDesconto,
+    precoUnitarioSemDescontoCentavos,
+    precoUnitarioComDescontoCentavos,
+    totalSemDescontoCentavos,
+    totalCentavos,
+    economiaCentavos,
+    simulacaoDuasLojasMensalCentavos: precoAssinatura({ planoId: "vitrine", lojas: 2 }),
+    simulacaoDuasLojasAnualCentavos: precoAssinatura({ planoId: "vitrine_anual", lojas: 2 }),
+  };
+}
+
 export interface PackCreditos {
   quantidade: number;
   precoCentavos: number;

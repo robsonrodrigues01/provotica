@@ -1,7 +1,7 @@
 // packages/billing/src/servicos/contratar.ts
 // Servico de contratacao inicial de assinatura (Cartao ou Pix)
 
-import { PLANOS, type PlanoId } from "../planos";
+import { PLANOS, precoAssinatura, type PlanoId } from "../planos";
 import type { Cobranca } from "../tipos";
 import type { Dependencias } from "./deps";
 
@@ -17,6 +17,7 @@ export interface ContratarAssinaturaParams {
   planoId: PlanoId;
   forma: "cartao" | "pix";
   cliente: DadosCliente;
+  lojasAtivas?: number;
 }
 
 export type ContratarAssinaturaResultado =
@@ -34,7 +35,7 @@ export async function contratarAssinatura(
   deps: Dependencias,
   params: ContratarAssinaturaParams
 ): Promise<ContratarAssinaturaResultado> {
-  const { lojaId, planoId, forma, cliente } = params;
+  const { lojaId, planoId, forma, cliente, lojasAtivas = 1 } = params;
 
   const plano = PLANOS[planoId];
   if (!plano) {
@@ -84,15 +85,19 @@ export async function contratarAssinatura(
     };
   }
 
-  // 3. Fluxo Pix: gera cobranca inicial avulsa com prazo adequado
+  // 3. Fluxo Pix: gera cobranca inicial avulsa com prazo adequado (com desconto multi-loja quando >= 2 lojas)
   const expiraEmSegundos = 3 * 24 * 60 * 60; // 3 dias (259200 s)
   const externoId = `pix_ini_${lojaId}_${Date.now()}`;
+  const valorCentavos = precoAssinatura({ planoId, lojas: Math.max(1, lojasAtivas) });
 
   const cobrancaPix = await deps.gateway.criarCobrancaPix({
     clienteId,
-    valorCentavos: plano.precoCentavos,
+    valorCentavos,
     expiraEmSegundos,
-    descricao: `Assinatura Provótica - Plano ${plano.nome}`,
+    descricao:
+      lojasAtivas >= 2
+        ? `Assinatura Provótica - Plano ${plano.nome} (${lojasAtivas} lojas, 10% off)`
+        : `Assinatura Provótica - Plano ${plano.nome}`,
     externoId,
   });
 
@@ -112,7 +117,7 @@ export async function contratarAssinatura(
     lojaId,
     tipo: "assinatura",
     gatewayId: cobrancaPix.cobrancaId,
-    valorCentavos: plano.precoCentavos,
+    valorCentavos,
     status: "pendente",
     expiraEm: cobrancaPix.expiraEm,
     planoId,

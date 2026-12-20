@@ -41,6 +41,8 @@ import {
   trocarSlug,
   slugStatus,
   lojaDoUsuario,
+  lojasDoUsuario,
+  lojaDoUsuarioPorId,
   resolverLojaPorSlug,
   ErroLoja,
   closeAll,
@@ -257,32 +259,39 @@ describe("Gestao de Lojas (Fase 1)", () => {
       });
     });
 
-    it("falha com usuario_ja_tem_loja se o usuario ja possui loja cadastrada", async () => {
-      const userId = `usr-unico-${rand()}`;
+    it("permite criar uma segunda Loja para o mesmo Lojista e lista ambas com isolamento por dono", async () => {
+      const userId = `usr-multi-${rand()}`;
+      const outroUserId = `usr-outro-${rand()}`;
       const slug1 = `otica-primeira-${rand()}`;
       const slug2 = `otica-segunda-${rand()}`;
       slugsParaLimpar.add(slug1);
       slugsParaLimpar.add(slug2);
 
-      const lojaId = await criarLoja({
+      const lojaId1 = await criarLoja({
         userId,
         nome: "Primeira Loja",
         whatsapp: "11911112222",
         slug: slug1,
       });
-      lojasParaLimpar.add(lojaId);
+      lojasParaLimpar.add(lojaId1);
 
-      await expect(
-        criarLoja({
-          userId,
-          nome: "Segunda Loja",
-          whatsapp: "11911112222",
-          slug: slug2,
-        }),
-      ).rejects.toMatchObject({
-        name: "ErroLoja",
-        codigo: "usuario_ja_tem_loja",
+      const lojaId2 = await criarLoja({
+        userId,
+        nome: "Segunda Loja",
+        whatsapp: "11911112222",
+        slug: slug2,
       });
+      lojasParaLimpar.add(lojaId2);
+
+      const lojas = await lojasDoUsuario(userId);
+      expect(lojas.map((l) => l.id)).toEqual([lojaId1, lojaId2]);
+
+      const segunda = await lojaDoUsuarioPorId(userId, lojaId2);
+      expect(segunda?.id).toBe(lojaId2);
+      expect(segunda?.slug).toBe(slug2);
+
+      const vazamento = await lojaDoUsuarioPorId(outroUserId, lojaId2);
+      expect(vazamento).toBeNull();
     });
 
     it("falha com whatsapp_invalido para formato fora de 10 a 13 digitos", async () => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
 import { obterDependenciasBilling, ehModoTeste } from '@/lib/billing';
 import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { estadoDoPlano } from '@provotica/billing';
@@ -17,7 +17,7 @@ function paraIso(d: Date | string | null | undefined): string | null {
 
 export default async function PlanoECobrancaPage() {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
 
   if (!loja) {
     redirect('/cadastro');

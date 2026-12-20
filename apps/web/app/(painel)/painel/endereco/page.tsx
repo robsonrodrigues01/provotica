@@ -1,7 +1,7 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
 import { urlCatalogo } from '@provotica/shared';
 import { BotaoCopiarUrl } from '../botao-copiar-url';
 import { FormularioTrocaEndereco } from './formulario-troca';
@@ -10,7 +10,7 @@ import './endereco.css';
 
 export default async function TrocaEnderecoPage() {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
   if (!loja) redirect('/cadastro');
 
   const url = urlCatalogo(loja.slug);

@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { exigirSessao } from '@/lib/sessao';
-import { lojaDoUsuario, listarCadastros, type CadastroResumo } from '@provotica/db';
+import { resolverLojaAtivaDoUsuario } from '@/lib/loja-da-sessao';
+import { listarCadastros, type CadastroResumo } from '@provotica/db';
 import { criarArmazenamento } from '@provotica/storage';
 import { gerar3dHabilitado } from '@/lib/gerar-3d';
 import { NovaArmacao } from './nova-armacao';
@@ -31,7 +32,7 @@ const FILTROS: { chave: string; rotulo: string; casa: (c: CadastroResumo) => boo
 
 export default async function ArmacoesPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const sessao = await exigirSessao();
-  const loja = await lojaDoUsuario(sessao.usuario.id);
+  const loja = await resolverLojaAtivaDoUsuario(sessao.usuario.id);
   if (!loja) redirect('/cadastro');
 
   const { filtro: filtroParam } = await searchParams;
