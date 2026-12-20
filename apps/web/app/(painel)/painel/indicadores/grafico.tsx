@@ -30,9 +30,26 @@ function formatarDataCompleta(dataIso: string): string {
   return dataIso;
 }
 
+const TECLAS_DE_MOVIMENTO: Record<string, (atual: number, n: number) => number> = {
+  ArrowRight: (i, n) => Math.min(i + 1, n - 1),
+  ArrowLeft: (i) => Math.max(i - 1, 0),
+  Home: () => 0,
+  End: (_, n) => n - 1,
+};
+
+// Indice do ponto a focar (setas) ou a mostrar (Enter/Espaco); null fecha o detalhe.
+export function teclaNoGrafico(tecla: string, atual: number, total: number): number | null | 'ignorar' {
+  const mover = TECLAS_DE_MOVIMENTO[tecla];
+  if (mover) return mover(atual, total);
+  if (tecla === 'Enter' || tecla === ' ') return atual;
+  if (tecla === 'Escape') return null;
+  return 'ignorar';
+}
+
 export function GraficoEvolucao({ serie }: GraficoProps) {
   const [pontoAtivo, setPontoAtivo] = useState<number | null>(null);
   const caixaRef = useRef<HTMLDivElement>(null);
+  const pontosRef = useRef<(SVGGElement | null)[]>([]);
   const [larguraCaixa, setLarguraCaixa] = useState(680);
   useEffect(() => {
     const el = caixaRef.current;
@@ -164,7 +181,8 @@ export function GraficoEvolucao({ serie }: GraficoProps) {
           </div>
         </div>
 
-        {/* Resumo do ponto em foco/hover */}
+        {/* Resumo do ponto em foco/hover; a regiao viva fica sempre montada para o leitor de tela anunciar */}
+        <div aria-live="polite">
         {pontoSelecionado ? (
           <div
             style={{
@@ -179,9 +197,10 @@ export function GraficoEvolucao({ serie }: GraficoProps) {
           </div>
         ) : (
           <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
-            Toque ou passe o mouse nos pontos para ver detalhes
+            Toque, clique ou use as setas nos pontos para ver detalhes
           </div>
         )}
+        </div>
       </div>
 
       {/* SVG próprio responsivo */}
@@ -282,8 +301,17 @@ export function GraficoEvolucao({ serie }: GraficoProps) {
             return (
               <g
                 key={`ponto-${idx}`}
+                ref={(el) => { pontosRef.current[idx] = el; }}
                 tabIndex={0}
                 role="button"
+                onClick={() => setPontoAtivo(idx)}
+                onKeyDown={(e) => {
+                  const destino = teclaNoGrafico(e.key, idx, n);
+                  if (destino === 'ignorar') return;
+                  e.preventDefault();
+                  if (e.key in TECLAS_DE_MOVIMENTO) pontosRef.current[destino ?? idx]?.focus();
+                  else setPontoAtivo(destino);
+                }}
                 aria-label={`${formatarDataCompleta(p.dia)}: ${p.visitas} visitas, ${p.cliques} cliques`}
                 onMouseEnter={() => setPontoAtivo(idx)}
                 onMouseLeave={() => setPontoAtivo(null)}
