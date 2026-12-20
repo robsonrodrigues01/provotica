@@ -111,6 +111,11 @@ export * from "./eventos";
 export { garantirBancoDeTeste, ENDPOINTS_PRODUCAO } from "./ambiente-teste";
 export * from "./cadastro-guiado";
 export {
+  registrarLeadEmpresa,
+  type NovoLeadEmpresa,
+  type LeadEmpresaRegistrado,
+} from "./leads-empresas";
+export {
   PAPEL_EMPRESA_VALIDOS,
   STATUS_EMPRESA_VALIDOS,
   ehPapelEmpresaValido,

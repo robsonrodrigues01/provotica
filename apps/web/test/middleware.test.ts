@@ -191,6 +191,18 @@ describe('Roteamento por Host e Middleware', () => {
       }
     });
 
+    it('5a. Links entre superficies publicas nao recebem o prefixo do subdominio atual', () => {
+      for (const [host, caminho] of [
+        ['empresas.provotica.com.br', '/docs/api'],
+        ['empresas.provotica.com.br', '/console'],
+        ['docs.provotica.com.br', '/empresas'],
+      ]) {
+        const res = middleware(new NextRequest(`https://${host}${caminho}`, { headers: { host } }));
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+      }
+    });
+
     it('5b. Subdominio embed reescreve /v1.js para /embed/v1.js sem interceptar outros assets estaticos', () => {
       const reqScript = new NextRequest('https://embed.provotica.com.br/v1.js', {
         headers: { host: 'embed.provotica.com.br' },

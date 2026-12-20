@@ -219,6 +219,9 @@
 .pv .menu-m nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600}
 .pv .menu-m nav a.on{background:var(--blue)}
 @media (max-width:1040px){.pv .nav-links,.pv .nav-in>.btn-ow{display:none}.pv .menu-m{display:block}.pv .nav-in{flex-wrap:nowrap;gap:12px}}
+/* Site Empresas: 6 links e 2 botoes, precisa recolher antes das outras paginas. */
+.pv .nav-emp .nav-in,.pv .nav-emp .nav-links{gap:16px}
+@media (max-width:1240px){.pv .nav-emp .nav-links,.pv .nav-emp .nav-in>.btn-ow{display:none}.pv .nav-emp .menu-m{display:block}.pv .nav-emp .nav-in{flex-wrap:nowrap;gap:12px}}
 @media (max-width:420px){.pv .nav-in>.btn-l{padding:0 12px;font-size:14px}.pv .nav .logo{height:24px}}
 .pv h1,.pv h2,.pv h3,.pv h4,.pv p{color:inherit;font-family:inherit;margin:0;letter-spacing:normal}
 .pv h1,.pv h2{font-size:inherit;line-height:inherit;font-weight:inherit}

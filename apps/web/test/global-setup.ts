@@ -27,6 +27,8 @@ export async function setup() {
       STORAGE_PUBLIC_BASE_URL: storageUrl,
       // As suítes HTTP existentes exercitam a geração de 3D e a compra de créditos.
       GERAR_3D_HABILITADO: 'sim',
+      // Leads e contatos de teste nunca viram e-mail de verdade.
+      RESEND_API_KEY: '',
     },
   });
   // Aquece as rotas (o next dev compila na primeira chamada) para os testes nao estourarem tempo.
