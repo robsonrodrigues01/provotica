@@ -24,7 +24,7 @@ import {
 } from "../src/index";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const migrationPath = join(__dirname, "..", "migrations", "015_base_b2b_interno.sql");
+const migrationPath = join(__dirname, "..", "migrations", "016_base_b2b_interno.sql");
 
 describe("Base B2B + Operador Interno (contrato de schema, RLS e RBAC)", () => {
   it("migration 015 cria todas as tabelas B2B e internas com RLS ENABLE + FORCE e WITH CHECK", async () => {
