@@ -23,6 +23,7 @@ const LOJA_2 = {
 
 const mocks = vi.hoisted(() => ({
   cookieLojaAtiva: null as string | null,
+  acesso: 'liberado',
   sessaoAtual: {
     usuario: {
       id: 'lojista-1',
@@ -57,7 +58,12 @@ vi.mock('@/lib/sessao', () => ({
   exigirSessao: async () => mocks.sessaoAtual,
 }));
 
+vi.mock('@/lib/billing', () => ({
+  obterAcessoDaLoja: async () => ({ acesso: mocks.acesso }),
+}));
+
 vi.mock('@provotica/db', () => ({
+  ErroLoja: class ErroLoja extends Error {},
   lojaDoUsuario: async () => ({
     ...LOJA_1,
     slug: mocks.slugsPorLoja.get(UUID_LOJA_1) ?? LOJA_1.slug,
@@ -111,6 +117,7 @@ import { GET, PATCH } from '@/app/api/onboarding/route';
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.cookieLojaAtiva = null;
+  mocks.acesso = 'liberado';
   mocks.sessaoAtual = {
     usuario: {
       id: 'lojista-1',
@@ -184,6 +191,7 @@ describe('API /api/onboarding', () => {
 
   it('percorre e persiste as 4 etapas até publicar a Loja ativa', async () => {
     // Passo 1: Confirmar e-mail
+    mocks.sessaoAtual.usuario.emailVerified = true;
     const p1 = await patchOnboarding({ acao: 'confirmar_email' });
     expect(p1.status).toBe(200);
     const b1 = await p1.json();
@@ -229,6 +237,18 @@ describe('API /api/onboarding', () => {
     expect(b4.progresso.completo).toBe(true);
   });
 
+  it('não aceita confirmar o e-mail nem publicar sem as condições reais', async () => {
+    expect((await patchOnboarding({ acao: 'confirmar_email' })).status).toBe(409);
+    expect((await patchOnboarding({ acao: 'publicar' })).status).toBe(409);
+    expect(mocks.salvarOnboarding).not.toHaveBeenCalled();
+
+    mocks.sessaoAtual.usuario.emailVerified = true;
+    await patchOnboarding({ acao: 'salvar_endereco', slug: 'oticaexemplo' });
+    await patchOnboarding({ acao: 'salvar_aparencia', layout: 'moderno', corPrincipal: '#0B6E5B', whatsapp: '11988887777' });
+    mocks.acesso = 'aguardando_pagamento';
+    expect((await patchOnboarding({ acao: 'publicar' })).status).toBe(402);
+  });
+
   it('rejeita slugs reservados (PALAVRAS_RESERVADAS) e slugs ocupados no Passo 2', async () => {
     for (const reservado of ['admin', 'empresas', 'console', 'docs', 'embed', 'interno', 'api']) {
       const res = await patchOnboarding({ acao: 'salvar_endereco', slug: reservado });
@@ -255,6 +275,7 @@ describe('API /api/onboarding', () => {
 
   it('preserva o progresso isolado por Loja ativa quando o Lojista usa "Fazer depois" e troca de Loja', async () => {
     // Avança Loja 1 até o Passo 3 e clica "Fazer depois"
+    mocks.sessaoAtual.usuario.emailVerified = true;
     await patchOnboarding({ acao: 'confirmar_email' });
     await patchOnboarding({ acao: 'salvar_endereco', slug: 'oticaexemplo' });
     const resDepois = await patchOnboarding({ acao: 'fazer_depois' });
@@ -266,6 +287,7 @@ describe('API /api/onboarding', () => {
 
     // Troca para Loja 2: progresso da Loja 2 começa do zero
     mocks.cookieLojaAtiva = UUID_LOJA_2;
+    mocks.sessaoAtual.usuario.emailVerified = false;
     const resLoja2 = await GET();
     const bodyLoja2 = await resLoja2.json();
     expect(bodyLoja2.loja.id).toBe(UUID_LOJA_2);

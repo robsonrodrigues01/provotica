@@ -46,6 +46,9 @@ export function PrimeirosPassos({ resultado }: { resultado: ResultadoPrimeirosPa
           );
         })}
       </ol>
+      <Link href="/painel/onboarding" className="pp-acao">
+        Configurar endereço, aparência e publicação
+      </Link>
     </section>
   );
 }

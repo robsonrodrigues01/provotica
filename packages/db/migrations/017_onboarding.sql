@@ -2,5 +2,4 @@
 -- Idempotente: ADD COLUMN IF NOT EXISTS.
 
 ALTER TABLE configuracoes_loja
-  ADD COLUMN IF NOT EXISTS onboarding_estado jsonb NOT NULL DEFAULT '{}'::jsonb,
-  ADD COLUMN IF NOT EXISTS onboarding_concluido_em timestamptz;
+  ADD COLUMN IF NOT EXISTS onboarding_estado jsonb NOT NULL DEFAULT '{}'::jsonb;

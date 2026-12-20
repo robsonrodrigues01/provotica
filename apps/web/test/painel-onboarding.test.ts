@@ -46,6 +46,11 @@ const mocks = vi.hoisted(() => ({
   assinaturaStatus: 'aguardando_pagamento' as string,
 }));
 
+vi.mock('next/font/google', () => ({
+  Exo_2: () => ({ style: { fontFamily: 'Exo' } }),
+  Inter: () => ({ style: { fontFamily: 'Inter' } }),
+}));
+
 vi.mock('next/navigation', () => ({
   redirect: mocks.redirect,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -66,6 +71,7 @@ vi.mock('@/lib/loja-da-sessao', () => ({
 }));
 
 vi.mock('@/lib/billing', () => ({
+  obterAcessoDaLoja: async () => ({ acesso: mocks.assinaturaStatus }),
   obterDependenciasBilling: () => ({
     agora: () => new Date('2026-12-20T12:00:00Z'),
     repo: {
