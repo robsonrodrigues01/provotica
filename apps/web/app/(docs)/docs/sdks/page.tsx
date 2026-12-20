@@ -11,7 +11,9 @@ export default function DocSdksPage() {
       <h1>SDKs e exemplos</h1>
       <p className="pv-docs-lead">
         Exemplos práticos em Node, PHP e curl para enviar uma armação, acompanhar o job 3D,
-        baixar o GLB e verificar webhooks assinados.
+        baixar o GLB e verificar webhooks assinados. O pacote{' '}
+        <span className="pv-docs-mono">@provotica/sdk</span> ainda não foi publicado: os
+        exemplos usam a API direto.
       </p>
 
       <SdkTabs />

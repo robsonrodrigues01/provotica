@@ -10,6 +10,86 @@ const ABAS: Array<{ id: Linguagem; label: string }> = [
   { id: 'curl', label: 'curl' },
 ];
 
+const EXEMPLO_NODE = `// Node 20 ou mais novo, sem dependências. Use a chave secreta só no servidor.
+import { openAsBlob } from "node:fs";
+
+const API = "https://api.provotica.com.br/v1";
+const headers = { Authorization: "Bearer " + process.env.PROVOTICA_SECRET_KEY };
+
+const form = new FormData();
+form.append("sku", "ARM-0042");
+// A ordem importa: frente, lateral, três quartos.
+for (const foto of ["frente.jpg", "lateral.jpg", "tres-quartos.jpg"]) {
+  form.append("photos", await openAsBlob(foto), foto);
+}
+
+const res = await fetch(API + "/frames", { method: "POST", headers, body: form });
+if (!res.ok) throw new Error((await res.json()).message);
+const { job_id } = await res.json();
+
+// Consulte de tempos em tempos, ou espere o webhook job.done.
+const job = await (await fetch(API + "/jobs/" + job_id, { headers })).json();
+console.log(job.status, job.glb_url);`;
+
+const WEBHOOK_NODE = `import { createHmac, timingSafeEqual } from "node:crypto";
+import express from "express";
+
+const app = express();
+
+// O corpo precisa chegar cru: a assinatura é calculada sobre os bytes recebidos.
+app.post("/hooks/provotica", express.raw({ type: "application/json" }), (req, res) => {
+  const { t, v1 = "" } = Object.fromEntries(
+    (req.get("provotica-signature") ?? "").split(",").map((p) => p.split("=")),
+  );
+  const esperado = createHmac("sha256", process.env.PROVOTICA_WEBHOOK_SECRET) // whsec_...
+    .update(t + "." + req.body)
+    .digest();
+  const recebido = Buffer.from(v1, "hex");
+  const recente = Math.abs(Date.now() / 1000 - Number(t)) < 300;
+  if (!recente || recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) {
+    return res.sendStatus(401);
+  }
+
+  const ev = JSON.parse(req.body);
+  if (ev.type === "job.done") saveModel(ev.sku, ev.glb_url);
+  if (ev.type === "job.failed") console.error(ev.sku, ev.reason);
+  res.sendStatus(200);
+});`;
+
+const EXEMPLO_PHP = `<?php
+$ch = curl_init("https://api.provotica.com.br/v1/frames");
+curl_setopt_array($ch, [
+  CURLOPT_POST => true,
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_HTTPHEADER => ["Authorization: Bearer sk_test_..."],
+  CURLOPT_POSTFIELDS => [
+    "sku" => "ARM-0042",
+    // A ordem importa: frente, lateral, três quartos.
+    "photos[0]" => new CURLFile("frente.jpg"),
+    "photos[1]" => new CURLFile("lateral.jpg"),
+    "photos[2]" => new CURLFile("tres-quartos.jpg"),
+  ],
+]);
+$job = json_decode(curl_exec($ch), true);
+echo $job["job_id"];`;
+
+const WEBHOOK_PHP = `<?php
+$rawBody = file_get_contents("php://input");
+$secret = getenv("PROVOTICA_WEBHOOK_SECRET"); // whsec_...
+
+$partes = [];
+foreach (explode(",", $_SERVER["HTTP_PROVOTICA_SIGNATURE"] ?? "") as $par) {
+  [$nome, $valor] = array_pad(explode("=", $par, 2), 2, "");
+  $partes[$nome] = $valor;
+}
+$t = $partes["t"] ?? "";
+$expected = hash_hmac("sha256", $t . "." . $rawBody, $secret);
+if (abs(time() - (int) $t) > 300 || !hash_equals($expected, $partes["v1"] ?? "")) {
+  http_response_code(401);
+  exit;
+}
+$ev = json_decode($rawBody, true);`;
+
 export function SdkTabs() {
   const [aba, setAba] = useState<Linguagem>('node');
 
@@ -42,48 +122,12 @@ export function SdkTabs() {
         className={aba === 'node' ? undefined : 'pv-docs-panel-hidden'}
       >
         <pre className="pv-docs-code">
-          <code>
-            <span className="k">import</span> {'{ Provotica }'}{' '}
-            <span className="k">from</span> <span className="s">&quot;@provotica/sdk&quot;</span>;
-            {'\n\n'}
-            <span className="c">{'// Use sua chave secreta sk_test_... ou sk_live_... no servidor'}</span>
-            {'\n'}
-            <span className="k">const</span> client = <span className="k">new</span>{' '}
-            Provotica(process.env.PROVOTICA_SECRET_KEY);
-            {'\n\n'}
-            <span className="k">const</span> job = <span className="k">await</span>{' '}
-            client.frames.create({'{'}
-            {'\n  '}sku: <span className="s">&quot;ARM-0042&quot;</span>,
-            {'\n  '}photos: [<span className="s">&quot;frente.jpg&quot;</span>,{' '}
-            <span className="s">&quot;lateral.jpg&quot;</span>,{' '}
-            <span className="s">&quot;tres-quartos.jpg&quot;</span>],
-            {'\n'}
-            {'}'});
-            {'\n\n'}
-            <span className="k">const</span> done = <span className="k">await</span>{' '}
-            client.jobs.wait(job.id);
-            {'\n'}
-            console.log(done.glb_url);
-          </code>
+          <code>{EXEMPLO_NODE}</code>
         </pre>
 
         <h2>Receber o webhook (Node)</h2>
         <pre className="pv-docs-code" style={{ marginTop: 12 }}>
-          <code>
-            app.post(<span className="s">&quot;/hooks/provotica&quot;</span>, (req, res) =&gt; {'{'}
-            {'\n  '}
-            <span className="k">const</span> ev = client.webhooks.verify(
-            {'\n    '}req.rawBody,
-            {'\n    '}req.headers[<span className="s">&quot;provotica-signature&quot;</span>],
-            {'\n    '}process.env.PROVOTICA_WEBHOOK_SECRET <span className="c">{'// whsec_...'}</span>
-            {'\n  '});
-            {'\n  '}
-            <span className="k">if</span> (ev.type === <span className="s">&quot;job.done&quot;</span>){' '}
-            saveModel(ev.sku, ev.glb_url);
-            {'\n  '}res.sendStatus(200);
-            {'\n'}
-            {'}'});
-          </code>
+          <code>{WEBHOOK_NODE}</code>
         </pre>
       </div>
 
@@ -94,57 +138,12 @@ export function SdkTabs() {
         className={aba === 'php' ? undefined : 'pv-docs-panel-hidden'}
       >
         <pre className="pv-docs-code">
-          <code>
-            {'<?php\n'}
-            <span className="k">$ch</span> = curl_init(
-            <span className="s">&quot;https://api.provotica.com.br/v1/frames&quot;</span>);
-            {'\n'}curl_setopt_array($ch, [
-            {'\n  '}CURLOPT_POST =&gt; <span className="k">true</span>,
-            {'\n  '}CURLOPT_RETURNTRANSFER =&gt; <span className="k">true</span>,
-            {'\n  '}CURLOPT_HTTPHEADER =&gt; [
-            {'\n    '}
-            <span className="s">&quot;Authorization: Bearer sk_test_...&quot;</span>,
-            {'\n  '}],
-            {'\n  '}CURLOPT_POSTFIELDS =&gt; [
-            {'\n    '}
-            <span className="s">&quot;sku&quot;</span> =&gt;{' '}
-            <span className="s">&quot;ARM-0042&quot;</span>,
-            {'\n    '}
-            <span className="s">&quot;photos[0]&quot;</span> =&gt;{' '}
-            <span className="k">new</span> CURLFile(<span className="s">&quot;frente.jpg&quot;</span>),
-            {'\n    '}
-            <span className="s">&quot;photos[1]&quot;</span> =&gt;{' '}
-            <span className="k">new</span> CURLFile(<span className="s">&quot;lateral.jpg&quot;</span>),
-            {'\n  '}],
-            {'\n'}]);
-            {'\n'}
-            <span className="k">$job</span> = json_decode(curl_exec($ch),{' '}
-            <span className="k">true</span>);
-            {'\n'}echo $job[<span className="s">&quot;job_id&quot;</span>];
-          </code>
+          <code>{EXEMPLO_PHP}</code>
         </pre>
 
         <h2>Validar assinatura do webhook (PHP)</h2>
         <pre className="pv-docs-code" style={{ marginTop: 12 }}>
-          <code>
-            {'<?php\n'}
-            <span className="k">$rawBody</span> = file_get_contents(
-            <span className="s">&quot;php://input&quot;</span>);
-            {'\n'}
-            <span className="k">$sigHeader</span> = $_SERVER[
-            <span className="s">&quot;HTTP_PROVOTICA_SIGNATURE&quot;</span>] ??{' '}
-            <span className="s">&quot;&quot;</span>;
-            {'\n'}
-            <span className="k">$secret</span> = getenv(
-            <span className="s">&quot;PROVOTICA_WEBHOOK_SECRET&quot;</span>);{' '}
-            <span className="c">{'// whsec_...'}</span>
-            {'\n'}
-            <span className="k">$expected</span> = hash_hmac(
-            <span className="s">&quot;sha256&quot;</span>, $timestamp .{' '}
-            <span className="s">&quot;.&quot;</span> . $rawBody, $secret);
-            {'\n'}
-            <span className="k">if</span> (!hash_equals($expected, $v1)) {'{'} http_response_code(401); exit; {'}'}
-          </code>
+          <code>{WEBHOOK_PHP}</code>
         </pre>
       </div>
 

@@ -2,7 +2,7 @@
 // cobranca, entao a regra (quando cobrar, quando devolver, o que gravar) testa sem infraestrutura.
 
 import {
-  ROTULO_POSICAO,
+  ROTULO_ANGULO,
   fotosCompletas,
   posicoesFaltando,
   validarFichaGuiada,
@@ -116,7 +116,7 @@ export async function descreverCadastro(portas: PortasGeracao, motor: Motor, _pr
     await portas.salvarDescricao(descritor);
     return { ok: true };
   } catch (err) {
-    if (err instanceof ErroMotor && err.posicao) return { ok: false, erro: err.motivo as ErroGeracao, posicao: err.posicao };
+    if (err instanceof ErroMotor && err.posicao) return { ok: false, erro: err.motivo as ErroGeracao, posicao: err.posicao as PosicaoFoto };
     return { ok: false, erro: 'motor_indisponivel' };
   }
 }
@@ -166,7 +166,7 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
     const saida = await motor.gerar(await montarEntrada(portas, c));
 
     const tratadas: Partial<Record<PosicaoFoto, string>> = {};
-    for (const p of POSICOES_FOTO) tratadas[p] = await portas.armazenar('tratadas', saida.tratadas[p], 'png');
+    for (const p of POSICOES_FOTO) tratadas[p] = await portas.armazenar('tratadas', saida.tratadas[p]!, 'png');
     const glbChave = await portas.armazenar('glb', saida.glb, 'glb');
 
     chaveResultado = glbChave;
@@ -195,13 +195,13 @@ export async function gerarArmacao(portas: PortasGeracao, motor: Motor, produtoI
     const estado = falha
       ? {
           status: 'refazer_foto' as const,
-          erro: `A foto "${ROTULO_POSICAO[falha.posicao!]}" ${falha.motivo === 'foto_ausente' ? 'faltou' : 'ficou ruim'}. Tire essa foto de novo.`,
+          erro: `A foto "${ROTULO_ANGULO[falha.posicao!]}" ${falha.motivo === 'foto_ausente' ? 'faltou' : 'ficou ruim'}. Tire essa foto de novo.`,
         }
       : { status: 'fotos_ok' as const, erro: 'O gerador de 3D está indisponível. Tente de novo em instantes.' };
     await portas.liberarReserva(tentativa, estado);
 
     return falha
-      ? { ok: false, erro: falha.motivo as ErroGeracao, posicao: falha.posicao }
+      ? { ok: false, erro: falha.motivo as ErroGeracao, posicao: falha.posicao as PosicaoFoto }
       : { ok: false, erro: 'motor_indisponivel' };
   }
 }

@@ -10,33 +10,48 @@ const ENDPOINTS = [
     classe: 'pv-docs-mt',
     rota: '/frames',
     descricao:
-      'Envia uma armação (multipart/form-data com sku e photos) e cria um job de geração de 3D. Retorna { "job_id": "job_8f2a", "status": "queued" }.',
+      'Envia uma armação (multipart/form-data com sku e photos) e cria um job de geração de 3D. Retorna HTTP 202 com { "job_id": "job_8f2a...", "status": "queued" }. Cada envio cria um job novo e, em produção, usa 1 armação da franquia; job que falha devolve.',
   },
   {
     metodo: 'GET',
     classe: 'pv-docs-mt pv-docs-mt-g',
     rota: '/jobs/{id}',
     descricao:
-      'Consulta o status de um job: queued, processing, review, done ou failed.',
+      'Consulta o status de um job: queued, processing, review, done ou failed. Um job só é visível com uma chave do mesmo ambiente que o criou.',
   },
   {
     metodo: 'GET',
     classe: 'pv-docs-mt pv-docs-mt-g',
     rota: '/frames/{sku}/model',
-    descricao: 'Retorna o link para baixar o arquivo GLB pronto da armação.',
+    descricao: 'Retorna { "sku", "glb_url" } com o link do GLB aprovado mais recente. Responde 404 (model_not_ready) enquanto nenhum foi aprovado.',
   },
   {
     metodo: 'GET',
     classe: 'pv-docs-mt pv-docs-mt-g',
     rota: '/frames',
-    descricao: 'Lista as armações da conta, com filtro opcional por sku e por status.',
+    descricao: 'Lista as armações da conta, com o job mais recente de cada SKU. Filtros opcionais: sku e status. Paginação: limit (1 a 100, padrão 50) e offset. Retorna { "data": [...], "has_more": false }.',
   },
   {
     metodo: 'DELETE',
     classe: 'pv-docs-mt pv-docs-mt-d',
     rota: '/frames/{sku}',
-    descricao: 'Remove a armação e os modelos 3D gerados associados ao SKU.',
+    descricao: 'Remove a armação, as fotos e os modelos 3D do SKU no ambiente da chave. Retorna HTTP 204.',
   },
+];
+
+const CAMPOS_ENVIO = [
+  { campo: 'sku', descricao: 'Obrigatório. Até 100 caracteres, sem barras.' },
+  {
+    campo: 'photos',
+    descricao:
+      'Obrigatório. Repita o campo para cada foto, nesta ordem: frente, lateral, três quartos. Depois delas, se tiver: lateral do outro lado, trás e de cima. JPG ou PNG, até 4,5 MB no total do envio.',
+  },
+  {
+    campo: 'lens_width_mm, bridge_mm, temple_mm',
+    descricao:
+      'Opcionais. Medidas gravadas na haste (ex.: 52, 18 e 140). Sem elas, a escala é estimada pelas fotos.',
+  },
+  { campo: 'material', descricao: 'Opcional: acetato, metal, titanio, nylon ou misto.' },
 ];
 
 const ESTADOS_JOB = [
@@ -47,7 +62,7 @@ const ESTADOS_JOB = [
     descricao: 'Controle de qualidade pela equipe Provótica antes da entrega',
   },
   { status: 'done', descricao: 'Pronto e aprovado, com glb_url disponível' },
-  { status: 'failed', descricao: 'Reprovado ou com erro, incluindo o motivo' },
+  { status: 'failed', descricao: 'Reprovado ou com erro, com o motivo em reason' },
 ];
 
 export default function DocApiPage() {
@@ -75,6 +90,28 @@ export default function DocApiPage() {
         </div>
       ))}
 
+      <h2>Campos de POST /frames</h2>
+      <div className="pv-docs-card pv-docs-scroll-x">
+        <table className="pv-docs-table">
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Para quê</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CAMPOS_ENVIO.map((item) => (
+              <tr key={item.campo}>
+                <td className="pv-docs-mono">
+                  <strong>{item.campo}</strong>
+                </td>
+                <td>{item.descricao}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       <h2>Exemplo de job concluído</h2>
       <pre className="pv-docs-code">
         <code>
@@ -83,6 +120,7 @@ export default function DocApiPage() {
           {'  '}&quot;sku&quot;: &quot;<span className="s">ARM-0042</span>&quot;,{'\n'}
           {'  '}&quot;status&quot;: &quot;<span className="k">done</span>&quot;,{'\n'}
           {'  '}&quot;glb_url&quot;: &quot;<span className="s">https://...</span>&quot;,{'\n'}
+          {'  '}&quot;watermark&quot;: false,{'\n'}
           {'  '}&quot;created_at&quot;: &quot;2026-10-28T14:02:11Z&quot;{'\n'}
           {'}'}
         </code>

@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { obterJob3dInterno, revisarJob3d } from '@provotica/db';
 import { validarRevisaoJob3d } from '@provotica/shared';
 import { operadorInternoDaSessao } from '@/lib/operador-interno';
 import { ehUuidValido } from '@/lib/interno-contas-validacao';
 import { jobParaRevisao } from '@/lib/jobs-3d';
+import { despacharWebhooks } from '@/lib/webhooks-empresa';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,5 +45,6 @@ export async function POST(request: NextRequest, contexto: ContextoRota) {
       ? NextResponse.json({ erro: 'Job 3D não encontrado' }, { status: 404 })
       : NextResponse.json({ erro: 'Este job não está aguardando revisão' }, { status: 409 });
   }
+  after(() => despacharWebhooks(resultado.job.empresaId));
   return NextResponse.json({ job: jobParaRevisao(resultado.job) });
 }

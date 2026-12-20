@@ -181,10 +181,10 @@ describe('Site Empresas B2B — 8 páginas', () => {
 
     // O que ainda nao foi lancado nunca aparece como operacional.
     expect(json.componentes.map((c) => c.status)).toEqual([
-      'em_breve',
+      'operacional',
       'operacional',
       'em_breve',
-      'em_breve',
+      'operacional',
       'em_breve',
     ]);
 

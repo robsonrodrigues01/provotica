@@ -26,7 +26,7 @@ export default function DocFotosPage() {
       <h1>Requisitos das fotos</h1>
       <p className="pv-docs-lead">
         Boas fotos geram 3D mais fiel e evitam reprovação na revisão de qualidade. Envie os
-        3 ângulos obrigatórios em JPG ou PNG.
+        3 ângulos obrigatórios em JPG ou PNG, nesta ordem: frente, lateral e três quartos.
       </p>
 
       <div className="pv-docs-grid pv-docs-g3">
@@ -45,7 +45,7 @@ export default function DocFotosPage() {
             <IconeOculos largura="40%" />
           </div>
           <h3>Lateral</h3>
-          <p className="pv-docs-muted">Haste inteira visível, em perfil.</p>
+          <p className="pv-docs-muted">Haste inteira visível, em perfil, com a frente da armação à esquerda da foto.</p>
         </div>
 
         <div className="pv-docs-card">
@@ -56,6 +56,12 @@ export default function DocFotosPage() {
           <p className="pv-docs-muted">Ângulo a 45 graus, para dar volume.</p>
         </div>
       </div>
+
+      <p>
+        Se tiver mais fotos, envie depois das três, nesta ordem: lateral do outro lado, trás e de
+        cima. Elas são opcionais e ajudam a deixar o 3D mais fiel. Não repita uma foto para
+        completar a lista. O envio inteiro pode ter até 4,5 MB.
+      </p>
 
       <div className="pv-docs-callout">
         <span
