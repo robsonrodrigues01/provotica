@@ -697,8 +697,8 @@ describe('Modo Em Você 100% local no Catálogo da Loja', () => {
         { timeout: 15000 }
       );
 
-      // Testa no desktop (1280px) com filtro de tipo
-      await page.setViewport({ width: 1280, height: 900, isMobile: false, hasTouch: false });
+      // Redimensiona sem trocar a emulação do dispositivo, que recarregaria a página e apagaria a foto local.
+      await page.setViewport({ width: 1280, height: 900, isMobile: true, hasTouch: true });
       await page.evaluate(() => {
         const selects = Array.from(document.querySelectorAll('.cat-select')) as HTMLSelectElement[];
         const selectTipo = selects.find((s) =>
@@ -725,13 +725,14 @@ describe('Modo Em Você 100% local no Catálogo da Loja', () => {
         15000,
         'waitForSelector modal troca'
       );
+      const anterior = await page.$eval('.cat-card-img', img => img.getAttribute('src'));
       const inputTroca = await page.$('[data-testid="emvoce-input-foto"]');
       await (inputTroca as any).uploadFile(FOTO_TESTE_PATH);
-      await comTimeout(
-        page.waitForSelector('[data-testid="emvoce-banner-ativo"]', { timeout: 60000 }),
-        65000,
-        'waitForSelector banner ativo apos troca'
-      );
+      // O banner anterior continua montado durante a troca.
+      await page.waitForFunction((antes) => {
+        const atual = document.querySelector('.cat-card-img')?.getAttribute('src');
+        return atual?.startsWith('blob:') && atual !== antes;
+      }, { timeout: 60000 }, anterior);
 
       // 7. Remover minha foto volta ao estado inicial
       await page.click('[data-testid="emvoce-btn-remover"]');
