@@ -27,3 +27,23 @@ _Avoid_: Produto, modelo, óculos (no cadastro), SKU
 **Crédito**:
 A unidade que paga a geração do 3D de uma armação, uma única vez. Pertence a uma loja e vence.
 _Avoid_: Ponto, token, saldo (o saldo é a soma dos créditos)
+
+**Operador interno**:
+Pessoa da equipe Provótica que acessa a área interna para acompanhar contas de lojistas e empresas e operar a fila de Jobs 3D.
+_Avoid_: Admin (genérico), suporte, staff
+
+**Membro da Empresa**:
+Pessoa vinculada a uma Empresa que acessa o Console da Empresa com um papel definido para gerenciar chaves, domínios, biblioteca e faturamento.
+_Avoid_: Usuário da empresa, colaborador, operador
+
+**Job 3D**:
+Pedido de geração de modelo 3D de uma armação, originado pelo cadastro guiado de uma Loja ou pela API de uma Empresa, acompanhado até ficar pronto ou falhar.
+_Avoid_: Tarefa, processamento, render
+
+**Embed**:
+Provador virtual incorporável que uma Empresa instala no próprio site ou e-commerce, autorizado por chave e domínio, sem usar a vitrine da Provótica.
+_Avoid_: Widget (genérico), iframe, plugin
+
+**Modo Em Você**:
+Visualização no catálogo público de uma Loja em que o cliente final usa a própria foto para ver várias armações aplicadas no rosto direto na grade de produtos.
+_Avoid_: Provador de grade, filtro de rosto, try-on em massa
