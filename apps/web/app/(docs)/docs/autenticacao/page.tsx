@@ -58,7 +58,8 @@ export default function DocAuthPage() {
         <li>
           Use a chave de teste (<span className="pv-docs-mono">sk_test_</span> /{' '}
           <span className="pv-docs-mono">pk_test_</span>) enquanto desenvolve: ela gera
-          modelos com marca d&apos;água e não cobra.
+          modelos com marca d&apos;água e não cobra. Cada chave só enxerga as armações do
+          próprio ambiente.
         </li>
       </ul>
 

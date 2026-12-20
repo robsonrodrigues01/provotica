@@ -27,7 +27,8 @@ export default function DocWebhooksPage() {
           <span className="pv-docs-mt pv-docs-mt-d">job.failed</span>
           <p className="pv-docs-muted">
             O job foi reprovado no controle de qualidade ou falhou no processamento. O corpo
-            traz o motivo detalhado.
+            traz <span className="pv-docs-mono">reason</span> com o motivo, além de{' '}
+            <span className="pv-docs-mono">job_id</span> e <span className="pv-docs-mono">sku</span>.
           </p>
         </div>
       </div>
@@ -59,9 +60,22 @@ export default function DocWebhooksPage() {
 
       <h2>Novas tentativas</h2>
       <p>
-        Se o seu servidor não responder com status <span className="pv-docs-mono">2xx</span>,
-        fazemos até 5 tentativas com backoff exponencial crescente. Você também pode
-        inspecionar o histórico de entregas e reenviar manualmente uma entrega pelo Console.
+        Se o seu servidor não responder com status <span className="pv-docs-mono">2xx</span> em
+        até 10 segundos, fazemos até 5 tentativas no total, com espera mínima de 1, 5, 25 e 125
+        minutos entre elas. Você também pode inspecionar o histórico de entregas e reenviar
+        manualmente uma entrega pelo Console.
+      </p>
+      <p>
+        A mesma entrega pode chegar mais de uma vez: use{' '}
+        <span className="pv-docs-mono">job_id</span> e <span className="pv-docs-mono">type</span>{' '}
+        para ignorar repetições.
+      </p>
+
+      <h2>Requisitos do endpoint</h2>
+      <p>
+        A URL precisa usar <span className="pv-docs-mono">https</span> com certificado válido e
+        apontar para um endereço público. Redirecionamentos não são seguidos. Cada endpoint
+        recebe só os eventos do ambiente (produção ou teste) em que foi criado.
       </p>
     </>
   );

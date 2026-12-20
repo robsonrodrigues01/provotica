@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'node:crypto';
 import {
   gerarPixMensal,
   rotinaAtraso,
@@ -8,29 +7,13 @@ import {
 } from '@provotica/billing';
 import { limparEventosAntigos } from '@provotica/db';
 import { obterDependenciasBilling } from '@/lib/billing';
+import { cronAutorizado } from '@/lib/cron';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization') || '';
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    const token = match ? match[1] : '';
-    const segredoEsperado = process.env.CRON_SECRET || '';
-
-    if (!segredoEsperado || !token) {
-      return NextResponse.json({ erro: 'nao_autorizado' }, { status: 401 });
-    }
-
-    const bufRecebido = Buffer.from(token, 'utf-8');
-    const bufEsperado = Buffer.from(segredoEsperado, 'utf-8');
-
-    if (
-      bufRecebido.length !== bufEsperado.length ||
-      !crypto.timingSafeEqual(bufRecebido, bufEsperado)
-    ) {
-      return NextResponse.json({ erro: 'nao_autorizado' }, { status: 401 });
-    }
+    if (!cronAutorizado(request)) return NextResponse.json({ erro: 'nao_autorizado' }, { status: 401 });
 
     const deps = obterDependenciasBilling();
     const agora = deps.agora();

@@ -122,7 +122,7 @@ export const PAGINAS_DOCS: DocItem[] = [
     grupo: 'API',
     titulo: 'Limites, erros e versões',
     resumo:
-      'Rate limit com HTTP 429 e Retry-After, códigos de erro 400, 401, 402, 404, 422 e 429, e versionamento v1.',
+      'Rate limit com HTTP 429 e Retry-After, códigos de erro 400, 401, 402, 404, 413, 422 e 429, e versionamento v1.',
     palavrasChave: [
       'rate limit',
       'Retry-After',
@@ -184,7 +184,7 @@ export const PAGINAS_DOCS: DocItem[] = [
     grupo: 'Exemplos',
     titulo: 'SDKs e exemplos',
     resumo:
-      'Exemplos completos em Node (@provotica/sdk), PHP e curl para enviar armações, aguardar jobs 3D e validar webhooks.',
+      'Exemplos completos em Node, PHP e curl para enviar armações, aguardar jobs 3D e validar webhooks.',
     palavrasChave: [
       'Node',
       'PHP',

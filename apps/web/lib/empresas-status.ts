@@ -68,7 +68,7 @@ export async function consultarStatusServicos(): Promise<RelatorioStatusEmpresas
       : 'Banco não configurado neste ambiente';
 
   // Servico que ainda nao existe aparece como "Em breve", nunca como operacional.
-  // Quem lancar API publica, embed, webhooks ou console troca a linha pela sondagem real.
+  // Quem lancar embed ou console troca a linha pela sondagem real.
   const emBreve = (id: ComponenteStatus['id'], nome: string): ComponenteStatus => ({
     id,
     nome,
@@ -78,20 +78,17 @@ export async function consultarStatusServicos(): Promise<RelatorioStatusEmpresas
     latenciaMs: 0,
   });
 
-  const componentes: ComponenteStatus[] = [
-    emBreve('api_3d', 'API de geração de 3D'),
+  // A API publica, a fila e os webhooks dependem da mesma geracao de 3D e do mesmo banco.
+  const geracao3d = (id: ComponenteStatus['id'], nome: string): ComponenteStatus =>
     gerar3dHabilitado()
-      ? {
-          id: 'fila_3d',
-          nome: 'Fila de produção de 3D',
-          status: statusBanco,
-          rotulo: rotuloPorStatus(statusBanco),
-          detalhe: detalheBanco,
-          latenciaMs: banco.latenciaMs,
-        }
-      : emBreve('fila_3d', 'Fila de produção de 3D'),
+      ? { id, nome, status: statusBanco, rotulo: rotuloPorStatus(statusBanco), detalhe: detalheBanco, latenciaMs: banco.latenciaMs }
+      : emBreve(id, nome);
+
+  const componentes: ComponenteStatus[] = [
+    geracao3d('api_3d', 'API de geração de 3D'),
+    geracao3d('fila_3d', 'Fila de produção de 3D'),
     emBreve('embed_cdn', 'Embed do provador (CDN)'),
-    emBreve('webhooks', 'Webhooks'),
+    geracao3d('webhooks', 'Webhooks'),
     emBreve('console', 'Console'),
   ];
 

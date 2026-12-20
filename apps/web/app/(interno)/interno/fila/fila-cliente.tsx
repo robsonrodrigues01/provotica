@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import type { Job3dFila, KpisFila3d } from '@provotica/db';
-import { CHECKLIST_QA, ROTULO_POSICAO, rotuloPrazoJob3d, type PosicaoFoto, type StatusJob3d } from '@provotica/shared';
+import { CHECKLIST_QA, ROTULO_ANGULO, rotuloPrazoJob3d, type AnguloFoto, type StatusJob3d } from '@provotica/shared';
 import { Visualizador3D } from '../../../(loja)/loja-site/[slug]/p/[id]/visualizador-3d';
 
 interface Fila {
@@ -141,7 +141,10 @@ export function FilaCliente({ filaInicial }: { filaInicial: Fila }) {
               <tr key={j.id} data-job={j.id} className={job?.id === j.id ? 'selecionada' : ''}>
                 <td>
                   <strong>{j.nome}</strong>
-                  <div className="int-sub">{j.sku}</div>
+                  <div className="int-sub">
+                    {j.sku}
+                    {j.ambiente === 'test' && ' · Teste'}
+                  </div>
                 </td>
                 <td>{j.empresaNome}</td>
                 <td suppressHydrationWarning>{tempoDesde(j.criadoEm)}</td>
@@ -186,8 +189,8 @@ export function FilaCliente({ filaInicial }: { filaInicial: Fila }) {
               <div className="int-fotos">
                 {job.fotos.map((f) => (
                   <figure key={f.posicao}>
-                    <img src={f.url} alt={`Foto enviada: ${ROTULO_POSICAO[f.posicao as PosicaoFoto] ?? f.posicao}`} />
-                    <figcaption className="int-sub">{ROTULO_POSICAO[f.posicao as PosicaoFoto] ?? f.posicao}</figcaption>
+                    <img src={f.url} alt={`Foto enviada: ${ROTULO_ANGULO[f.posicao as AnguloFoto] ?? f.posicao}`} />
+                    <figcaption className="int-sub">{ROTULO_ANGULO[f.posicao as AnguloFoto] ?? f.posicao}</figcaption>
                   </figure>
                 ))}
               </div>

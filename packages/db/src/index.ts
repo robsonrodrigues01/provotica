@@ -145,6 +145,13 @@ export {
 export {
   criarJob3d,
   obterJob3d,
+  criarJob3dComFranquia,
+  recusaDaConta,
+  renovarUsoMensalEmpresas,
+  listarArmacoesEmpresa,
+  obterModeloArmacao,
+  removerArmacaoEmpresa,
+  listarJobs3dParados,
   iniciarJob3d,
   concluirProducaoJob3d,
   listarBibliotecaEmpresa,
@@ -162,3 +169,5 @@ export {
   salvarOnboarding,
   atualizarWhatsappLoja,
 } from "./onboarding";
+export * from "./api-empresa";
+export * from "./webhooks-empresa";
