@@ -10,4 +10,8 @@ export * from './cadastro-guiado';
 export * from './qualidade-foto';
 export * from './redirecionamento';
 export * from './primeiros-passos';
+<<<<<<< HEAD
 export * from './job-3d';
+=======
+export * from './onboarding';
+>>>>>>> feat/t02-onboarding

@@ -1,0 +1,19 @@
+/* O onboarding ocupa a tela inteira, como no protótipo: esconde o menu do painel. */
+.pn-casca:has(.ob) :is(.pn-lado,.pn-topo-m,.pn-abas){display:none}
+.ob-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;background:#06113D;color:#FBFAF4;border-radius:14px;padding:12px 16px}
+.ob-topo .btn{background:transparent;color:#FBFAF4;border:1.5px solid #FBFAF4}
+.ob-progresso{display:grid;gap:8px}
+.ob-barra{height:8px;border-radius:999px;background:var(--surface-subtle);overflow:hidden}
+.ob-barra i{display:block;height:100%;background:var(--action)}
+.ob-colunas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.ob-passos{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ob-passo{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:16px;border:2px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.ob-passo[aria-current="step"]{border-color:var(--action)}
+.ob-passo small{display:block;color:var(--muted)}
+.ob-num{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-subtle);font-weight:700}
+.ob-num.feito{background:var(--action);color:var(--on-action)}
+.ob-endereco{display:flex;align-items:stretch;flex-wrap:wrap}
+.ob-endereco input,.ob-campo{min-height:48px;padding:0 14px;border:1.5px solid var(--control-border);border-radius:8px;font:inherit;min-width:0}
+.ob-endereco input{flex:1 1 140px}
+.ob-endereco span{display:flex;align-items:center;padding:0 14px;color:var(--muted);font-weight:600}
+@media(max-width:760px){.ob-colunas{grid-template-columns:minmax(0,1fr)}}

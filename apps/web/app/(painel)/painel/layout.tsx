@@ -53,9 +53,11 @@ export default async function PainelLayout({ children }: { children: React.React
   const naTelaPlano = pathname === '/painel/plano-e-cobranca' || pathname.startsWith('/painel/plano-e-cobranca');
   const naTelaLojas = pathname === '/painel/lojas' || pathname.startsWith('/painel/lojas');
 
+  const naTelaOnboarding = pathname === '/painel/onboarding';
+
   // Gating de rotas do painel: contratar, plano-e-cobranca e minhas lojas nunca ficam inacessiveis
   if (acesso === 'aguardando_pagamento') {
-    if (!naTelaContratar && !naTelaPlano && !naTelaLojas) {
+    if (!naTelaContratar && !naTelaPlano && !naTelaLojas && !naTelaOnboarding) {
       redirect('/painel/contratar');
     }
   } else if (acesso === 'painel_bloqueado') {
@@ -63,7 +65,7 @@ export default async function PainelLayout({ children }: { children: React.React
       redirect('/painel/plano-e-cobranca');
     }
   } else if (acesso === 'fora_do_ar') {
-    if (!naTelaPlano && !naTelaContratar && !naTelaLojas) {
+    if (!naTelaPlano && !naTelaContratar && !naTelaLojas && !naTelaOnboarding) {
       if (assinatura?.status === 'aguardando_pagamento') {
         redirect('/painel/contratar');
       } else {

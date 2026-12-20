@@ -157,3 +157,8 @@ export {
   type FichaJob3d,
   type FotoJob3d,
 } from "./jobs-3d";
+export {
+  obterOnboarding,
+  salvarOnboarding,
+  atualizarWhatsappLoja,
+} from "./onboarding";
