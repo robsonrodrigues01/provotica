@@ -15,6 +15,7 @@ import { PrecoProduto } from '../../../components/preco-produto';
 import { Galeria, type ItemFotoGaleria } from './galeria';
 import { BotaoQueroEste } from './botao-quero-este';
 import { VerEmVoce } from './ver-em-voce';
+import { whatsappDaLoja } from '@/lib/loja-demo';
 import { prefixoDoCatalogo } from '@/lib/catalogo-endereco';
 import { carregarCatalogo, verificarDisponibilidadeLoja } from '@/lib/catalogo-publico';
 
@@ -356,7 +357,7 @@ export default async function ProdutoPage({ params }: PageProps) {
 
         {/* Barra fixa inferior com botao Quero este */}
         <BotaoQueroEste
-          whatsapp={loja.whatsapp}
+          whatsapp={whatsappDaLoja(loja.slug, loja.whatsapp)}
           nomeModelo={produto.nome}
           linkProduto={linkProduto}
           produtoId={produto.id}

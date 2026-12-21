@@ -1,4 +1,5 @@
 import React from 'react';
+import { SLUG_LOJA_EXEMPLO } from '@/lib/loja-demo';
 import type { Metadata } from 'next';
 import { Tick } from '../../_identidade/icones';
 import { carregarCatalogo } from '@/lib/catalogo-publico';
@@ -15,7 +16,6 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 // As armações vêm da loja de exemplo: só entram as que já têm o 3D gerado.
-const SLUG_LOJA_EXEMPLO = 'otica-demo';
 
 async function armacoesDaLojaExemplo(): Promise<ArmacaoDemo[]> {
   try {
