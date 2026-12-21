@@ -364,3 +364,9 @@ it('mantém o login do console fora do layout protegido e fixa o retorno', () =>
   expect(url.searchParams.get('proximo')).toBe('/console');
   expect(middleware(new NextRequest(url, { headers: { host } })).headers.get('x-middleware-next')).toBe('1');
 });
+
+it('mantém no login do console o destino dentro do console', () => {
+  const host = 'console.provotica.com.br';
+  const r = middleware(new NextRequest('https://' + host + '/entrar?proximo=%2Fconsole%2Fchaves', { headers: { host } }));
+  expect(r.headers.get('x-middleware-next')).toBe('1');
+});

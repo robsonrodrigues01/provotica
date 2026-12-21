@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { validarSlug } from '@provotica/shared';
+import { caminhoSeguroAposLogin, validarSlug } from '@provotica/shared';
 import { resolverDestinoHost } from './lib/host';
 
 export function middleware(request: NextRequest) {
@@ -34,7 +34,7 @@ export function middleware(request: NextRequest) {
 
   // O login precisa permanecer na mesma origem do cookie do console.
   if (destino.tipo === 'console' && ['/entrar', '/esqueci-senha', '/verificar-email', '/cadastro'].includes(pathname)) {
-    if (pathname === '/entrar' && request.nextUrl.searchParams.get('proximo') !== '/console') {
+    if (pathname === '/entrar' && !/^\/console(\/|\?|$)/.test(caminhoSeguroAposLogin(request.nextUrl.searchParams.get('proximo'), ''))) {
       const login = request.nextUrl.clone();
       login.searchParams.set('proximo', '/console');
       return NextResponse.redirect(login);

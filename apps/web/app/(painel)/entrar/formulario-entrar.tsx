@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { caminhoSeguroDoPainel } from '@provotica/shared';
+import { caminhoSeguroAposLogin } from '@provotica/shared';
 import { authClient } from '@/lib/auth/client';
 
 export function FormularioEntrar() {
@@ -11,7 +11,7 @@ export function FormularioEntrar() {
   const params = useSearchParams();
   const senhaRedefinida = params.get('senha') === 'redefinida';
   const destino = params.get('proximo');
-  const proximo = destino === '/console' ? '/console' : caminhoSeguroDoPainel(destino);
+  const proximo = caminhoSeguroAposLogin(destino);
 
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [senha, setSenha] = useState('');
@@ -61,7 +61,7 @@ export function FormularioEntrar() {
         <h1 className="h2" id="titulo-entrar">
           Entrar
         </h1>
-        <p className="muted">{proximo === '/console' ? 'Acesse o console da sua empresa.' : 'Acesse o painel da sua ótica.'}</p>
+        <p className="muted">{proximo.startsWith('/console') ? 'Acesse o console da sua empresa.' : 'Acesse o painel da sua ótica.'}</p>
       </div>
 
       {senhaRedefinida ? (

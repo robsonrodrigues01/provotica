@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { forbidden, redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
 import {
@@ -8,7 +8,7 @@ import {
   type PapelEmpresa,
   type RecursoConsoleEmpresa,
 } from '@provotica/db';
-import type { AmbienteEmpresa } from '@provotica/shared';
+import { caminhoSeguroAposLogin, type AmbienteEmpresa } from '@provotica/shared';
 import { obterSessao } from './sessao';
 
 const acesso = cache(async () => {
@@ -40,7 +40,10 @@ export async function autorizarConsole(recurso: RecursoConsoleEmpresa) {
 export async function exigirConsole(recurso: RecursoConsoleEmpresa) {
   const a = await autorizarConsole(recurso);
   if (a instanceof NextResponse) {
-    if (a.status === 401) redirect('/entrar?proximo=/console');
+    if (a.status === 401) {
+      const voltar = caminhoSeguroAposLogin((await headers()).get('x-pathname'), '/console');
+      redirect(`/entrar?proximo=${encodeURIComponent(voltar.startsWith('/console') ? voltar : '/console')}`);
+    }
     forbidden();
   }
   return a;
