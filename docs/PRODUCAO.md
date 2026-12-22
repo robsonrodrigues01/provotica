@@ -46,6 +46,7 @@ Todas as variáveis devem ser cadastradas no painel da Vercel em:
 | `NEXT_PUBLIC_WHATSAPP_VENDAS` | WhatsApp de vendas mostrado no site (só dígitos são usados). Sem ela, o contato não aparece. | Número aprovado pelo Robson, com DDI e DDD. | Não | `5511999999999` |
 | `NEXT_PUBLIC_EMAIL_VENDAS` | E-mail de vendas mostrado no site. Sem ele, o contato não aparece. | E-mail aprovado pelo Robson. | Não | `vendas@exemplo.com.br` |
 | `NEXT_PUBLIC_GOOGLE_ENABLED` | Mostra o botão "entrar com Google" na tela de login. Só vale o texto `true`. | Ative somente depois de configurar o Google no Neon Auth. | Não | `true` |
+| `NEXT_PUBLIC_APPLE_ENABLED` | Mostra o botão "Entrar com Apple". | Ative após configurar o Services ID, Team ID, Key ID e a chave privada no Neon Auth da branch correspondente. | Não | `true` |
 | `PREVIEW_HOST_PAINEL` | Host exato de uma prévia `*.vercel.app` que deve servir o painel (as demais prévias servem o site). Use só no ambiente Preview. | Host da prévia, sem `https://`. | Não | `provotica-git-teste.vercel.app` |
 | `GERAR_3D_HABILITADO` | Ativa geração de 3D, descrição por IA e a oferta, os indicadores e a venda de créditos de 3D. Desligada por padrão em todos os ambientes. | Aceita `sim`, `1` ou `true`. Ligue depois da integração do motor real. Hoje “Gerar 3D” usa o motor falso e devolve uma caixa. | Não | Não definir no lançamento |
 | `BILLING_UF` | Sigla da unidade federativa para cálculo de feriados estaduais bancários. | Valor padrão: `SP`. | Sim | `SP` |
